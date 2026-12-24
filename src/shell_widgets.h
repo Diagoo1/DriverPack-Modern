@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QPainter>
+#include <QVBoxLayout>
 #include <QVariantAnimation>
 
 namespace shellui
@@ -121,6 +122,7 @@ class StatTile : public QAbstractButton
     qreal amount = 0;
     bool link;
     int lead = 24;
+    bool stage = false;
     void animate(qreal target)
     {
         hover.stop();
@@ -163,6 +165,13 @@ class StatTile : public QAbstractButton
     }
     // Words instead of a number: the first line becomes a title.
     void useTitle() { lead = 16; }
+    // Sits on the lit header: a see-through face with white words.
+    void useStage()
+    {
+        stage = true;
+        lead = 21;
+        setFixedHeight(64);
+    }
     QSize sizeHint() const Q_DECL_OVERRIDE { return QSize(220, 84); }
 
   protected:
@@ -184,6 +193,11 @@ class StatTile : public QAbstractButton
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QColor color = isEnabled() ? tone : Tone::quiet();
+        if (stage)
+        {
+            paintOnStage(&painter, rtl, focused ? 1 : amount);
+            return;
+        }
         QColor face = Theme::color("surface", dark);
         if (isChecked())
             face = Tone::wash(tone, dark);
@@ -214,6 +228,197 @@ class StatTile : public QAbstractButton
         painter.setPen(Theme::color("muted", dark));
         painter.drawText(area.adjusted(0, height() / 2 + 6, 0, -14), align | Qt::AlignVCenter,
                          painter.fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+    }
+
+  private:
+    void paintOnStage(QPainter *painter, bool rtl, qreal light)
+    {
+        const bool quiet = !isEnabled();
+        painter->setPen(isChecked() ? QPen(QColor(255, 255, 255, 120), 1) : QPen(Qt::NoPen));
+        painter->setBrush(QColor(255, 255, 255, quiet ? 12 : qRound((isChecked() ? 54 : 24) + 14 * light)));
+        painter->drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 14, 14);
+        const int side = 36, pad = 14, start = pad + side + 12;
+        const QRectF spot(rtl ? width() - pad - side : pad, (height() - side) / 2., side, side);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(quiet ? QColor(255, 255, 255, 16) : Theme::mix(tone, Qt::black, .12));
+        painter->drawRoundedRect(spot, 11, 11);
+        VectorIcons::paint(painter, icon, spot.adjusted(9, 9, -9, -9), QColor(255, 255, 255, quiet ? 120 : 255));
+        const QRect area = rtl ? QRect(8, 0, width() - start - 8, height()) : QRect(start, 0, width() - start - 8, height());
+        const int align = Qt::AlignAbsolute | Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft);
+        QFont face = font();
+        face.setPixelSize(lead);
+        face.setWeight(QFont::Bold);
+        painter->setFont(face);
+        painter->setPen(QColor(255, 255, 255, quiet ? 150 : 255));
+        painter->drawText(area.adjusted(0, 8, 0, -28), align, number);
+        face.setPixelSize(12);
+        face.setWeight(QFont::Normal);
+        painter->setFont(face);
+        painter->setPen(QColor(255, 255, 255, quiet ? 130 : 205));
+        painter->drawText(area.adjusted(0, 36, 0, -9), align,
+                          painter->fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+    }
+};
+// One choice of a filter row: an icon, a name and how many items it holds.
+class FilterChip : public QAbstractButton
+{
+    QString icon, count;
+    QVariantAnimation hover;
+    qreal amount = 0;
+    void shine(qreal target)
+    {
+        hover.stop();
+        if (qApp->property("reduceMotion").toBool())
+        {
+            amount = target;
+            update();
+            return;
+        }
+        hover.setStartValue(amount);
+        hover.setEndValue(target);
+        hover.start();
+    }
+    QFont face(bool bold) const
+    {
+        QFont value = font();
+        value.setPixelSize(14);
+        value.setWeight(bold ? QFont::Bold : QFont::Normal);
+        return value;
+    }
+
+  public:
+    FilterChip(const QString &symbol, const QString &name, int number, QWidget *parent)
+        : QAbstractButton(parent), icon(symbol), count(QString::number(number)), hover(this)
+    {
+        setObjectName(QStringLiteral("filterChip"));
+        setProperty("ownHover", true);
+        setText(name);
+        setAccessibleName(name + QLatin1Char(' ') + count);
+        setCheckable(true);
+        setCursor(Qt::PointingHandCursor);
+        hover.setDuration(150);
+        hover.setEasingCurve(QEasingCurve::OutCubic);
+        connect(&hover, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value)
+                {
+                    amount = value.toReal();
+                    update();
+                });
+    }
+    QSize sizeHint() const Q_DECL_OVERRIDE
+    {
+        const QFontMetrics words(face(true));
+        return QSize(14 + (icon.isEmpty() ? 0 : 25) + words.width(text()) + 8 + words.width(count) + 16, 38);
+    }
+
+  protected:
+    void enterEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        shine(1);
+        QAbstractButton::enterEvent(event);
+    }
+    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        shine(0);
+        QAbstractButton::leaveEvent(event);
+    }
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
+        const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+        const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
+        painter.setPen(QPen(isChecked() ? Theme::color("accent", dark) : Theme::color("border", dark), 1));
+        painter.setBrush(isChecked() ? Tone::wash(Tone::update(), dark) : Theme::color("surface", dark));
+        painter.drawRoundedRect(area, 12, 12);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(hoverVeil(dark, focused ? 1 : amount));
+        painter.drawRoundedRect(area, 12, 12);
+        const QColor ink = isChecked() ? Tone::ink(Tone::update(), dark) : Theme::color("text", dark);
+        int at = 14;
+        auto place = [&](int size) { const int x = rtl ? width() - at - size : at; at += size; return x; };
+        if (!icon.isEmpty())
+        {
+            VectorIcons::paint(&painter, icon, QRectF(place(17), (height() - 17) / 2., 17, 17),
+                               isChecked() ? ink : Theme::color("muted", dark));
+            at += 8;
+        }
+        const int wide = QFontMetrics(face(true)).width(text()) + 1, narrow = QFontMetrics(face(true)).width(count) + 1;
+        painter.setFont(face(isChecked()));
+        painter.setPen(ink);
+        painter.drawText(QRect(place(wide), 0, wide, height()), Qt::AlignCenter, text());
+        at += 7;
+        painter.setFont(face(true));
+        painter.setPen(isChecked() ? ink : Theme::color("muted", dark));
+        painter.drawText(QRect(place(narrow), 0, narrow, height()), Qt::AlignCenter, count);
+    }
+};
+// Puts its children side by side and starts a new line when the window is too narrow.
+class ChipRow : public QWidget
+{
+    int arrange(int room, bool move)
+    {
+        int x = 0, y = 0;
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        for (auto chip : findChildren<FilterChip *>(QString(), Qt::FindDirectChildrenOnly))
+        {
+            const QSize size = chip->sizeHint();
+            if (x && x + size.width() > room)
+            {
+                x = 0;
+                y += 46;
+            }
+            if (move)
+                chip->setGeometry(rtl ? room - x - size.width() : x, y, size.width(), size.height());
+            x += size.width() + 8;
+        }
+        return y + 38;
+    }
+
+  public:
+    explicit ChipRow(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("chipRow"));
+        setMinimumWidth(200);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setFixedHeight(38);
+    }
+
+  protected:
+    void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
+    {
+        QWidget::resizeEvent(event);
+        setFixedHeight(arrange(width(), true));
+    }
+};
+// Rows that belong together share one card; a thin line separates them.
+class GroupCard : public SurfaceCard
+{
+  public:
+    explicit GroupCard(QWidget *parent) : SurfaceCard(parent)
+    {
+        setObjectName(QStringLiteral("groupCard"));
+        auto rows = new QVBoxLayout(this);
+        rows->setContentsMargins(6, 6, 6, 6);
+        rows->setSpacing(5);
+        // Its rows may wrap in a narrow window, so it must be free to take the height they need.
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+    }
+    QVBoxLayout *rows() const { return static_cast<QVBoxLayout *>(layout()); }
+
+  protected:
+    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE
+    {
+        SurfaceCard::paintEvent(event);
+        QPainter painter(this);
+        painter.setPen(QPen(Theme::color("border", Theme::isDark(this)), 1));
+        for (int i = 1; i < layout()->count(); ++i)
+            if (auto row = layout()->itemAt(i)->widget())
+                if (row->isVisible())
+                    painter.drawLine(20, row->y() - 3, width() - 20, row->y() - 3);
     }
 };
 // The round sign at the start of a lit page header.

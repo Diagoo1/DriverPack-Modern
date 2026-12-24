@@ -7,11 +7,11 @@ void DriverPackShell::buildProtection(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     QHBoxLayout *header;
-    box->addWidget(pageHero(body, QStringLiteral("shield"),
+    pageHero(page, QStringLiteral("shield"),
                             t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
                             t("Review installed software and use the protection tools available in Windows.",
                               "راجع البرامج المثبتة واستخدم أدوات الحماية المتاحة في ويندوز."),
-                            &header));
+                            &header);
     auto commands = new QHBoxLayout;
     commands->setSpacing(12);
     auto command = [&](const QString &icon, const QColor &tone, const QString &title, const QString &note,
@@ -83,8 +83,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     page->setObjectName(QStringLiteral("diagnosticsPage"));
     page->setAttribute(Qt::WA_StyledBackground, true);
     QVBoxLayout *box = new QVBoxLayout(page);
-    box->setContentsMargins(28, 22, 28, 22);
-    box->setSpacing(18);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(0);
     QWidget *body = page;
     QHBoxLayout *title;
     auto hero = pageHero(page, QStringLiteral("activity"), t("Computer diagnostics", "تشخيص الكمبيوتر"),
@@ -117,7 +117,11 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                     out.commit();
             });
     title->addWidget(save, 0, Qt::AlignVCenter);
-    box->addWidget(hero);
+    auto inner = new QVBoxLayout;
+    inner->setContentsMargins(28, 18, 28, 14);
+    inner->setSpacing(14);
+    box->addLayout(inner, 1);
+    box = inner;
     if (m_hardwareData.isEmpty())
     {
         box->addWidget(copy(m_hardware->isRunning()
@@ -194,7 +198,6 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                            block == 1 ? t("Activity", "النشاط") : heading->text());
         navigation->setTabToolTip(navigation->count() - 1, heading->text());
         heading->hide();
-        box->addSpacing(8);
         auto compact = new DiagnosticGrid(body);
         compact->setObjectName(QStringLiteral("diagnosticCardGrid"));
         box->addWidget(compact);
@@ -238,9 +241,11 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             header->addWidget(new IconTile(symbol, Tone::device(symbol), card, 38));
             auto title = copy(caption, card, "section");
             title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
-            header->addWidget(title, 1);
+            title->setWordWrap(false);
+            header->addWidget(title);
             if (items.size() > 1)
-                header->addWidget(copy(QString::number(items.size()), card, "caption"));
+                header->addWidget(countChip(items.size(), card), 0, Qt::AlignVCenter);
+            header->addStretch(1);
             content->addLayout(header);
             if (items.isEmpty())
             {
@@ -276,6 +281,10 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                                              QStringLiteral("Name"), QStringLiteral("DisplayName")})
                     if (fields.removeOne(first))
                         fields.prepend(first);
+                // A long identifier is the last thing to read.
+                for (const QString &last : {QStringLiteral("PNPDeviceID"), QStringLiteral("DeviceID"), QStringLiteral("PathName")})
+                    if (fields.removeOne(last))
+                        fields << last;
                 auto table = new ProjectTable(card);
                 table->setProperty("diagnosticTable", true);
                 table->setObjectName(QStringLiteral("diagnosticRecordTable"));
@@ -292,16 +301,17 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 table->header()->setSectionResizeMode(0, QHeaderView::Interactive);
                 table->setColumnWidth(0, 300);
                 const int rowHeight = qMax(42, table->fontMetrics().height() + 20);
-                table->setFixedHeight(
-                    qMin(390, table->header()->minimumHeight() + items.size() * rowHeight + 28));
-                content->setAlignment(Qt::AlignTop);
+                table->setProperty("rowHeight", rowHeight);
+                table->setFixedHeight(qMin(390, table->header()->minimumHeight() + items.size() * rowHeight + 4));
                 for (const auto &item : items)
                 {
                     auto row = new QTreeWidgetItem(table);
                     const auto object = item.toObject();
                     for (int column = 0; column < fields.size(); ++column)
                     {
-                        const QString text = object.value(fields[column]).toString();
+                        QString text = object.value(fields[column]).toString();
+                        if (text.endsWith(QStringLiteral(" 00:00:00")))
+                            text.chop(9); // A date without a time of day.
                         row->setText(column, text);
                         row->setToolTip(column, text);
                         row->setSizeHint(column, QSize(0, rowHeight));
@@ -328,6 +338,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                         auto label = copy(propertyCaption(it.key()), card, "caption");
                         fields->addWidget(label, row, 0);
                         QString text = it.value().toString();
+                        if (text.endsWith(QStringLiteral(" 00:00:00")))
+                            text.chop(9);
                         if (text == QStringLiteral("True"))
                             text = t("Yes", "نعم");
                         if (text == QStringLiteral("False"))
@@ -348,7 +360,6 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
         }
         if (!recordCards.isEmpty())
         {
-            section(box, t("Component records", "سجلات المكونات"));
             for (auto card : recordCards)
                 box->addWidget(card);
         }
@@ -407,6 +418,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             table->setMinimumHeight(360);
             box->addWidget(table);
         }
+        if (block == 0 || block == 2 || block == 3)
+            box->addStretch();
         if (block == 5)
         {
             const auto security = m_hardwareData.value(QStringLiteral("security")).toObject();

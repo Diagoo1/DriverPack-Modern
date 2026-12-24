@@ -376,6 +376,12 @@ class ProjectTable : public QTreeWidget
                 wanted << ideal;
                 total += ideal;
             }
+            for (int col = columnCount() - 1; col > 0 && total > available; --col)
+            {
+                const int spare = qMin(total - available, qMax(0, wanted[col] - 190));
+                wanted[col] -= spare;
+                total -= spare;
+            }
             int used = 0;
             for (int col = 0; col < columnCount(); ++col)
             {
@@ -387,6 +393,9 @@ class ProjectTable : public QTreeWidget
                 setColumnWidth(col, size);
                 used += size;
             }
+            const int rowHeight = property("rowHeight").toInt();
+            if (rowHeight)
+                setFixedHeight(qMin(390, header()->height() + topLevelItemCount() * rowHeight + 4 + (used > available ? 16 : 0)));
         }
         if (columnCount() == 3 && !property("diagnosticTable").toBool())
         {
@@ -806,6 +815,18 @@ class DriverAlternatives : public QWidget
     bool isAnimating() const { return animation.state() == QAbstractAnimation::Running; }
 
   protected:
+    // A sunken panel under the device, so its versions never read as separate devices.
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        if (height() < 12)
+            return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        painter.setPen(QPen(Theme::color("border", Theme::isDark(this)), 1));
+        painter.setBrush(Theme::color("background", Theme::isDark(this)));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(rtl ? 6.5 : 42.5, .5, rtl ? -42.5 : -6.5, -4.5), 12, 12);
+    }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);
@@ -1260,25 +1281,54 @@ class IconTextButton : public QPushButton
     }
     static QString gap() { return QString(2, QChar(0x00a0)); }
 };
-// The lit header of a page. Its sign steps aside when the words and buttons need the room.
-class PageHero : public AccentCard
+// The lit band across the top of a page. It stays in place while the page below it scrolls.
+class StageBand : public AccentCard
+{
+  public:
+    explicit StageBand(QWidget *parent) : AccentCard(parent)
+    {
+        // Exactly as tall as its wrapped words need, never floating in spare room.
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        paintStage(&painter, QRectF(rect()), 0, layoutDirection() == Qt::RightToLeft);
+        painter.fillRect(QRect(0, 0, width(), 1), QColor(255, 255, 255, 30));
+        painter.fillRect(QRect(0, height() - 1, width(), 1), QColor(0, 0, 0, 60));
+    }
+};
+// The header of a page: a sign, the words, the buttons and, on some pages, a row of numbers.
+class PageHero : public StageBand
 {
     HeroEmblem *sign;
 
   public:
-    PageHero(const QString &icon, QWidget *parent) : AccentCard(parent)
+    PageHero(const QString &icon, QWidget *parent) : StageBand(parent)
     {
         setObjectName(QStringLiteral("pageHero"));
-        sign = new HeroEmblem(icon, Theme::color("accentSoft"), this, 56);
+        sign = new HeroEmblem(icon, Theme::color("accentSoft"), this, 52);
     }
     HeroEmblem *emblem() const { return sign; }
 
   protected:
+    // The sign and the second line step aside when the title and buttons need the room.
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
-        AccentCard::resizeEvent(event);
-        if (sign->isHidden() == (width() >= 820))
-            sign->setVisible(width() >= 820);
+        StageBand::resizeEvent(event);
+        if (sign->isHidden() == (width() >= 860))
+        {
+            const bool roomy = width() >= 860;
+            sign->setVisible(roomy);
+            if (auto note = findChild<QLabel *>(QStringLiteral("caption"), Qt::FindDirectChildrenOnly))
+                note->setVisible(roomy);
+            if (auto title = findChild<QLabel *>(QStringLiteral("title"), Qt::FindDirectChildrenOnly))
+                title->setStyleSheet(roomy ? QString() : QStringLiteral("font-size:20px;"));
+        }
     }
 };
 inline QLabel *countChip(int count, QWidget *parent)

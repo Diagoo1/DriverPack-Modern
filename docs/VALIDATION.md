@@ -61,3 +61,7 @@ GUI diagnostics now use bounded per-session local application-data folders. Rete
 Real QThread bridge tests cover owned result lifetime, immediate/deferred retry and cancellation with one/24 synthetic selections. No installation APIs are present in that backend. Cancellation codes 1223/1602 are distinguished; exit code 2 alone is not treated as proof of cancellation or success. No software installer was launched for these policy tests.
 
 The settings activity/log/cache commands share a card beneath General toggles. Public images remain illustrative UI captures. Cross-version Windows runtime behavior and broad hardware/install coverage remain Beta limitations.
+
+## Page structure
+
+Every page has one fixed header band above a scrolling body. Drivers are listed by device type and programs by purpose, each type in one card under its own title. The screen checks cover choosing one device type (220, 221), diagnostics cards that end with their table (222) and cards that start directly under their title in the smallest window (223), beside the existing selection, alignment and overflow checks.

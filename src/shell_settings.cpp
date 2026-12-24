@@ -6,14 +6,16 @@
 QWidget *DriverPackShell::settingRow(QVBoxLayout *box, const QString &icon, const QString &title,
                                      const QString &note, const QList<QWidget *> &controls)
 {
-    auto card = new SurfaceCard(box->parentWidget());
+    box = groupRows(box);
+    auto card = new QFrame(box->parentWidget());
+    card->setObjectName(QStringLiteral("flatRow"));
     card->setProperty("settingRow", true);
-    card->setMinimumHeight(68);
+    card->setMinimumHeight(66);
     QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Maximum);
     policy.setHeightForWidth(true);
     card->setSizePolicy(policy);
     auto line = new QHBoxLayout(card);
-    line->setContentsMargins(16, 13, 18, 13);
+    line->setContentsMargins(12, 10, 14, 10);
     line->setSpacing(10);
     line->addWidget(new IconTile(icon, Tone::update(), card, 40));
     line->addSpacing(4);
@@ -70,8 +72,8 @@ void DriverPackShell::setting(QVBoxLayout *box, const char *icon, const char *en
 void DriverPackShell::buildSettings(QWidget *page)
 {
     QVBoxLayout *box = new QVBoxLayout(page);
-    box->setContentsMargins(28, 22, 28, 22);
-    box->setSpacing(16);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(0);
     QWidget *body = page;
     page->setObjectName(QStringLiteral("settingsPage"));
     QHBoxLayout *heading;
@@ -82,7 +84,10 @@ void DriverPackShell::buildSettings(QWidget *page)
     report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Qt::white, 22));
     connect(report, &QPushButton::clicked, this, [this]() { reportDialog(); });
     heading->addWidget(report);
-    box->addWidget(hero);
+    auto inner = new QVBoxLayout;
+    inner->setContentsMargins(28, 18, 28, 14);
+    box->addLayout(inner, 1);
+    box = inner;
     auto tabs = new SettingsTabs(page);
     tabs->setObjectName(QStringLiteral("settingsTabs"));
     tabs->setDocumentMode(true);
@@ -97,11 +102,11 @@ void DriverPackShell::buildSettings(QWidget *page)
         auto tab = new QWidget(tabs);
         tabs->addTab(tab, VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 20), name);
         body = pageBody(tab, &box);
-        box->setContentsMargins(4, 16, 12, 16);
+        box->setContentsMargins(4, 6, 12, 16);
         box->setSpacing(10);
     };
     category(t("General", "عام"), QStringLiteral("settings"));
-    section(box, t("General settings", "الإعدادات العامة"));
+    section(box, t("Language and start", "اللغة وبدء البرنامج"));
     auto lang = new SearchableLanguageCombo(body);
     lang->setObjectName(QStringLiteral("applicationLanguage"));
     lang->setProperty("languageSelector", true);
@@ -122,14 +127,13 @@ void DriverPackShell::buildSettings(QWidget *page)
                  "اختر لغة كل شاشات البرنامج. النسبة بجوار اللغة تعني أن ترجمتها غير كاملة، ويظهر "
                  "الباقي بالإنجليزية."),
                {lang});
-    setting(box, "activity", "Enable logging", "حفظ سجلات العمل",
-            "Keep detailed engine activity. Basic crash diagnostics always stay local.",
-            "حفظ أحداث المحرك التفصيلية. تبقى سجلات الكراش الأساسية محلية دائمًا.", QStringLiteral("driverpack/enableLogging"),
-            true);
-    setting(box, "layers", "Remove installation temporary files", "حذف الملفات المؤقتة للتثبيت",
-            "Remove extracted driver files after an installation finishes.",
-            "حذف ملفات التعريف المستخرجة بعد انتهاء التثبيت.", QStringLiteral("driverpack/removeTemp"),
-            false);
+    setting(box, "wrench", "Start on the Drivers page", "البدء من صفحة التعريفات",
+            "Skip the welcome screen and open the list of drivers.",
+            "تخطي شاشة الترحيب وفتح قائمة التعريفات مباشرة.",
+            QStringLiteral("driverpack/startExpert"), false);
+    setting(box, "panel-left", "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
+            "استخدام قائمة جانبية تحتوي أيقونات فقط.", QStringLiteral("driverpack/compactMenu"), false);
+    section(box, t("What the program shows", "ما يعرضه البرنامج"));
     setting(box, "apps", "Software and driver utilities", "البرامج وأدوات التعريفات",
             "Show optional driver toolkits in the driver installation list.",
             "إظهار أدوات التعريفات الاختيارية ضمن قائمة تثبيت التعريفات.",
@@ -141,16 +145,20 @@ void DriverPackShell::buildSettings(QWidget *page)
             "Read and display component information from Windows locally.",
             "قراءة بيانات المكونات محليًا من ويندوز وعرضها.", QStringLiteral("driverpack/enableDiagnostics"),
             true);
-    setting(box, "wrench", "Start on the Drivers page", "البدء من صفحة التعريفات",
-            "Skip the welcome screen and open the list of drivers.",
-            "تخطي شاشة الترحيب وفتح قائمة التعريفات مباشرة.",
-            QStringLiteral("driverpack/startExpert"), false);
-    setting(box, "panel-left", "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
-            "استخدام قائمة جانبية تحتوي أيقونات فقط.", QStringLiteral("driverpack/compactMenu"), false);
+    section(box, t("Installation", "التثبيت"));
     setting(box, "check-circle", "Select drivers by default", "تحديد التعريفات افتراضيًا",
             "Select recommended local packages after a successful scan.",
             "تحديد الحزم المحلية الموصى بها بعد نجاح الفحص.",
             QStringLiteral("driverpack/defaultRecommendations"), false);
+    setting(box, "layers", "Remove installation temporary files", "حذف الملفات المؤقتة للتثبيت",
+            "Remove extracted driver files after an installation finishes.",
+            "حذف ملفات التعريف المستخرجة بعد انتهاء التثبيت.", QStringLiteral("driverpack/removeTemp"),
+            false);
+    section(box, t("Logs and storage", "السجلات والتخزين"));
+    setting(box, "activity", "Enable logging", "حفظ سجلات العمل",
+            "Keep detailed engine activity. Basic crash diagnostics always stay local.",
+            "حفظ أحداث المحرك التفصيلية. تبقى سجلات الكراش الأساسية محلية دائمًا.", QStringLiteral("driverpack/enableLogging"),
+            true);
     auto viewLog = action(t("Activity log…", "سجل النشاط…"), body);
     viewLog->setObjectName(QStringLiteral("viewActivityLog"));
     auto logs = action(t("Clear logs…", "مسح السجلات…"), body);
@@ -166,7 +174,7 @@ void DriverPackShell::buildSettings(QWidget *page)
                {viewLog, logs, cache})
         ->setObjectName(QStringLiteral("storageCleanupCard"));
     category(t("Recovery", "الاستعادة"), QStringLiteral("shield"));
-    section(box, t("Errors and recovery", "الأخطاء والاستعادة"));
+    section(box, t("Before and after an installation", "قبل التثبيت وبعده"));
     setting(box, "restore", "Create a restore point", "إنشاء نقطة استعادة",
             "Create a Windows restore point before changing drivers; failure stops installation.",
             "إنشاء نقطة استعادة لويندوز قبل تغيير التعريفات؛ فشلها يوقف التثبيت.",
@@ -378,6 +386,9 @@ void DriverPackShell::buildAbout(QWidget *page)
 {
     auto box = new QVBoxLayout(page);
     box->setContentsMargins(0, 0, 0, 0);
+    QHBoxLayout *line;
+    pageHero(page, QStringLiteral("info"), t("DriverPack Modern", "درايفر باك مودرن"),
+             t("Find the right driver. Keep the process clear.", "اعثر على التعريف المناسب، بخطوات واضحة."), &line);
     auto about = new AboutPage(m_arabic, page);
     about->setProperty("darkMode", m_dark);
     about->setStyleSheet(Theme::styleSheet(m_dark));

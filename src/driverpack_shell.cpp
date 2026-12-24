@@ -28,28 +28,45 @@ QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
     b->setMinimumHeight(primary ? 48 : 40);
     return b;
 }
-// Every page starts with the same header: a sign, the title, one line about the page and its buttons.
-QWidget *DriverPackShell::pageHero(QWidget *body, const QString &icon, const QString &title, const QString &note,
+// Every page starts with the same band: a sign, the title, one line about the page and its buttons.
+QWidget *DriverPackShell::pageHero(QWidget *page, const QString &icon, const QString &title, const QString &note,
                                    QHBoxLayout **line)
 {
-    auto hero = new PageHero(icon, body);
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
-    *line = new QHBoxLayout(hero);
-    (*line)->setContentsMargins(24, 22, 24, 22);
+    auto hero = new PageHero(icon, page);
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#title{font-size:25px;} QLabel#caption{color:#c8ecec;}")));
+    auto stack = new QVBoxLayout(hero);
+    stack->setContentsMargins(28, 18, 28, 18);
+    stack->setSpacing(16);
+    *line = new QHBoxLayout;
     (*line)->setSpacing(12);
+    stack->addLayout(*line);
     (*line)->addWidget(hero->emblem(), 0, Qt::AlignVCenter);
     (*line)->addSpacing(4);
     auto words = new QVBoxLayout;
-    words->setSpacing(6);
+    words->setSpacing(4);
     words->addWidget(copy(title, hero, "title"));
     words->addWidget(copy(note, hero, "caption"));
     (*line)->addLayout(words, 1);
+    static_cast<QVBoxLayout *>(page->layout())->insertWidget(0, hero);
     return hero;
+}
+// Rows added one after the other join the same card.
+QVBoxLayout *DriverPackShell::groupRows(QVBoxLayout *box)
+{
+    if (auto card = dynamic_cast<GroupCard *>(box->parentWidget()))
+        return card->rows();
+    if (box->count())
+        if (auto last = dynamic_cast<GroupCard *>(box->itemAt(box->count() - 1)->widget()))
+            return last->rows();
+    auto card = new GroupCard(box->parentWidget());
+    box->addWidget(card);
+    return card->rows();
 }
 QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
 {
     auto host = new QVBoxLayout(page);
     host->setContentsMargins(0, 0, 0, 0);
+    host->setSpacing(0);
     auto scroll = new QScrollArea(page);
     scroll->setObjectName(QStringLiteral("drpPageScroll"));
     scroll->setWidgetResizable(true);
@@ -485,6 +502,7 @@ void DriverPackShell::appearance()
                             "\"true\"]::item:hover{background:transparent;border:0;border-radius:0;}");
     sheet += QStringLiteral("QFrame#driverChoiceRow{background:transparent;border:0;border-radius:12px;} "
                             "QFrame#driverChoiceRow[selectedDriver=\"true\"]{background:%1;} "
+                            "QFrame#flatRow{background:transparent;border:0;} "
                             "QPushButton#rowIconAction{background:transparent;border:0;border-radius:9px;"
                             "padding:0;font-size:23px;}")
                  .arg(m_dark ? QStringLiteral("#1b4c5e") : QStringLiteral("#e2f2ef"));
@@ -764,7 +782,7 @@ void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
     m_remote.clear();
     m_remoteChoices.clear();
     m_catalog->replaceNative(s);
-    m_driverFilter = -1;
+    m_driverFilter = m_deviceFilter = -1;
     QVector<DeviceInfo> devices;
     for (const auto &e : m_catalog->entries())
         devices << e.device;
@@ -1104,7 +1122,9 @@ void DriverPackShell::updateCounts()
                                             : t("Selected: %1 drivers · %2 programs", "المحدد: %1 تعريف · %2 برنامج")
                                                   .arg(drivers)
                                                   .arg(programs));
-            bar->setVisible((softwareOnly ? programs : count) > 0);
+            const bool chosen = (softwareOnly ? programs : count) > 0;
+            bar->setVisible(chosen);
+            bar->parentWidget()->setVisible(chosen);
         }
     if (m_softwarePrimary)
     {

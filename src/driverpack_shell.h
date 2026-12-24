@@ -61,7 +61,7 @@ class DriverPackShell : public QWidget
     void buildDrivers(QWidget *);
     void buildSoftware(QWidget *, bool security = false);
     void addProgramDialog(bool security = false, int editIndex = -1);
-    void softwareSection(QVBoxLayout *, const QString &, const QVector<int> &);
+    void softwareSection(QVBoxLayout *, const QString &icon, const QString &, const QVector<int> &);
     void buildProtection(QWidget *);
     void buildDiagnostics(QWidget *);
     void buildOffline(QWidget *);
@@ -131,8 +131,9 @@ class DriverPackShell : public QWidget
     QLabel *copy(const QString &, QWidget *, const char *role = "text");
     void section(QVBoxLayout *, const QString &);
     QWidget *listHeader(QVBoxLayout *, const QString &icon, const QColor &tone, const QString &title, const QString &note, int count);
-    QWidget *driverHeader(QVBoxLayout *, int group, const QVector<int> &rows);
-    QWidget *pageHero(QWidget *body, const QString &icon, const QString &title, const QString &note, QHBoxLayout **line);
+    QWidget *driverHeader(QVBoxLayout *, int family, const QVector<int> &rows, const QVector<int> &selectable);
+    static QVBoxLayout *groupRows(QVBoxLayout *);
+    QWidget *pageHero(QWidget *page, const QString &icon, const QString &title, const QString &note, QHBoxLayout **line);
     void programRow(QVBoxLayout *, int, bool toolkit = false);
     void driverRow(QVBoxLayout *, int, int candidate = -1);
     // One flat card: icon, title, a short note and the controls at the end.
@@ -145,6 +146,7 @@ class DriverPackShell : public QWidget
     void restoreDefaults();
     bool m_batchSelecting = false;
     int m_driverFilter = -1;
+    int m_deviceFilter = -1;
     bool m_narrow = false;
     bool m_viewOptions = false;
     bool m_downloadOnly = false, m_resultDownloadOnly = false, m_restoreFailed = false, m_restoreSkipped=false;

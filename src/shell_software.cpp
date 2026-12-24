@@ -12,11 +12,9 @@ void DriverPackShell::toggleSoftware(const QString &id, bool value)
         m_mode = 1;
     updateCounts();
 }
-void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, const QVector<int> &rows)
+void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, const QString &title, const QVector<int> &rows)
 {
-    auto header = listHeader(box, QStringLiteral("apps"), QColor("#7c5ce6"), title,
-                             t("Local copies are installed; the others are downloaded first", "الموجود في المكتبة يُثبّت مباشرة، والباقي يُنزّل أولًا"),
-                             rows.size());
+    auto header = listHeader(box, icon, QColor("#7c5ce6"), title, QString(), rows.size());
     auto all = new GroupCheck(header);
     all->setObjectName(QStringLiteral("softwareGroupToggle"));
     QStringList ids;
@@ -30,6 +28,9 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, co
     all->setProperty("softwareIds", ids);
     all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
     auto headerLine = static_cast<QHBoxLayout *>(header->layout());
+    // Above the check boxes of the rows.
+    headerLine->setContentsMargins(UiLanguage::isRtl() ? 4 : 21, 12, UiLanguage::isRtl() ? 21 : 4, 0);
+    headerLine->setSpacing(14);
     headerLine->insertWidget(0, all);
     connect(all, &QCheckBox::clicked, this,
             [this, all, ids]()
@@ -46,10 +47,12 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, co
 void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
 {
     const auto p = m_programs[index];
+    box = groupRows(box);
     auto row = new ClickRow(box->parentWidget());
-    row->setMinimumHeight(compact() ? 66 : 94);
+    row->setObjectName(QStringLiteral("flatRow"));
+    row->setMinimumHeight(compact() ? 58 : 74);
     auto line = new QHBoxLayout(row);
-    line->setContentsMargins(15, compact() ? 6 : 14, 15, compact() ? 6 : 14);
+    line->setContentsMargins(15, compact() ? 5 : 10, 15, compact() ? 5 : 10);
     line->setSpacing(14);
     auto checked = new QCheckBox(row);
     checked->setProperty("softwareId", p.id);
@@ -106,12 +109,19 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     programIcon->setToolTip(p.name);
     line->addWidget(programIcon);
     auto nameBox = new QVBoxLayout;
-    auto name = copy(ltr(p.name), row);
+    auto name = new OneLineLabel(ltr(p.name), row, "body");
+    name->setToolTip(p.name);
     name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:700;")));
     nameBox->addWidget(name);
-    nameBox->addWidget(copy(p.publisher.isEmpty() && toolkit
+    // Several editions of one program are told apart by their files.
+    bool editions = false;
+    for (int i = 0; i < m_programs.size(); ++i)
+        editions = editions || (i != index && !m_programs[i].excluded && m_programs[i].name == p.name);
+    const QString file = p.fileName.isEmpty() ? QUrl(p.url).fileName() : p.fileName;
+    nameBox->addWidget(new OneLineLabel(p.publisher.isEmpty() && toolkit
                                 ? t("Device and driver utilities", "أدوات الجهاز والتعريفات")
-                                : p.publisher,
+                                : editions && !file.isEmpty() ? ltr(QFileInfo(file).completeBaseName())
+                                                              : ltr(p.publisher),
                             row, "caption"));
     auto names = new QWidget(row);
     names->setLayout(nameBox);
@@ -243,9 +253,9 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
 {
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
-    box->setSpacing(12);
+    box->setSpacing(10);
     QHBoxLayout *header;
-    auto hero = pageHero(body, security ? QStringLiteral("shield") : QStringLiteral("apps"),
+    auto hero = pageHero(page, security ? QStringLiteral("shield") : QStringLiteral("apps"),
                          security ? t("Important security software", "برامج الحماية")
                                   : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
                          t("Choose the programs you need, then review their local setup wizards. Nothing is added "
@@ -257,7 +267,6 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
     add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Qt::white, 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
     header->addWidget(add, 0, Qt::AlignVCenter);
-    box->addWidget(hero);
     m_softwarePrimary = selectionBar(page, true);
     connect(m_softwarePrimary, &QPushButton::clicked, this,
             [this]()
@@ -268,21 +277,43 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
                 startInstall();
                 m_softwareOnly = false;
             });
-    QVector<int> groupRows;
-    for (int i = 0; i < m_programs.size(); ++i)
-        if (!m_programs[i].excluded && !m_programs[i].toolkit &&
-            (!security || m_programs[i].category == QStringLiteral("Antivirus")))
-            groupRows << i;
-    softwareSection(box, t("Recommended software", "البرامج المتاحة"), groupRows);
+    struct Kind
+    {
+        const char *icon, *english, *arabic, *members;
+    };
+    const Kind kinds[] = {{"globe", "Browsers and Internet", "المتصفحات والإنترنت", "Browser Internet"},
+                          {"folder", "Files and documents", "الملفات والمستندات", "Archiver Viewer ImageViewer Office"},
+                          {"audio", "Audio and video", "الصوت والفيديو", "Player Codec Media"},
+                          {"network", "Messaging and calls", "المراسلة والمكالمات", "Messenger"},
+                          {"shield", "Protection", "الحماية", "Antivirus Security"},
+                          {"settings", "Tools and backup", "الأدوات والنسخ الاحتياطي", ""}};
+    enum { Kinds = sizeof(kinds) / sizeof(kinds[0]) };
+    QVector<QVector<int>> rows(Kinds);
+    QVector<int> open(Kinds);
     int count = 0;
     for (int i = 0; i < m_programs.size(); ++i)
     {
         const auto &p = m_programs[i];
         if (p.excluded || p.toolkit || (security && p.category != QStringLiteral("Antivirus")))
             continue;
-        programRow(box, i);
+        int kind = Kinds - 1;
+        for (int k = 0; k < Kinds - 1; ++k)
+            if (QString::fromLatin1(kinds[k].members).split(QLatin1Char(' ')).contains(p.category))
+                kind = k;
+        rows[kind] << i;
+        open[kind] += !p.installed && (!p.localPath.isEmpty() || DriverPackSoftware::allowedUrl(p.url));
         ++count;
     }
+    // Types with something to install come first.
+    for (int pass = 0; pass < 2; ++pass)
+        for (int k = 0; k < Kinds; ++k)
+        {
+            if (rows[k].isEmpty() || (open[k] == 0) != (pass == 1))
+                continue;
+            softwareSection(box, QString::fromLatin1(kinds[k].icon), t(kinds[k].english, kinds[k].arabic), rows[k]);
+            for (int i : rows[k])
+                programRow(box, i);
+        }
     if (!count)
         box->addWidget(copy(t("No supported software records were found in this library.",
                               "لم يُعثر على بيانات برامج مدعومة في المكتبة."),

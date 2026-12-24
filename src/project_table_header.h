@@ -65,7 +65,7 @@ class ProjectTableHeader : public QHeaderView
                 model() ? model()->headerData(section, Qt::Horizontal).toString() : QString();
             painter.setPen(Theme::color("muted", dark));
             painter.drawText(
-                area.adjusted(14, 0, -14, 0), Qt::AlignCenter,
+                area.adjusted(14, 0, -14, 0), Qt::AlignVCenter | Qt::AlignAbsolute | (layoutDirection() == Qt::RightToLeft ? Qt::AlignRight : Qt::AlignLeft),
                 painter.fontMetrics().elidedText(label, Qt::ElideRight, qMax(0, area.width() - 28)));
         }
     }

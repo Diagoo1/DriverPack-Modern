@@ -792,6 +792,10 @@ int DriverPackShell::capture(const QString &folder)
                         events(80);
                         grab().save(QDir(root).filePath(QStringLiteral("diagnostics-board-bios.png")));
                     }
+                    // A record card is only as tall as its title and its table.
+                    for (auto table : m_pages->currentWidget()->findChildren<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
+                        if (table->isVisible() && table->parentWidget()->height() > table->height() + 110)
+                            return 222;
                     if (display && scroller)
                     {
                         if (!display->findChild<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
@@ -842,6 +846,9 @@ int DriverPackShell::capture(const QString &folder)
                     {
                         navigation->setCurrentIndex(n);
                         events(240);
+                        for (auto table : sections->currentWidget()->findChildren<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
+                            if (table->parentWidget()->height() > table->height() + 110)
+                                return 222;
                         grab().save(QDir(root).filePath(QStringLiteral("diagnostics-section-%1.png").arg(n)));
                     }
                     navigation->setCurrentIndex(0);
@@ -1214,6 +1221,13 @@ int DriverPackShell::capture(const QString &folder)
                             return 91;
                     setDriver(first, false);
                 }
+                for (auto shownVersions : m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("driverAlternatives")))
+                    if (shownVersions->isVisible() && shownVersions->height() > 60)
+                    {
+                        m_pages->currentWidget()->findChild<QScrollArea *>()->ensureWidgetVisible(shownVersions, 0, 90);
+                        events(60);
+                        break;
+                    }
                 grab().save(QDir(root).filePath(QStringLiteral("driver-alternatives.png")));
                 m_showInstalled = false;
                 m_expanded.clear();
@@ -1256,6 +1270,18 @@ int DriverPackShell::capture(const QString &folder)
                     return 214;
                 grab().save(QDir(root).filePath(QStringLiteral("drivers-filtered.png")));
                 m_driverFilter = -1;
+                expert(0);
+                events(60);
+                // Choosing a device type leaves only its card.
+                const auto types = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("filterChip"));
+                if (types.size() < 2)
+                    return 220;
+                types[1]->click();
+                events(120);
+                if (m_deviceFilter < 0 || m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("groupCard")).size() != 1)
+                    return 221;
+                grab().save(QDir(root).filePath(QStringLiteral("drivers-one-type.png")));
+                m_deviceFilter = -1;
                 // The smallest window still shows every device name.
                 const QSize full = size();
                 resize(minimumSize());
@@ -1285,6 +1311,17 @@ int DriverPackShell::capture(const QString &folder)
                         grab().save(QDir(root).filePath(QStringLiteral("overflow.png")));
                         return 217;
                     }
+                    // A card starts right under its title and never floats in spare room.
+                    if (area)
+                        for (auto card : area->widget()->findChildren<QWidget *>(QStringLiteral("groupCard")))
+                        {
+                            int above = -1;
+                            for (auto part : card->parentWidget()->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
+                                if (part != card && part->isVisible() && part->geometry().bottom() < card->y())
+                                    above = qMax(above, part->geometry().bottom());
+                            if (above >= 0 && card->y() - above > 24)
+                                return 223;
+                        }
                 }
                 expert(1);
                 events(120);
