@@ -1479,6 +1479,11 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
             else
                 expert(page);
             wait(260);
+            // The diagnostics page is judged with its content, not while it is still reading.
+            for (int i = 0; page == 3 && i < 300 && m_hardware->isRunning(); ++i)
+                wait(200);
+            if (page == 3)
+                wait(500);
             QWidget *shown = page < 0 ? m_start : m_pages->currentWidget();
             auto tabs = shown->findChild<QTabWidget *>();
             for (int tab = 0; tab < (tabs ? tabs->count() : 1); ++tab)

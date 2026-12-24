@@ -112,19 +112,17 @@ void DriverPackShell::buildOffline(QWidget *page)
     auto location = copy(QDir::toNativeSeparators(m_library), libraryCard, "heading");
     location->setTextInteractionFlags(Qt::TextSelectableByMouse);
     libraryBox->addWidget(location);
-    auto commands = new QHBoxLayout;
-    commands->setSpacing(10);
-    auto folder = action(t("Open the Download folder", "فتح مجلد التنزيل"), libraryCard);
+    // The buttons continue on a second line where their names are long.
+    auto commands = new ChipRow(libraryCard);
+    auto folder = action(t("Open the Download folder", "فتح مجلد التنزيل"), commands);
     folder->setIcon(VectorIcons::icon(QStringLiteral("folder"), Theme::tint(QColor("#00aaa9")), 18));
     connect(folder, &QPushButton::clicked, this,
             [this]() { QDesktopServices::openUrl(QUrl::fromLocalFile(m_library)); });
-    commands->addWidget(folder);
-    auto library = action(t("Choose library…", "اختيار مكتبة…"), libraryCard);
+    auto library = action(t("Choose library…", "اختيار مكتبة…"), commands);
     library->setIcon(VectorIcons::icon(QStringLiteral("layers"), Theme::tint(QColor("#00aaa9")), 18));
     connect(library, &QPushButton::clicked, this, [this]() { chooseLibrary(); });
-    commands->addWidget(library);
     auto portable =
-        action(t("Copy to USB…", "نسخ إلى USB…"), libraryCard);
+        action(t("Copy to USB…", "نسخ إلى USB…"), commands);
     portable->setToolTip(t("Copy this offline build to USB…", "نسخ المكتبة الأوفلاين إلى USB…"));
     portable->setIcon(VectorIcons::icon(QStringLiteral("usb"), Theme::tint(QColor("#00aaa9")), 18));
     connect(portable, &QPushButton::clicked, this,
@@ -134,15 +132,13 @@ void DriverPackShell::buildOffline(QWidget *page)
                                     QDir(m_library).filePath(QStringLiteral("index")), neededPackages(),
                                     m_arabic);
             });
-    commands->addWidget(portable);
-    commands->addStretch(1);
     const QFileInfo db(QDir(m_library).filePath(QStringLiteral("index/db.sqlite")));
     libraryBox->addWidget(copy(
         db.exists() ? t("DriverPack SQLite index · %1", "فهرس SQLite لدرايفر باك · %1").arg(bytes(db.size()))
                     : t("No compatible SQLite index selected.", "لم يُحدد فهرس SQLite متوافق."),
         libraryCard, "caption"));
     libraryBox->addSpacing(8);
-    libraryBox->addLayout(commands);
+    libraryBox->addWidget(commands);
     box->addWidget(libraryCard);
     box->addWidget(copy(t("The catalog may contain archives without a matching standalone database. A "
                           "library becomes ready only after its compatible index is available.",

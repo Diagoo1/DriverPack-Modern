@@ -18,6 +18,9 @@ for (const name of fs.readdirSync(path.join(root, 'src')).filter(n => /\.(cpp|h)
     if (/[\u0600-\u06ff]/.test(other) && /[A-Za-z]{2}/.test(english) && !/[\u0600-\u06ff]/.test(english)) texts.add(english);
     else pair.lastIndex = m.index + m[1].length; // The second literal may start the next pair.
   }
+  // Texts kept in two parallel lists: en[] with the English and ar[] with the Arabic.
+  for (const list of source.matchAll(/const char \*en\[\] = \{([^}]*)\}/g))
+    for (const word of list[1].match(/"(?:[^"\\]|\\.)*"/g)) texts.add(value(word));
 }
 const file = path.join(root, 'i18n', 'index.json');
 const raw = fs.readFileSync(file, 'utf8');

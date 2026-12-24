@@ -361,19 +361,21 @@ class ChipRow : public QWidget
     {
         int x = 0, y = 0;
         const bool rtl = layoutDirection() == Qt::RightToLeft;
-        for (auto chip : findChildren<FilterChip *>(QString(), Qt::FindDirectChildrenOnly))
+        int tall = 38;
+        for (auto chip : findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly))
         {
-            const QSize size = chip->sizeHint();
+            const QSize size = chip->sizeHint().expandedTo(chip->minimumSize());
+            tall = qMax(tall, size.height());
             if (x && x + size.width() > room)
             {
                 x = 0;
-                y += 46;
+                y += tall + 8;
             }
             if (move)
                 chip->setGeometry(rtl ? room - x - size.width() : x, y, size.width(), size.height());
             x += size.width() + 8;
         }
-        return y + 38;
+        return y + tall;
     }
 
   public:

@@ -175,7 +175,8 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         line->addWidget(stars, 1);
     }
     QString description = p.description;
-    if (m_arabic || description.isEmpty())
+    // The library describes its programs in English only.
+    if (UiLanguage::language() != QStringLiteral("english") || description.isEmpty())
     {
         const QMap<QString, QString> descriptions = {
             {QStringLiteral("Archiver"),

@@ -752,7 +752,7 @@
     "Yes": "Так",
     "Yes, subject to install preflight": "Так, за умови попереднього встановлення",
     "You already have the latest stable version.": "У вас уже є остання стабільна версія.",
-    "Your drivers. Clearly organized.": "Ваші драйвери в повному порядку.",
+    "Your drivers. Clearly organized.": "Ваші драйвери, зрозуміло впорядковані.",
     "Your offline library, ready when you need it.": "Ваша автономна бібліотека, готова, коли вам це знадобиться.",
     "[\\x00-\\x1f<>:\"/\\\\|?*]": "[\\x00-\\x1f<>:\"/\\\\|?*]",
     "\\DriverPack-export-": "\\DriverPack-експорт-",
