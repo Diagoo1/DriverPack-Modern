@@ -1464,7 +1464,31 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
     applyLanguage(locale);
     if (m_language != locale)
         return 230;
+    // A message that carries another one inside is Arabic to its end.
+    if (m_arabic && UiLanguage::message(QStringLiteral("Cannot connect to GitHub (the server did not answer in time). Check "
+                                                       "the Internet connection.\nCannot read selected archive."))
+                        .contains(QRegularExpression(QStringLiteral("server|Check|archive|Internet"))))
+        return 231;
     QStringList problems;
+    auto inspect = [&problems](QWidget *shown, const QString &place)
+    {
+        auto note = [&](const char *what, const QString &text)
+        { problems << place + QLatin1Char(' ') + QString::fromLatin1(what) + QStringLiteral(": ") + text; };
+        for (auto area : shown->findChildren<QScrollArea *>())
+            if (area->isVisible() && area->horizontalScrollBar()->maximum() > 0)
+                note("sideways scrolling", area->objectName());
+        for (auto label : shown->findChildren<QLabel *>())
+        {
+            if (!label->isVisible() || label->text().isEmpty() || dynamic_cast<OneLineLabel *>(label))
+                continue;
+            if (label->wordWrap() ? label->heightForWidth(label->width()) > label->height() + 2
+                                  : label->sizeHint().width() > label->width() + 2)
+                note("cut text", label->text());
+        }
+        for (auto button : shown->findChildren<QPushButton *>())
+            if (button->isVisible() && !button->text().isEmpty() && button->sizeHint().width() > button->width() + 2)
+                note("cut button", button->text());
+    };
     const QSize usual = size();
     for (int small = 0; small < 2; ++small)
     {
@@ -1494,27 +1518,77 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
                     wait(260);
                 }
                 const QString place = QStringLiteral("%1-%2-%3").arg(QLatin1String(small ? "small" : "usual")).arg(page).arg(tab);
-                auto note = [&](const char *what, const QString &text)
-                { problems << place + QLatin1Char(' ') + QString::fromLatin1(what) + QStringLiteral(": ") + text; };
-                for (auto area : shown->findChildren<QScrollArea *>())
-                    if (area->isVisible() && area->horizontalScrollBar()->maximum() > 0)
-                        note("sideways scrolling", area->objectName());
-                for (auto label : shown->findChildren<QLabel *>())
-                {
-                    if (!label->isVisible() || label->text().isEmpty() || dynamic_cast<OneLineLabel *>(label))
-                        continue;
-                    if (label->wordWrap() ? label->heightForWidth(label->width()) > label->height() + 2
-                                          : label->sizeHint().width() > label->width() + 2)
-                        note("cut text", label->text());
-                }
-                for (auto button : shown->findChildren<QPushButton *>())
-                    if (button->isVisible() && !button->text().isEmpty() && button->sizeHint().width() > button->width() + 2)
-                        note("cut button", button->text());
+                inspect(shown, place);
                 grab().save(QDir(folder).filePath(place + QStringLiteral(".png")));
             }
         }
     }
     resize(usual);
+    expert(0);
+    wait(200);
+    // Every dialog is opened, looked at and dismissed; nothing in it is pressed.
+    auto look = [&](const char *name, const std::function<void()> &open)
+    {
+        const QString place = QStringLiteral("dialog-") + QString::fromLatin1(name);
+        bool seen = false;
+        QTimer watch;
+        connect(&watch, &QTimer::timeout, this,
+                [&]()
+                {
+                    auto dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                    if (!dialog || !dialog->isVisible())
+                        return;
+                    watch.stop();
+                    seen = true;
+                    inspect(dialog, place);
+                    dialog->grab().save(QDir(folder).filePath(place + QStringLiteral(".png")));
+                    dialog->reject();
+                });
+        watch.start(350);
+        open();
+        if (!seen)
+            problems << place + QStringLiteral(" did not open");
+    };
+    look("report", [this]() { reportDialog(); });
+    look("activity", [this]() { logDialog(); });
+    look("program", [this]() { addProgramDialog(); });
+    look("downloads", [this]() { downloads(true); });
+    look("portable", [this]()
+         { openPortableLibrary(this, QDir(m_library).filePath(QStringLiteral("drivers")),
+                               QDir(m_library).filePath(QStringLiteral("index")), neededPackages(), m_arabic); });
+    look("history", [this]()
+         {
+             QVector<DriverHistory::Entry> sample(1);
+             sample[0].name = QStringLiteral("Sample graphics adapter");
+             sample[0].previousVersion = QStringLiteral("31.0.15.4601");
+             sample[0].time = QDateTime(QDate(2026, 1, 2), QTime(3, 4));
+             DriverHistory::Entry none;
+             DriverHistory::choose(this, sample, &none);
+         });
+    look("norestore", [this]() { confirmWithoutRestore(); });
+    look("question", [this]()
+         {
+             projectMessage(this, t("Restore defaults", "استعادة الإعدادات الافتراضية"),
+                            t("Restore application preferences? Your library, drivers and programs will not be deleted.",
+                              "استعادة إعدادات البرنامج؟ لن تُحذف المكتبة أو التعريفات أو البرامج."),
+                            true, m_arabic);
+         });
+    for (int i = 0; i < m_catalog->size(); ++i)
+        if (offeredCandidate(m_catalog->entry(i)) > 0)
+        {
+            QScopedPointer<QDialog> detail(detailDialog(i));
+            detail->show();
+            wait(200);
+            inspect(detail.data(), QStringLiteral("dialog-driver"));
+            detail->grab().save(QDir(folder).filePath(QStringLiteral("dialog-driver.png")));
+            break;
+        }
+    tools();
+    wait(500);
+    inspect(m_tools, QStringLiteral("dialog-tools"));
+    grab().save(QDir(folder).filePath(QStringLiteral("dialog-tools.png")));
+    tools();
+    wait(400);
     QFile report(QDir(folder).filePath(QStringLiteral("layout.txt")));
     if (report.open(QIODevice::WriteOnly))
         report.write(problems.join(QLatin1Char('\n')).toUtf8());

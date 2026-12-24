@@ -270,7 +270,7 @@ void DriverPackShell::showMessage(const QString &title, const QString &message)
         m_error = message;
         return;
     }
-    projectMessage(this, title, message, false, m_arabic);
+    projectMessage(this, title, UiLanguage::message(message), false, m_arabic);
 }
 void DriverPackShell::refreshChrome()
 {
@@ -289,27 +289,6 @@ void DriverPackShell::resizeEvent(QResizeEvent *event)
     fitSidebar();
     if (m_tools && m_header)
         m_tools->setGeometry(0, m_header->height(), width(), height() - m_header->height());
-}
-void DriverPackShell::languageDialog()
-{
-    if (busy())
-        return;
-    RoundedDialog dialog(this);
-    dialog.setWindowTitle(t("Language", "اللغة"));
-    auto box = new QVBoxLayout(&dialog);
-    box->setContentsMargins(24, 22, 24, 22);
-    box->addWidget(copy(t("Select application language", "اختر لغة البرنامج"), &dialog, "section"));
-    for (int i = 0; i < 2; ++i)
-    {
-        auto choice = action(i ? QString::fromUtf8("العربية") : QStringLiteral("English"), &dialog);
-        choice->setCheckable(true);
-        choice->setChecked(m_arabic == (i == 1));
-        box->addWidget(choice);
-        connect(choice, &QPushButton::clicked, &dialog, [&dialog, i]() { dialog.done(100 + i); });
-    }
-    const int result = dialog.exec();
-    if (result >= 100)
-        setLanguage(result == 101);
 }
 void DriverPackShell::reportDialog()
 {

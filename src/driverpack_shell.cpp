@@ -180,7 +180,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                     m_header->show();
                     m_loadHeading->setText(t("We couldn't read this library", "تعذّرت قراءة المكتبة"));
                     m_loadText->setText(t("Check that the index and driver folders are available, then retry. The technical details below can be copied for a bug report.", "تأكد من توفر الفهرس ومجلد التعريفات ثم أعد المحاولة. يمكنك نسخ التفاصيل التقنية بالأسفل لإرفاقها ببلاغ."));
-                    m_loadDetail->setPlainText(e);m_loadDetail->show();
+                    m_loadDetail->setPlainText(UiLanguage::message(e));m_loadDetail->show();
                     m_loadBar->hide();
                 }
             });
@@ -196,7 +196,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                 closeToolProgress();
                 showMessage(t("The operation did not complete", "لم تكتمل العملية"),
                             t("Your library and selections were not changed.\n\n%1",
-                              "لم تتغير المكتبة أو العناصر المحددة.\n\n%1").arg(e));
+                              "لم تتغير المكتبة أو العناصر المحددة.\n\n%1").arg(UiLanguage::message(e)));
             });
     connect(m_engine, &EngineBridge::snapshotSaved, this,
             [this](const QString &s) { showMessage(t("Report saved", "تم حفظ التقرير"), s); });

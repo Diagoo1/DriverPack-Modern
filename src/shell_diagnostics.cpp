@@ -125,7 +125,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                                     "قراءة بيانات مكونات الجهاز كما يبلغ عنها ويندوز."),
                             body, "largeCaption"));
         if (!m_hardware->error.isEmpty())
-            box->addWidget(copy(m_hardware->error, body, "caption"));
+            box->addWidget(copy(UiLanguage::message(m_hardware->error), body, "caption"));
         else if (!m_hardware->isRunning() &&
                  m_settings->value(QStringLiteral("driverpack/enableDiagnostics"), true).toBool())
             QTimer::singleShot(0, this, [this]() { refreshHardware(); });

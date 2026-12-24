@@ -457,7 +457,7 @@ void DriverPackShell::nativeProgress(const sdiomodern::Event &e)
                             : e.stage == sdiomodern::Stage::Install
                                 ? t("Installing the selected driver…", "جارٍ تثبيت التعريف المحدد…")
                                 : t("Preparing the selected items…", "جارٍ تجهيز العناصر المحددة…")) +
-                           QStringLiteral("  ") + QString::fromStdWString(e.label));
+                           QStringLiteral("  ") + UiLanguage::message(QString::fromStdWString(e.label)));
     if(e.percent>=0){m_installBar->setRange(0,100);m_installBar->setValue(e.percent);}
     else if(e.outcome==sdiomodern::Outcome::Running){m_installBar->setRange(0,0);}
     else if(e.total){m_installBar->setRange(0,1000);m_installBar->setValue(e.done*1000/e.total);}
@@ -680,7 +680,7 @@ void DriverPackShell::finalPage()
     stack->addLayout(tiles);
     if(!m_error.isEmpty()) {
         auto notice=new SurfaceCard(m_final);auto textBox=new QVBoxLayout(notice);textBox->setContentsMargins(18,14,18,14);
-        auto details=copy(m_error,notice);details->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        auto details=copy(UiLanguage::message(m_error),notice);details->setTextInteractionFlags(Qt::TextSelectableByMouse);
         details->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;")));textBox->addWidget(details);box->addWidget(notice);
     }
     if (m_lastReboot)

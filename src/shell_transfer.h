@@ -85,7 +85,7 @@ class DrpTransferDialog : public RoundedDialog
             row->setText(3, available[i].needed ? tr("Yes", "نعم") : QStringLiteral("—"));
             row->setText(4, available[i].missing  ? tr("Not downloaded", "غير محمّل")
                             : available[i].update ? tr("Update", "تحديث")
-                                                  : tr("Current", "حالي"));
+                                                  : tr("Current", "محدّث"));
         }
         status->setText(OnlinePackages::containsDatabase(catalog)
                             ? tr("Catalog ready: %1 packages and indexes. Choose what to download.",
@@ -419,11 +419,11 @@ class DrpTransferDialog : public RoundedDialog
                             ? tr("The catalog could not be checked. %1\nTry again or open a local torrent "
                                  "catalog.",
                                  "تعذر فحص الكتالوج. %1\nأعد المحاولة أو افتح كتالوج تورنت محليًا.")
-                                  .arg(worker->error)
+                                  .arg(UiLanguage::message(worker->error))
                             : tr("The download could not be completed. %1\nVerified blocks were kept for "
                                  "retrying.",
                                  "تعذر إكمال التنزيل. %1\nتم الاحتفاظ بالأجزاء المتحقق منها لإعادة المحاولة.")
-                                  .arg(worker->error));
+                                  .arg(UiLanguage::message(worker->error)));
                 }
                 status->setToolTip(status->text());
                 status->setProperty("transferState", paused                    ? QStringLiteral("paused")

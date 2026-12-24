@@ -195,7 +195,7 @@
     "Creating restore point": "Criando ponto de restauração",
     "Creating restore point — SIMULATION": "Criando ponto de restauração — SIMULAÇÃO",
     "Creator of Dreams Software Collection": "Criador da Dreams Software Collection",
-    "Current": "Atual",
+    "Current": "Atualizado",
     "Current Windows": "Corrente Windows",
     "Current architecture": "Arquitetura atual",
     "DEMO - NO CHANGES": "- SEM ALTERAÇÕES",
@@ -1488,7 +1488,8 @@
     "INF section": "Seção INF",
     "Windows": "Windows",
     "This PC only": "Somente este PC",
-    "Network only": "Somente a rede"
+    "Network only": "Somente a rede",
+    "Tools and utilities": "Ferramentas e utilitários"
   },
   "driverpackLiteralLabels": 45
 }

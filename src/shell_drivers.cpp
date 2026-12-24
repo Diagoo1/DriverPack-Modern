@@ -927,7 +927,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
           c.matchReason.isEmpty() ? (c.engineToken ? (c.local ? t("Available offline", "متاح أوفلاين")
                                                               : t("Download required", "يتطلب التنزيل"))
                                                    : t("Current installed driver", "التعريف المثبت حاليًا"))
-                                  : c.matchReason);
+                                  : UiLanguage::message(c.matchReason));
     cards->addStretch();
     scroll->setWidget(data);
     box->addWidget(scroll, 1);

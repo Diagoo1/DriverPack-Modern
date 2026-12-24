@@ -20,6 +20,7 @@
 #include <QTemporaryDir>
 #include <QFileDialog>
 #include <stdexcept>
+#include "ui_language.h"
 
 class PortableWorker : public QThread {
 public:explicit PortableWorker(QObject *parent):QThread(parent),stop(false),done(0),total(0){}
@@ -42,9 +43,9 @@ void openPortableLibrary(QWidget *parent,const QString &drivers,const QString &i
         worker.files.clear();worker.destination=QDir(folder).filePath(QStringLiteral("DriverPack Modern"));worker.stop.store(false);worker.error.clear();worker.done.store(0);worker.total.store(0);
         try{worker.files=PortableLibrary::entries(QCoreApplication::applicationFilePath(),drivers,indexes,needed,onlyNeeded->isChecked());
          if(includeSoftware->isChecked()){if(!softwareData.isValid())throw std::runtime_error("Cannot stage the portable software catalog.");worker.files+=PortableLibrary::softwareEntries(DriverPackSoftware::load(QFileInfo(drivers).absolutePath(),true),QDir(softwareData.path()).filePath(QStringLiteral("catalog.json")));}}
-        catch(const std::exception &e){status->setText(QString::fromUtf8(e.what()));return;}
+        catch(const std::exception &e){status->setText(UiLanguage::message(QString::fromUtf8(e.what())));return;}
         choose->setEnabled(false);onlyNeeded->setEnabled(false);includeSoftware->setEnabled(false);status->setText(t("Copying and verifying files...","جارٍ نسخ الملفات والتحقق منها..."));timer.start();worker.start();
     });
-    QObject::connect(&worker,&QThread::finished,&dialog,[&](){timer.stop();if(worker.error.isEmpty()){bar->setRange(0,1000);bar->setValue(1000);}choose->setEnabled(true);includeSoftware->setEnabled(true);onlyNeeded->setEnabled(!needed.isEmpty());status->setText(worker.error.isEmpty()?t("Portable library ready: ","المكتبة المحمولة جاهزة: ")+worker.destination:worker.error);});
+    QObject::connect(&worker,&QThread::finished,&dialog,[&](){timer.stop();if(worker.error.isEmpty()){bar->setRange(0,1000);bar->setValue(1000);}choose->setEnabled(true);includeSoftware->setEnabled(true);onlyNeeded->setEnabled(!needed.isEmpty());status->setText(worker.error.isEmpty()?t("Portable library ready: ","المكتبة المحمولة جاهزة: ")+worker.destination:UiLanguage::message(worker.error));});
     dialog.exec();worker.stop.store(true);worker.wait();
 }

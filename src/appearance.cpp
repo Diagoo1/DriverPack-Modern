@@ -267,6 +267,15 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
         p.setOpacity(.45);
     p.setPen(Qt::NoPen);
     p.setBrush(fill);
+    if (primary && !(Theme::customColors()))
+    {
+        // The same colours as the main buttons of the pages.
+        const int lighter = 100 + qRound(10 * amount);
+        QLinearGradient shade(0, 0, button->width(), 0);
+        shade.setColorAt(0, QColor("#00809a").lighter(lighter));
+        shade.setColorAt(1, QColor("#009a8c").lighter(lighter));
+        p.setBrush(shade);
+    }
     p.drawRoundedRect(QRectF(button->rect()), 12, 12);
     p.setPen(primary
                  ? QColor("#FFFFFF")

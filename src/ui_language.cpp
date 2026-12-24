@@ -63,6 +63,27 @@ QString text(const QString &english,const QString &arabic){
     QString result=english;const QStringList separators=QStringList()<<QStringLiteral(" · ")<<QStringLiteral(" — ");for(const QString &separator:separators)if(result.contains(separator)){QStringList parts=result.split(separator);for(QString &part:parts)if(messages.contains(part.trimmed()))part=messages.value(part.trimmed());result=parts.join(separator);}
     return result;
 }
+static QString messageLine(const QString &line,int depth){
+    const QString trimmed=line.trimmed();if(trimmed.isEmpty() || depth>2)return line;
+    if(messages.contains(trimmed))return messages.value(trimmed);
+    for(const Pattern &p:templates){
+        if(p.arguments.isEmpty() || !trimmed.startsWith(p.prefix))continue;
+        QVector<Pattern> one;one.append(p);
+        if(matchTemplate(trimmed,one).isEmpty())continue;
+        // The same match again with a target that only separates the values, so each can be translated too.
+        Pattern split=p;split.target=p.arguments.join(QString(QChar(0x1f)));one[0]=split;
+        const QStringList values=matchTemplate(trimmed,one).split(QChar(0x1f));if(values.size()!=p.arguments.size())break;
+        QHash<QString,QString> translated;for(int i=0;i<values.size();++i)translated.insert(p.arguments[i],messageLine(values[i],depth+1));
+        return substitute(p.target,translated);
+    }
+    return line;
+}
+QString message(const QString &english){
+    if(current==QStringLiteral("english") || english.isEmpty() || english.size()>16384)return english;
+    if(messages.contains(english))return messages.value(english);
+    QStringList lines=english.split(QLatin1Char('\n'));for(QString &line:lines)line=messageLine(line,0);
+    return lines.join(QLatin1Char('\n'));
+}
 QString language(){return current;}
 bool isRtl(){return current==QStringLiteral("arabic") || current==QStringLiteral("farsi");}
 static bool complete(const QJsonObject &locale){return locale.value(QStringLiteral("coverage")).toInt()>=95;}

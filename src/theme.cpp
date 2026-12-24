@@ -124,7 +124,7 @@ QPushButton#primaryButton:hover {background:#00AFA5;}
 QPushButton#primaryButton:pressed {background:#008B85;}
 QPushButton#primaryButton:disabled {background:%3; color:%5;}
 QPushButton#outlineButton,QToolButton#secondaryTool {
- background:%3; color:%4; border:none; border-radius:12px; padding:9px 14px; min-height:22px;
+ background:%3; color:%4; border:none; border-radius:12px; padding:9px 14px; min-height:22px; font-size:13px;
 }
 QPushButton#outlineButton:hover,QToolButton#secondaryTool:hover {color:%4;}
 QPushButton#textLinkButton { background:%3; color:%4; border:0; border-radius:10px;

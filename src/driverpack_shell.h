@@ -118,7 +118,6 @@ class DriverPackShell : public QWidget
     void refreshHardware();
     void showMessage(const QString &, const QString &);
     void refreshChrome();
-    void languageDialog();
     void reportDialog();
     bool confirm(const QString &, const QString &);
     bool busy() const;

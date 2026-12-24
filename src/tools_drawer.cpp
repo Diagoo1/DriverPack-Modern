@@ -1,5 +1,6 @@
 #include "theme.h"
 #include "tools_drawer.h"
+#include "ui_language.h"
 #include "motion.h"
 #include "appearance.h"
 #include "vector_icons.h"
@@ -67,7 +68,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"), Theme::tint(QColor("#B7F4ED")), 23));
     symbol->setFixedSize(28, 28);
     topLine->addWidget(symbol);
-    m_title = new QLabel(QStringLiteral("Tools & utilities"), top);
+    m_title = new QLabel(QStringLiteral("Tools and utilities"), top);
     m_title->setObjectName(QStringLiteral("toolsDrawerTitle"));
     topLine->addWidget(m_title, 1);
     m_close = new TitleButton(top);
@@ -215,7 +216,7 @@ void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString 
 void ToolsDrawer::setArabic(bool arabic)
 {
     m_arabic = arabic;
-    m_title->setText(arabic ? QString::fromUtf8("الأدوات والخدمات") : QStringLiteral("Tools & utilities"));
+    m_title->setText(UiLanguage::text(QStringLiteral("Tools and utilities"), QString::fromUtf8("الأدوات والخدمات")));
     for (int i = 0; i < m_headings.size(); ++i)
         m_headings[i].label->setText(arabic ? m_headings.at(i).arabic : m_headings.at(i).english);
     for (int i = 0; i < m_rows.size(); ++i)
