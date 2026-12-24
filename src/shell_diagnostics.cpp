@@ -82,10 +82,10 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
 {
     page->setObjectName(QStringLiteral("diagnosticsPage"));
     page->setAttribute(Qt::WA_StyledBackground, true);
-    QVBoxLayout *box = new QVBoxLayout(page);
-    box->setContentsMargins(0, 0, 0, 0);
-    box->setSpacing(0);
-    QWidget *body = page;
+    QVBoxLayout *box;
+    QWidget *body = pageBody(page, &box);
+    box->setContentsMargins(28, 18, 28, 14);
+    box->setSpacing(14);
     QHBoxLayout *title;
     auto hero = pageHero(page, QStringLiteral("activity"), t("Computer diagnostics", "تشخيص الكمبيوتر"),
                          t("Explore your hardware, system records and Windows information.",
@@ -117,11 +117,6 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                     out.commit();
             });
     title->addWidget(save, 0, Qt::AlignVCenter);
-    auto inner = new QVBoxLayout;
-    inner->setContentsMargins(28, 18, 28, 14);
-    inner->setSpacing(14);
-    box->addLayout(inner, 1);
-    box = inner;
     if (m_hardwareData.isEmpty())
     {
         box->addWidget(copy(m_hardware->isRunning()
@@ -155,9 +150,10 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
         }
         return label;
     };
-    auto navigation = new SettingsTabs(page);
+    auto navigation = new SettingsTabs(body);
     navigation->setObjectName(QStringLiteral("diagnosticNavigation"));
-    box->addWidget(navigation, 1);
+    box->addWidget(navigation);
+    box->addStretch();
     const char *en[] = {"Computer", "Processes and events", "Display", "Multimedia", "Software", "Security"};
     const char *ar[] = {"الكمبيوتر", "العمليات والأحداث", "العرض", "الوسائط المتعددة", "البرامج", "الحماية"};
     auto blockFor = [](const QString &klass)
@@ -187,8 +183,9 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     {
         QVector<QWidget *> recordCards;
         auto sectionPage = new QWidget(navigation);
-        body = pageBody(sectionPage, &box);
-        box->setContentsMargins(4, 8, 14, 18);
+        body = sectionPage;
+        box = new QVBoxLayout(sectionPage);
+        box->setContentsMargins(0, 8, 0, 18);
         box->setSpacing(18);
         auto heading = copy(t(en[block], ar[block]), body, "title");
 
@@ -415,7 +412,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 row->setText(1, installed.version);
                 row->setText(2, installed.publisher);
             }
-            table->setMinimumHeight(360);
+            table->setMinimumHeight(480);
             box->addWidget(table);
         }
         if (block == 0 || block == 2 || block == 3)

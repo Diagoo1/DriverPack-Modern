@@ -696,13 +696,28 @@ class SettingsTabs : public QTabWidget
         tabBar()->setGeometry(0, 0, width(), 62);
     }
 
+    // As tall as the open tab, so the page around it does all the scrolling.
+    void fitPage()
+    {
+        auto page = currentWidget();
+        auto content = page ? page->layout() : 0;
+        if (!content || width() <= 0)
+            return;
+        const int wanted = content->hasHeightForWidth() ? content->totalHeightForWidth(width())
+                                                        : content->totalSizeHint().height();
+        const int full = qMax(62, tabBar()->sizeHint().height()) + 8 + qMax(wanted, content->totalMinimumSize().height());
+        if (full != height() || minimumHeight() != full)
+            setFixedHeight(full);
+    }
+
   public:
     explicit SettingsTabs(QWidget *parent) : QTabWidget(parent)
     {
         setTabBar(new PillTabBar(this));
         setDocumentMode(true);
         setAutoFillBackground(false);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        connect(this, &QTabWidget::currentChanged, this, [this](int) { fitPage(); });
     }
     PillTabBar *navigation() const { return static_cast<PillTabBar *>(tabBar()); }
     QSize minimumSizeHint() const Q_DECL_OVERRIDE
@@ -711,15 +726,28 @@ class SettingsTabs : public QTabWidget
     }
 
   protected:
+    void tabInserted(int index) Q_DECL_OVERRIDE
+    {
+        QTabWidget::tabInserted(index);
+        widget(index)->installEventFilter(this);
+    }
+    bool eventFilter(QObject *object, QEvent *event) Q_DECL_OVERRIDE
+    {
+        if (event->type() == QEvent::LayoutRequest && object == currentWidget())
+            fitPage();
+        return QTabWidget::eventFilter(object, event);
+    }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QTabWidget::resizeEvent(event);
         fitBar();
+        fitPage();
     }
     void showEvent(QShowEvent *event) Q_DECL_OVERRIDE
     {
         QTabWidget::showEvent(event);
         fitBar();
+        fitPage();
     }
 };
 class DriverChevron : public QAbstractButton

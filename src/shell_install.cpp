@@ -645,10 +645,9 @@ void DriverPackShell::finalPage()
     m_final->setObjectName(QStringLiteral("operationResultPage"));
     m_final->setAttribute(Qt::WA_StyledBackground,true);
     m_final->setStyleSheet(Theme::tinted(QStringLiteral("QWidget#operationResultPage{background:%1;}").arg(Theme::color("background",m_dark).name())));
-    auto whole = new QVBoxLayout(m_final);
-    whole->setContentsMargins(0,0,0,0);
-    whole->setSpacing(0);
-    auto box = new QVBoxLayout;
+    QVBoxLayout *box;
+    auto page = pageBody(m_final, &box);
+    auto whole = static_cast<QVBoxLayout *>(page->parentWidget()->layout());
     box->setContentsMargins(28,20,28,24);
     box->setSpacing(16);
     auto hero=new StageBand(m_final);
@@ -668,7 +667,7 @@ void DriverPackShell::finalPage()
     labels->addWidget(copy(m_restoreFailed?t("No driver was installed. Review the details below before trying again.","لم يُثبّت أي تعريف. راجع التفاصيل أدناه قبل إعادة المحاولة."):
         m_resultDownloadOnly?t("Selected packages saved for offline use.","حُفظت الحزم المحددة للاستخدام الأوفلاين."):
         t("Review each item and refresh the device list.","راجع نتيجة كل عنصر وحدّث قائمة الأجهزة."),hero,"caption"));
-    summary->addLayout(labels,1);whole->addWidget(hero);whole->addLayout(box,1);
+    summary->addLayout(labels,1);whole->insertWidget(0,hero);
     int finished=0,failed=0;
     for(const QString &key:m_resultRows.keys()){const int mark=resultMark(m_resultStates.value(key));finished+=mark>0;failed+=mark<0;}
     auto tiles=new QHBoxLayout;tiles->setSpacing(12);
@@ -712,9 +711,9 @@ void DriverPackShell::finalPage()
         row->setSizeHint(0, QSize(0, 52));
     }
     results->setIconSize(QSize(20, 20));
-    // The card ends with its last row.
-    results->setMaximumHeight(qMax(160, results->header()->minimumHeight() + results->topLevelItemCount() * 52 + 24));
-    box->addWidget(results, 1);
+    // The card ends with its last row; a long list scrolls with the page.
+    results->setFixedHeight(qMax(160, results->header()->minimumHeight() + results->topLevelItemCount() * 52 + 24));
+    box->addWidget(results);
     box->addWidget(
         copy(m_restoreFailed ? t("The queue stopped before installation. Restore point settings have not been changed.","توقفت قائمة التثبيت قبل البدء. لم تُغيّر إعدادات نقطة الاستعادة.") : m_resultDownloadOnly
                  ? t("Packages were saved for offline use. No installer was started.",

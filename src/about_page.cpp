@@ -6,7 +6,6 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QScrollArea>
 #include <QPainter>
 #include <QRadialGradient>
 #include <QLinearGradient>
@@ -49,13 +48,12 @@ void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(
 private:QElapsedTimer m_clock;QTimer m_timer;
 };
 QWidget *createSignatureHeart(QWidget *parent){return new Heartbeat(parent);}
-AboutPage::AboutPage(bool arabic,QWidget *parent):QWidget(parent),m_scroll(new QScrollArea(this)){
-    setObjectName(QStringLiteral("page"));QVBoxLayout *root=new QVBoxLayout(this);root->setContentsMargins(0,0,0,20);
-    m_scroll->setWidgetResizable(true);m_scroll->setFrameShape(QFrame::NoFrame);m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);root->addWidget(m_scroll);setArabic(arabic);
+AboutPage::AboutPage(bool arabic,QWidget *parent):QWidget(parent),m_body(0){
+    setObjectName(QStringLiteral("page"));QVBoxLayout *root=new QVBoxLayout(this);root->setContentsMargins(0,0,0,0);setArabic(arabic);
 }
 void AboutPage::setArabic(bool ar){
     auto t=[ar](const char *en,const char *arabic){return ar?QString::fromUtf8(arabic):QString::fromUtf8(en);};
-    QWidget *previous=m_scroll->takeWidget();if(previous)previous->deleteLater();
+    if(m_body){m_body->hide();m_body->deleteLater();}
     QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,22,28,30);box->setSpacing(16);
     auto text=[ar](const QString &value,const char *name,QWidget *parent){QLabel *v=new QLabel(value,parent);v->setObjectName(QString::fromLatin1(name));v->setWordWrap(true);v->setAlignment(Qt::AlignAbsolute|(ar?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter);v->setTextFormat(Qt::PlainText);return v;};
     QWidget *developer=new DeveloperCard(body);QHBoxLayout *profile=new QHBoxLayout(developer);profile->setContentsMargins(30,27,30,27);profile->setSpacing(24);profile->addWidget(new DeveloperPortrait(developer),0,Qt::AlignVCenter);
@@ -74,5 +72,5 @@ void AboutPage::setArabic(bool ar){
     creditBox->addWidget(text(t("Built on open source","مبني على برمجيات مفتوحة المصدر"),"sectionTitle",credits));
     creditBox->addWidget(text(t("DriverPack catalog adapter and modern interface: Tarek Sadek. Driver data belongs to its original publishers. Reused interface components retain their original notices. GPL v3 or later.","قارئ فهارس DriverPack والواجهة الحديثة: طارق صادق. بيانات التعريفات لأصحابها، مع حفظ إشعارات حقوق مكونات الواجهة المعاد استخدامها. GPL الإصدار الثالث أو أحدث."),"bodyText",credits));
     creditBox->addWidget(text(t("Application icon designed by Tarek Sadek.","تصميم الأيقونة الرئيسية للبرنامج: طارق صادق."),"bodyText",credits));
-    creditBox->addWidget(text(t("Inspired by the developer card in Dreams Software Collection.","مستوحى من بطاقة المطوّر في مجموعة دريمز للبرامج."),"mutedText",credits));box->addWidget(credits);box->addStretch(1);m_scroll->setWidget(body);
+    creditBox->addWidget(text(t("Inspired by the developer card in Dreams Software Collection.","مستوحى من بطاقة المطوّر في مجموعة دريمز للبرامج."),"mutedText",credits));box->addWidget(credits);box->addStretch(1);m_body=body;layout()->addWidget(body);
 }

@@ -782,7 +782,7 @@ int DriverPackShell::capture(const QString &folder)
                         return 93;
                     navigation->setCurrentIndex(0);
                     events(240);
-                    auto scroller = sections->currentWidget()->findChild<QScrollArea *>();
+                    auto scroller = m_pages->currentWidget()->findChild<QScrollArea *>();
                     if (board && bios && scroller)
                     {
                         if (board->parentWidget()->width() >= 860 &&
@@ -802,8 +802,7 @@ int DriverPackShell::capture(const QString &folder)
                             return 75;
                         navigation->setCurrentIndex(1);
                         events(80);
-                        auto displayScroll = sections->currentWidget()->findChild<QScrollArea *>();
-                        displayScroll->ensureWidgetVisible(display, 0, 30);
+                        scroller->ensureWidgetVisible(display, 0, 30);
                         events(80);
                         grab().save(QDir(root).filePath(QStringLiteral("diagnostics-display.png")));
                     }
@@ -1322,6 +1321,24 @@ int DriverPackShell::capture(const QString &folder)
                             if (above >= 0 && card->y() - above > 24)
                                 return 223;
                         }
+                }
+                // Nothing stays in place: the header and the tabs leave with the rest of the page.
+                for (int page = 0; page < 7; ++page)
+                {
+                    expert(page);
+                    events(200);
+                    const auto areas = m_pages->currentWidget()->findChildren<QScrollArea *>();
+                    auto hero = m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("pageHero"));
+                    if (areas.size() != 1 || !hero || !areas[0]->widget()->isAncestorOf(hero))
+                        return 224;
+                    auto bar = areas[0]->verticalScrollBar();
+                    bar->setValue(bar->maximum());
+                    events(60);
+                    const int bottom = hero->mapTo(areas[0]->viewport(), QPoint(0, hero->height())).y();
+                    if (bottom > qMax(0, hero->height() - bar->maximum()))
+                        return 224;
+                    grab().save(QDir(root).filePath(QStringLiteral("scrolled-%1.png").arg(page)));
+                    bar->setValue(0);
                 }
                 expert(1);
                 events(120);

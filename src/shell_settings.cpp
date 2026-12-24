@@ -11,7 +11,7 @@ QWidget *DriverPackShell::settingRow(QVBoxLayout *box, const QString &icon, cons
     card->setObjectName(QStringLiteral("flatRow"));
     card->setProperty("settingRow", true);
     card->setMinimumHeight(66);
-    QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     policy.setHeightForWidth(true);
     card->setSizePolicy(policy);
     auto line = new QHBoxLayout(card);
@@ -71,10 +71,10 @@ void DriverPackShell::setting(QVBoxLayout *box, const char *icon, const char *en
 }
 void DriverPackShell::buildSettings(QWidget *page)
 {
-    QVBoxLayout *box = new QVBoxLayout(page);
-    box->setContentsMargins(0, 0, 0, 0);
-    box->setSpacing(0);
-    QWidget *body = page;
+    QVBoxLayout *box;
+    QWidget *const outer = pageBody(page, &box);
+    QWidget *body = outer;
+    box->setContentsMargins(28, 18, 28, 14);
     page->setObjectName(QStringLiteral("settingsPage"));
     QHBoxLayout *heading;
     auto hero = pageHero(page, QStringLiteral("settings"), t("Settings", "الإعدادات"),
@@ -84,25 +84,22 @@ void DriverPackShell::buildSettings(QWidget *page)
     report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Qt::white, 22));
     connect(report, &QPushButton::clicked, this, [this]() { reportDialog(); });
     heading->addWidget(report);
-    auto inner = new QVBoxLayout;
-    inner->setContentsMargins(28, 18, 28, 14);
-    box->addLayout(inner, 1);
-    box = inner;
-    auto tabs = new SettingsTabs(page);
+    auto tabs = new SettingsTabs(outer);
     tabs->setObjectName(QStringLiteral("settingsTabs"));
     tabs->setDocumentMode(true);
     tabs->tabBar()->setExpanding(true);
     tabs->setElideMode(Qt::ElideRight);
-    tabs->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    box->addWidget(tabs, 1);
+    box->addWidget(tabs);
+    box->addStretch();
     auto category = [&](const QString &name, const QString &symbol)
     {
-        if (body != page)
+        if (body != outer)
             box->addStretch();
         auto tab = new QWidget(tabs);
         tabs->addTab(tab, VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 20), name);
-        body = pageBody(tab, &box);
-        box->setContentsMargins(4, 6, 12, 16);
+        body = tab;
+        box = new QVBoxLayout(tab);
+        box->setContentsMargins(0, 6, 0, 16);
         box->setSpacing(10);
     };
     category(t("General", "عام"), QStringLiteral("settings"));
@@ -384,12 +381,13 @@ void DriverPackShell::buildSettings(QWidget *page)
 }
 void DriverPackShell::buildAbout(QWidget *page)
 {
-    auto box = new QVBoxLayout(page);
+    QVBoxLayout *box;
+    auto body = pageBody(page, &box);
     box->setContentsMargins(0, 0, 0, 0);
     QHBoxLayout *line;
     pageHero(page, QStringLiteral("info"), t("DriverPack Modern", "درايفر باك مودرن"),
              t("Find the right driver. Keep the process clear.", "اعثر على التعريف المناسب، بخطوات واضحة."), &line);
-    auto about = new AboutPage(m_arabic, page);
+    auto about = new AboutPage(m_arabic, body);
     about->setProperty("darkMode", m_dark);
     about->setStyleSheet(Theme::styleSheet(m_dark));
     box->addWidget(about);

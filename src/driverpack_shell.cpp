@@ -47,7 +47,9 @@ QWidget *DriverPackShell::pageHero(QWidget *page, const QString &icon, const QSt
     words->addWidget(copy(title, hero, "title"));
     words->addWidget(copy(note, hero, "caption"));
     (*line)->addLayout(words, 1);
-    static_cast<QVBoxLayout *>(page->layout())->insertWidget(0, hero);
+    // The band is the first thing on the page and scrolls away with it.
+    auto scroll = page->findChild<QScrollArea *>(QStringLiteral("drpPageScroll"));
+    static_cast<QVBoxLayout *>(scroll->widget()->layout())->insertWidget(0, hero);
     return hero;
 }
 // Rows added one after the other join the same card.
@@ -71,12 +73,18 @@ QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
     scroll->setObjectName(QStringLiteral("drpPageScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
-    auto body = new QWidget(scroll);
+    auto whole = new QWidget(scroll);
+    whole->setObjectName(QStringLiteral("drpPage"));
+    auto parts = new QVBoxLayout(whole);
+    parts->setContentsMargins(0, 0, 0, 0);
+    parts->setSpacing(0);
+    auto body = new QWidget(whole);
     body->setObjectName(QStringLiteral("drpBody"));
+    parts->addWidget(body, 1);
     *layout = new QVBoxLayout(body);
     (*layout)->setContentsMargins(28, 22, 28, 30);
     (*layout)->setSpacing(16);
-    scroll->setWidget(body);
+    scroll->setWidget(whole);
     host->addWidget(scroll);
     return body;
 }
