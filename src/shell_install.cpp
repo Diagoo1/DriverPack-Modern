@@ -200,7 +200,7 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
     auto data = new QWidget;
     data->setObjectName(QStringLiteral("driverDetailCanvas"));
     auto list = new QVBoxLayout(data);
-    list->setContentsMargins(0, 0, 6, 0);
+    list->setContentsMargins(0, 0, 0, 0);
     list->setSpacing(10);
     auto add = [&](const QString &icon, const QColor &tone, const QString &name, const QString &note,
                    const QString &state, const QColor &stateTone)

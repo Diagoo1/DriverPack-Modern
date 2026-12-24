@@ -2,10 +2,25 @@
 // DriverPackShell: the Software page, its editor and the setup queue.
 #include "shell_fetch.h"
 
+// Two antivirus programs fight each other and two editions of one program replace each other,
+// so choosing one lets go of the other.
+void DriverPackShell::pickProgram(const QString &id)
+{
+    const DriverPackSoftware::Program *picked = 0;
+    for (const auto &p : m_programs)
+        if (p.id == id)
+            picked = &p;
+    if (picked)
+        for (const auto &p : m_programs)
+            if (p.id != id && (p.name == picked->name || (p.category == QStringLiteral("Antivirus") &&
+                                                           picked->category == QStringLiteral("Antivirus"))))
+                m_programSelection.remove(p.id);
+    m_programSelection.insert(id);
+}
 void DriverPackShell::toggleSoftware(const QString &id, bool value)
 {
     if (value)
-        m_programSelection.insert(id);
+        pickProgram(id);
     else
         m_programSelection.remove(id);
     if (value && m_mode == 0)
@@ -14,16 +29,36 @@ void DriverPackShell::toggleSoftware(const QString &id, bool value)
 }
 void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, const QString &title, const QVector<int> &rows)
 {
-    auto header = listHeader(box, icon, QColor("#7c5ce6"), title, QString(), rows.size());
+    bool oneOnly = !rows.isEmpty();
+    for (int index : rows)
+        oneOnly = oneOnly && m_programs[index].category == QStringLiteral("Antivirus");
+    auto header = listHeader(box, icon, QColor("#7c5ce6"), title,
+                             oneOnly ? t("Choose one; two antivirus programs slow each other down",
+                                         "اختر واحدًا فقط؛ وجود برنامجين للحماية معًا يبطئ الجهاز")
+                                     : QString(),
+                             rows.size());
     auto all = new GroupCheck(header);
     all->setObjectName(QStringLiteral("softwareGroupToggle"));
-    QStringList ids;
-    for (int index : rows)
+    // The whole group takes one edition of each program, one that is already downloaded when there is one.
+    QStringList ids, taken;
+    for (int pass = 0; pass < 3 && !oneOnly; ++pass)
+        for (int index : rows)
+        {
+            const auto &program = m_programs[index];
+            const bool ready = !program.localPath.isEmpty();
+            if (taken.contains(program.name) ||
+                (pass == 0 ? !program.installed : pass == 1 ? !ready : ready || !DriverPackSoftware::allowedUrl(program.url)))
+                continue;
+            taken << program.name;
+            if (pass)
+                ids << program.id;
+        }
+    if (oneOnly)
     {
-        const auto &program = m_programs[index];
-        if (!program.installed &&
-            (!program.localPath.isEmpty() || DriverPackSoftware::allowedUrl(program.url)))
-            ids << program.id;
+        QSizePolicy keep = all->sizePolicy();
+        keep.setRetainSizeWhenHidden(true);
+        all->setSizePolicy(keep);
+        all->hide();
     }
     all->setProperty("softwareIds", ids);
     all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
@@ -38,7 +73,7 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, con
                 const bool select = all->checkState() == Qt::Checked;
                 for (const auto &id : ids)
                     if (select)
-                        m_programSelection.insert(id);
+                        pickProgram(id);
                     else
                         m_programSelection.remove(id);
                 updateCounts();

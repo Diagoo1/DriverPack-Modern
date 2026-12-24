@@ -168,6 +168,9 @@ int main(int argc, char **argv)
         check(driverpack::driverState(true, QStringLiteral("1.0"), QStringLiteral("2024-01-01"),
                                       QStringLiteral("1.0"), QStringLiteral("2025-01-01")) == 0x40,
               "same version is installed per original");
+        check(driverpack::driverState(true, QStringLiteral("1.46.2024.221"), QStringLiteral("2024-01-01"),
+                                      QStringLiteral("1.46.2024.0221"), QStringLiteral("2025-01-01")) == 0x40,
+              "leading zeros do not turn the installed version into an update");
         check(driverpack::driverState(false, QString(), QString(), QStringLiteral("1.0"),
                                       QStringLiteral("2024-01-01")) == 0x10,
               "missing driver state");

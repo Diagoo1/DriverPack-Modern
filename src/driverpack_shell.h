@@ -126,6 +126,7 @@ class DriverPackShell : public QWidget
     void selectRecommended();
     void toggleSidebar();
     void fitSidebar();
+    void pickProgram(const QString &id);
     void toggleSoftware(const QString &, bool);
     QWidget *pageBody(QWidget *, QVBoxLayout **);
     QPushButton *action(const QString &, QWidget *, bool primary = false);

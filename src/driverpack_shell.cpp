@@ -925,6 +925,7 @@ void DriverPackShell::startPage()
                 [this, page, filter]()
                 {
                     m_driverFilter = filter;
+                    m_deviceFilter = -1;
                     expert(page);
                 });
         tiles->addWidget(face, 1);

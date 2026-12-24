@@ -651,6 +651,21 @@ int DriverPackShell::capture(const QString &folder)
                             if (m_programSelection.contains(id))
                                 return 137;
                     }
+                    // One edition per program and one antivirus at a time.
+                    const auto kept = m_programSelection;
+                    for (const auto &first : m_programs)
+                        for (const auto &second : m_programs)
+                            if (first.id != second.id &&
+                                (first.name == second.name || (first.category == QStringLiteral("Antivirus") &&
+                                                               second.category == QStringLiteral("Antivirus"))))
+                            {
+                                toggleSoftware(first.id, true);
+                                toggleSoftware(second.id, true);
+                                if (m_programSelection.contains(first.id) || !m_programSelection.contains(second.id))
+                                    return 228;
+                            }
+                    m_programSelection = kept;
+                    updateCounts();
                     for (auto tick : m_pages->currentWidget()->findChildren<QCheckBox *>())
                         if (!tick->property("softwareId").toString().isEmpty() && tick->isEnabled())
                         {

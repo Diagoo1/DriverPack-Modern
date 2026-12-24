@@ -223,8 +223,11 @@ unsigned driverState(bool installed, const QString &currentVersion, const QStrin
 {
     if (!installed)
         return 0x10;
+    // The catalog may write 0221 where Windows reports 221: both name the same version.
+    bool numeric = false;
+    const bool sameVersion = compareVersions(currentVersion, availableVersion, &numeric) == 0 && numeric;
     const QString oldDate = normalizedDriverDate(currentDate), newDate = normalizedDriverDate(availableDate);
-    if ((!currentVersion.isEmpty() && currentVersion == availableVersion) ||
+    if (sameVersion || (!currentVersion.isEmpty() && currentVersion == availableVersion) ||
         (!oldDate.isEmpty() && oldDate == newDate))
         return 0x40;
     if (oldDate.isEmpty() || newDate.isEmpty())
