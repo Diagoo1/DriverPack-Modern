@@ -76,6 +76,8 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
            QString::fromUtf8("استخراج التعريفات..."), QStringLiteral("install"));
     addRow(stack, QStringLiteral("restore"), QStringLiteral("Create Restore Point"),
            QString::fromUtf8("إنشاء نقطة استعادة"), QStringLiteral("restore"));
+    addRow(stack, QStringLiteral("previous-driver"), QStringLiteral("Restore a previous driver"),
+           QString::fromUtf8("الرجوع لتعريف سابق"), QStringLiteral("restore"));
     addRow(stack, QStringLiteral("updates"), QStringLiteral("Download indexes & packages"),
            QString::fromUtf8("تنزيل الفهارس والحزم"), QStringLiteral("install"));
     addRow(stack, QStringLiteral("backup"), QStringLiteral("Backup installed drivers (DISM)"),

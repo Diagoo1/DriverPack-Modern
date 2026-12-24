@@ -141,8 +141,11 @@ QLineEdit {
 }
 QLineEdit:focus {border:1px solid #09B5A8;}
 QPlainTextEdit,QTextEdit {background:%2;color:%4;border:1px solid %6;border-radius:12px;padding:12px;selection-background-color:%3;selection-color:%4;}
-QListWidget#installConsentList {background:%2;color:%4;border:1px solid %6;border-radius:14px;padding:8px;}
+QListWidget#installConsentList,QListWidget#driverHistoryList {background:%2;color:%4;border:1px solid %6;border-radius:14px;padding:8px;}
 QListWidget#installConsentList::item {padding:8px;border-bottom:1px solid %6;}
+QListWidget#driverHistoryList {outline:0;}
+QListWidget#driverHistoryList::item {padding:6px 10px;border:1px solid transparent;border-radius:9px;}
+QListWidget#driverHistoryList::item:selected {background:%3;color:%4;border:1px solid %7;}
 QLabel#installOptionTag {background:%3;color:%4;border:1px solid %6;border-radius:12px;padding:11px;font-weight:600;}
 QWidget#reinstallNotice QLabel {background:transparent;color:%4;border:0;font-size:13px;}
 QLabel#installNotice {background:%3;color:%4;border:1px solid %6;border-radius:13px;padding:14px;font-size:13px;}

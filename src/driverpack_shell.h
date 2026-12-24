@@ -6,6 +6,7 @@
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QMap>
+#include <QPointer>
 #include <QSet>
 #include <QWidget>
 class EngineBridge;
@@ -76,6 +77,10 @@ class DriverPackShell : public QWidget
     void updateCounts();
     void startInstall();
     bool administratorReady(const QString &note);
+    void savePendingReview();
+    void restorePreviousDriver();
+    void showToolProgress(const QString &title, bool cancellable);
+    void closeToolProgress();
     void clearPendingReview();
     void beginSoftware();
     void downloadSoftwareOnly();
@@ -139,6 +144,10 @@ class DriverPackShell : public QWidget
     QJsonObject m_hardwareData;
     QVector<DriverPackSoftware::Program> m_programs;
     QMap<QString, QString> m_wantedVersions;
+    QPointer<QDialog> m_toolDialog;
+    QPointer<QLabel> m_toolText;
+    QPointer<QProgressBar> m_toolBar;
+    bool m_restoringPrevious = false;
     bool m_resumeReview = false, m_restartingElevated = false;
     QSet<QString> m_programSelection, m_expanded, m_remote, m_wanted;
     QVector<int> m_softwareQueue;

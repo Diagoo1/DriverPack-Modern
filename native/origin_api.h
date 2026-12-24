@@ -91,6 +91,11 @@ struct Paths {
     int targetVersion=0,targetArchitecture=0,verbosity=-1;
     bool forceReindex=false,filterServicePacks=false,failSafe=false,deleteExtraInf=false,dpInst=false,keepTempFiles=false,noLog=false,keepUnpackedIndex=false,disableInstall=false;
 };
+// A driver this device used earlier and that Windows still keeps in its INF folder.
+struct RestoreRequest {
+    std::wstring deviceInstanceId, name, inf, version, hardwareId;
+    bool createRestorePoint = true;
+};
 typedef std::function<void(const Event&)> EventSink;
 
 // Blocking interface, used by OriginWorker, not by any QWidget.
@@ -102,6 +107,7 @@ public:
     Snapshot scan(const Paths&, const EventSink&);
     InstallReport install(const InstallPlan&, const EventSink&, const std::atomic<bool>& stopAfterCurrent);
     InstallReport preflight(const InstallPlan&, const EventSink&, const std::atomic<bool>&);
+    InstallReport restorePrevious(const RestoreRequest&, const EventSink&);
     void saveSnapshot(const std::wstring& file);
     std::wstring extract(const InstallPlan&,const std::wstring& folder,const EventSink&,const std::atomic<bool>& stop);
     void createRestorePoint(const std::wstring &description=std::wstring());

@@ -22,7 +22,7 @@ bool administrator(){
     return false;
 #endif
 }
-quint32 restartElevated(const QString &library){
+static quint32 relaunch(const QString &library,const wchar_t *verb){
 #ifdef Q_OS_WIN
     const QString executable=QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     const QString directory=QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
@@ -30,13 +30,15 @@ quint32 restartElevated(const QString &library){
     // Forward slashes: a trailing backslash would escape the closing quote.
     if(!library.isEmpty())arguments+=QStringLiteral(" --library \"%1\"").arg(QDir::fromNativeSeparators(library));
     SHELLEXECUTEINFOW info={};info.cbSize=sizeof(info);info.fMask=SEE_MASK_NOCLOSEPROCESS|SEE_MASK_FLAG_NO_UI;
-    info.lpVerb=L"runas";info.lpFile=reinterpret_cast<LPCWSTR>(executable.utf16());info.lpParameters=reinterpret_cast<LPCWSTR>(arguments.utf16());info.lpDirectory=reinterpret_cast<LPCWSTR>(directory.utf16());info.nShow=SW_SHOWNORMAL;
+    info.lpVerb=verb;info.lpFile=reinterpret_cast<LPCWSTR>(executable.utf16());info.lpParameters=reinterpret_cast<LPCWSTR>(arguments.utf16());info.lpDirectory=reinterpret_cast<LPCWSTR>(directory.utf16());info.nShow=SW_SHOWNORMAL;
     if(!ShellExecuteExW(&info)){const DWORD error=GetLastError();return error?error:ERROR_GEN_FAILURE;}
     if(info.hProcess)CloseHandle(info.hProcess);return 0;
 #else
-    Q_UNUSED(library);return 1;
+    Q_UNUSED(library);Q_UNUSED(verb);return 1;
 #endif
 }
+quint32 restartElevated(const QString &library){return relaunch(library,L"runas");}
+quint32 restart(const QString &library){return relaunch(library,L"open");}
 static int effective=100;
 int fitPercent(int requested,const QSize &available){
     const int maximum=qMin((available.width()-24)*100/950,(available.height()-24)*100/640);

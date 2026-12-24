@@ -24,6 +24,7 @@ public:
     void requestExtraction(const sdiomodern::InstallPlan&,const QString &folder);
     void requestRestorePoint();
     void requestBackup(const QString &folder);
+    void requestPreviousDriver(const sdiomodern::RestoreRequest&);
     void requestIndexMaintenance(bool rebuild,const QString &exportFolder=QString());
     void setSessionOptions(const sdiomodern::Paths&);
 signals:

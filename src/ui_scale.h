@@ -10,5 +10,7 @@ bool restartAfterParent(int argc,char **argv);
 bool administrator();
 // Returns 0 once the elevated copy has started, otherwise the Windows error code.
 quint32 restartElevated(const QString &library=QString());
+// The same restart without asking for more rights.
+quint32 restart(const QString &library=QString());
 }
 #endif

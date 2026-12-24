@@ -2,6 +2,8 @@
 #include "../src/diagnostic_sessions.h"
 #include "../src/download_cache_cleanup.h"
 #include "../src/software_setup_status.h"
+#include "../src/driver_history.h"
+#include "../src/export_progress.h"
 #include <QCoreApplication>
 #include <QTemporaryDir>
 #include <QDir>
@@ -41,6 +43,31 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);int checks=0;auto
     check(QDir(onlyCrash).exists(),"fatal trace retained even without dump");
     const QString extra=fixture(fallback.path(),3);check(DiagnosticSessions::clearFinished(fallback.path(),active2)==1,"manual clear removes finished ordinary session");
     check(!QDir(extra).exists()&&QDir(onlyCrash).exists()&&QDir(active2).exists(),"manual clear preserves current and latest crash");
+    {
+        using namespace DriverHistory;
+        QTemporaryDir box;const QString file=QDir(box.path()).filePath(QStringLiteral("sub/history.json")),inf=box.path();
+        for(const char *name:{"oem1.inf","oem2.inf"})write(QDir(inf).filePath(QLatin1String(name)),QByteArray("inf"));
+        const auto entry=[](const char *id,const char *previousInf,const char *from,const char *to){Entry e;e.deviceId=QLatin1String(id);e.name=e.deviceId;e.previousInf=QLatin1String(previousInf);e.previousVersion=QLatin1String(from);e.newVersion=QLatin1String(to);return e;};
+        const auto one=[&](const QMap<QString,QString> &now){const auto r=restorable(load(file),inf,now);return r.size()==1?r[0].previousVersion:QString::number(r.size());};
+        QMap<QString,QString> now;const QString a=QStringLiteral("A");
+        check(load(file).isEmpty(),"missing history is empty");
+        check(begin(file,QVector<Entry>()<<entry("A","oem1.inf","1.0","2.0")),"history saved before the change");
+        now[a]=QStringLiteral("2.0");check(load(file)[0].state==QStringLiteral("started")&&one(now)==QStringLiteral("1.0"),"interrupted change can be undone");
+        QMap<QString,QString> states;states[a]=QStringLiteral("installed");check(finish(file,states)&&load(file)[0].state==QStringLiteral("installed"),"final state recorded");
+        begin(file,QVector<Entry>()<<entry("A","oem2.inf","2.0","3.0"));states[a]=QStringLiteral("failed");finish(file,states);
+        check(one(now)==QStringLiteral("1.0"),"failed change leaves the older undo available");
+        now[a]=QStringLiteral("3.0");check(one(now)==QStringLiteral("2.0"),"newest real change is undone first");
+        now[a]=QStringLiteral("1.0");check(one(now)==QStringLiteral("2.0"),"undo is offered against the driver in use");
+        now.clear();check(one(now)==QStringLiteral("0"),"absent device is not offered");
+        now[a]=QStringLiteral("3.0");QFile::remove(QDir(inf).filePath(QStringLiteral("oem2.inf")));check(one(now)==QStringLiteral("0"),"removed INF is not offered");
+        check(safeInfName(QStringLiteral("oem12.inf"))&&!safeInfName(QStringLiteral("..\\oem1.inf"))&&!safeInfName(QStringLiteral("C:/x.inf"))&&!safeInfName(QStringLiteral("a..inf"))&&!safeInfName(QStringLiteral("x.exe")),"only plain INF names");
+        write(file,QByteArray("not json"));check(load(file).isEmpty(),"damaged history is ignored");
+        QVector<Entry> many;for(int i=0;i<230;++i)many<<entry(QByteArray("D"+QByteArray::number(i)).constData(),"oem1.inf","1","2");
+        begin(file,many);check(load(file).size()==200,"history stays bounded");
+    }
+    quint64 done=0,total=0;
+    check(exportProgress(QStringLiteral("Exporting 12 of 60 - oem5.inf: The driver package successfully exported."),&done,&total)&&done==12&&total==60,"DISM export line read");
+    check(!exportProgress(QStringLiteral("Version: 10.0.26100.1"),&done,&total)&&!exportProgress(QStringLiteral("Exporting 61 of 60 - oem5.inf"),&done,&total)&&!exportProgress(QString(),&done,&total),"other DISM lines ignored");
     check(SoftwareSetupStatus::success(0)&&SoftwareSetupStatus::success(3010),"success and reboot codes");
     check(SoftwareSetupStatus::cancelled(1602)&&SoftwareSetupStatus::cancelled(1223),"documented cancellation codes");
     check(SoftwareSetupStatus::success(1641)&&SoftwareSetupStatus::restartRequired(1641)&&SoftwareSetupStatus::restartRequired(3010)&&!SoftwareSetupStatus::restartRequired(0),"restart codes");

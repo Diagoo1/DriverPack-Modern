@@ -198,7 +198,7 @@ struct PrivateWork
     }
     QString path() const { return directory; }
 };
-static DWORD installFile(const QString &file, const QString &hardware, const QString &instance, const QString &version, bool &reboot, bool apply=true)
+static DWORD installFile(const QString &file, const QString &hardware, const QString &instance, const QString &version, bool &reboot, int mode=DRP_APPLY)
 {
     const auto target = driverpack::currentTarget();
     if (target.architecture == 64)
@@ -215,7 +215,7 @@ static DWORD installFile(const QString &file, const QString &hardware, const QSt
             !out.commit())
             fail(QStringLiteral("Cannot prepare the embedded x64 installer."));
         QProcess process;
-        process.start(helper, QStringList() << (apply ? QStringLiteral("apply") : QStringLiteral("validate")) << instance << hardware << file << version << resultFile);
+        process.start(helper, QStringList() << (mode == DRP_APPLY ? QStringLiteral("apply") : mode == DRP_RESTORE ? QStringLiteral("restore") : QStringLiteral("validate")) << instance << hardware << file << version << resultFile);
         if (!process.waitForStarted())
             fail(QStringLiteral("Cannot start the x64 installer."));
         if (!process.waitForFinished(-1) || process.exitStatus() != QProcess::NormalExit ||
@@ -233,10 +233,10 @@ static DWORD installFile(const QString &file, const QString &hardware, const QSt
     }
     BOOL restart = FALSE;
     if(drpInstanceInstallAvailable()) {
-        const DWORD error=drpInstallInstance(reinterpret_cast<LPCWSTR>(instance.utf16()),reinterpret_cast<LPCWSTR>(file.utf16()),reinterpret_cast<LPCWSTR>(version.utf16()),apply,&restart);
+        const DWORD error=drpInstallInstance(reinterpret_cast<LPCWSTR>(instance.utf16()),reinterpret_cast<LPCWSTR>(file.utf16()),reinterpret_cast<LPCWSTR>(version.utf16()),mode,&restart);
         reboot=restart!=FALSE;return error;
     }
-    if(!apply)return ERROR_CALL_NOT_IMPLEMENTED;
+    if(mode!=DRP_APPLY)return ERROR_CALL_NOT_IMPLEMENTED;
     const BOOL ok = UpdateDriverForPlugAndPlayDevicesW(0, reinterpret_cast<LPCWSTR>(hardware.utf16()),
                                                        reinterpret_cast<LPCWSTR>(file.utf16()),
                                                        INSTALLFLAG_FORCE, &restart);
@@ -625,7 +625,7 @@ InstallReport OriginCore::preflight(const InstallPlan &plan,const EventSink &sin
             driverpack::extractDirectory(q(candidate.packagePath),row.directory,work.path(),stop);
             const QString inf=QDir(work.path()).filePath(row.inf);
             if(!infMatches(inf,candidate))throw std::runtime_error("Extracted INF metadata differs from the selected catalog entry.");
-            result.nativeError=installFile(inf,q(candidate.hardwareId),q(selected.device->instanceId),q(candidate.version),result.rebootRequired,false);
+            result.nativeError=installFile(inf,q(candidate.hardwareId),q(selected.device->instanceId),q(candidate.version),result.rebootRequired,DRP_VALIDATE);
             result.outcome=result.nativeError?Outcome::Failure:Outcome::Success;
             result.message=result.nativeError?L"Windows compatible-node validation failed; no installation attempted.":L"Exact device and INF version validated by Windows; no installation attempted.";
         }catch(const std::exception &e){result.outcome=Outcome::Failure;result.message=QString::fromUtf8(e.what()).toStdWString();}
@@ -759,6 +759,77 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
     m->snapshot.capabilities.localInstall = false;
     event(sink, Stage::Finished, L"DriverPack operation ended. Rescan the actual Windows state.",
           Outcome::Success, std::wstring(), completed, selections.size());
+    return report;
+}
+InstallReport OriginCore::restorePrevious(const RestoreRequest &request, const EventSink &sink)
+{
+    if (m->paths.targetVersion || m->paths.targetArchitecture || m->paths.disableInstall)
+        throw std::runtime_error("Installation is blocked in a compatibility preview.");
+    if (!admin())
+        throw std::runtime_error("Restart DriverPack Modern as Administrator, then restore the driver again.");
+    // The name comes from a file the user can edit: accept a plain INF name only.
+    const QString name = q(request.inf);
+    if (QFileInfo(name).fileName() != name || !name.endsWith(QStringLiteral(".inf"), Qt::CaseInsensitive) ||
+        !driverpack::safeRelative(name))
+        throw std::runtime_error("The previous driver record is not valid.");
+    wchar_t windows[MAX_PATH] = {};
+    if (!GetSystemWindowsDirectoryW(windows, MAX_PATH))
+        throw std::runtime_error("Windows did not report its system folder.");
+    const QString inf = QDir(QString::fromWCharArray(windows)).filePath(QStringLiteral("INF/") + name);
+    if (!QFileInfo(inf).isFile())
+        throw std::runtime_error("Windows no longer keeps the previous driver.");
+    const auto installed = [&request]() {
+        for (const auto &device : driverpack::presentDevices())
+            if (canonicalId(device.instanceId) == canonicalId(request.deviceInstanceId))
+                return device.installed.version;
+        throw std::runtime_error("The device is no longer present.");
+    };
+    if (installed() == request.version)
+        throw std::runtime_error("The previous driver version is already in use.");
+    InstallReport report;
+    if (request.createRestorePoint)
+    {
+        event(sink, Stage::RestorePoint, L"Creating a Windows restore point.");
+        try
+        {
+            createRestorePoint(L"DriverPack Modern - before restoring a previous driver");
+            report.restoreCreated = true;
+            event(sink, Stage::RestorePoint, L"Windows confirmed the restore point.", Outcome::Success);
+        }
+        catch (const std::exception &e)
+        {
+            // Returning to a known driver must stay possible when System Restore is off.
+            report.restoreSkipped = true;
+            report.warning = QString::fromUtf8(e.what()).toStdWString();
+            event(sink, Stage::RestorePoint, report.warning, Outcome::Skipped);
+        }
+    }
+    Result result;
+    result.deviceId = request.deviceInstanceId;
+    result.name = request.name;
+    event(sink, Stage::Install, L"Restoring the previous driver on the exact device.", Outcome::Running,
+          result.deviceId, 0, 1);
+    try
+    {
+        result.nativeError = installFile(QDir::toNativeSeparators(inf), q(request.hardwareId),
+                                         q(request.deviceInstanceId), q(request.version),
+                                         result.rebootRequired, DRP_RESTORE);
+        if (!result.nativeError && !result.rebootRequired && installed() != request.version)
+            throw std::runtime_error("Windows still reports a different driver version for this device.");
+        result.outcome = result.nativeError ? Outcome::Failure : Outcome::Success;
+        result.message = result.nativeError ? L"Windows rejected the previous driver."
+                                            : L"Windows confirmed the previous driver.";
+    }
+    catch (const std::exception &e)
+    {
+        result.outcome = Outcome::Failure;
+        result.message = QString::fromUtf8(e.what()).toStdWString();
+    }
+    report.rebootRequired = result.rebootRequired;
+    report.items.push_back(result);
+    m->snapshot.generation = ++m->generation;
+    m->snapshot.capabilities.localInstall = false;
+    event(sink, Stage::Install, result.message, result.outcome, result.deviceId, 1, 1, result.nativeError);
     return report;
 }
 void OriginCore::saveSnapshot(const std::wstring &file)

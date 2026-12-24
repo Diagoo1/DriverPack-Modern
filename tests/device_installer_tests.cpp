@@ -58,7 +58,11 @@ int main(){try {
     compatible=true;available=false;
     check(!drpInstanceInstallAvailable());
     check(drpInstallInstance(L"EXACT-INSTANCE",L"C:\\private\\driver.inf",L"1.2.3.4",TRUE,&reboot)==ERROR_CALL_NOT_IMPLEMENTED && !staged && !installed);
-    available=true;failInstall=true;
+    available=true;staged=installed=0;
+    check(drpInstallInstance(L"EXACT-INSTANCE",L"C:\\Windows\\INF\\oem7.inf",L"1.2.3.4",DRP_RESTORE,&reboot)==0 && !staged && installed==1 && !lstrcmpiW(driverPath,L"C:\\Windows\\INF\\oem7.inf"));
+    installed=0;
+    check(drpInstallInstance(L"EXACT-INSTANCE",L"C:\\Windows\\INF\\oem7.inf",L"9.9.9.9",DRP_RESTORE,&reboot)==ERROR_NO_COMPAT_DRIVERS && !staged && !installed);
+    failInstall=true;
     check(drpInstallInstance(L"EXACT-INSTANCE",L"C:\\private\\driver.inf",L"1.2.3.4",TRUE,&reboot)==ERROR_ACCESS_DENIED && installed==1);
     printf("%d exact-device installer checks passed; all installation APIs mocked.\n",checks);return 0;
 }catch(const std::exception &e){fprintf(stderr,"%s\n",e.what());return 1;}}

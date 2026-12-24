@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QProcess>
+#include "export_progress.h"
 #include <QFileInfo>
 #include <QSysInfo>
 #include <exception>
@@ -44,7 +45,7 @@ void OriginWorker::run()
         QDir logDir(QString::fromStdWString(paths.logDirectory));
         if(!paths.noLog&&!logDir.exists())logDir.mkpath(QStringLiteral("."));
         QFile log(logDir.filePath(QStringLiteral("native-events.jsonl")));
-        if(!paths.noLog&&!log.open(QIODevice::WriteOnly|QIODevice::Append) && job==Install)
+        if(!paths.noLog&&!log.open(QIODevice::WriteOnly|QIODevice::Append) && (job==Install || job==Rollback))
             throw std::runtime_error("Cannot open the local operation log. No installation was started.");
         const sdiomodern::EventSink sink=[this,&log,logDir](const sdiomodern::Event& e) {
             if(!paths.noLog)CrashDiagnostics::checkpoint(QStringLiteral("engine-event stage=%1 outcome=%2 error=%3 device=%4 message=%5")
@@ -74,6 +75,7 @@ void OriginWorker::run()
         };
         if(job==Scan){sdiomodern::Paths session=paths;session.indexes=prepareLibraryIndexes(QString::fromStdWString(paths.drivers),QString::fromStdWString(paths.indexes)).toStdWString();output=m_core->scan(session,sink);if(!paths.indexTextDirectory.empty())m_core->exportIndexText(paths.indexTextDirectory);}
         else if(job==Install)installation=m_core->install(plan,sink,m_stop);
+        else if(job==Rollback)installation=m_core->restorePrevious(previous,sink);
         else if(job==Preflight)installation=m_core->preflight(plan,sink,m_stop);
         else if(job==SaveSnapshot)m_core->saveSnapshot(snapshotFile);
         else if(job==Extract)snapshotFile=m_core->extract(plan,snapshotFile,sink,m_stop);
@@ -90,9 +92,25 @@ void OriginWorker::run()
             process.start(dism,QStringList()<<QStringLiteral("/Online")<<QStringLiteral("/Export-Driver")
                 <<(QStringLiteral("/Destination:")+QString::fromStdWString(snapshotFile)));
             if(!process.waitForStarted())throw std::runtime_error("Cannot start Windows driver export.");
-            process.waitForFinished(-1);
+            QByteArray output,tail;
+            quint64 reported=0;
+            while(process.state()!=QProcess::NotRunning) {
+                process.waitForReadyRead(250);
+                const QByteArray part=process.readAll();output+=part;tail+=part;
+                for(int end=tail.indexOf('\n');end>=0;end=tail.indexOf('\n')) {
+                    quint64 done=0,total=0;const bool step=exportProgress(QString::fromLocal8Bit(tail.left(end)),&done,&total);tail.remove(0,end+1);
+                    if(!step || done<=reported)continue;
+                    reported=done;
+                    sdiomodern::Event e;e.stage=sdiomodern::Stage::Extract;e.message=L"Exporting installed driver packages.";e.done=done;e.total=total;sink(e);
+                }
+                if(m_stop.load()) {
+                    process.kill();process.waitForFinished(10000);
+                    throw std::runtime_error("The driver backup was stopped. The folder holds only the packages exported so far.");
+                }
+            }
+            output+=process.readAll();
             QFile details(QDir(QString::fromStdWString(snapshotFile)).filePath(QStringLiteral("export-log.txt")));
-            if(details.open(QIODevice::WriteOnly))details.write(process.readAll());
+            if(details.open(QIODevice::WriteOnly))details.write(output);
             if(process.exitStatus()!=QProcess::NormalExit || process.exitCode()!=0)
                 throw std::runtime_error("Windows could not export driver packages. Run as Administrator on a Windows version supporting DISM /Export-Driver; see export-log.txt.");
 #else

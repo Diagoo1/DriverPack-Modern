@@ -26,6 +26,7 @@
 #include "crash_diagnostics.h"
 #include <QStandardPaths>
 
+#include <QCryptographicHash>
 #include <QScopedPointer>
 #include <QPointer>
 #include <QSaveFile>
@@ -111,7 +112,14 @@ int main(int argc, char **argv)
         }
     if (!UiScale::restartAfterParent(argc, argv))
         return 4;
-    SingleInstance instance;
+    // A run with its own test settings is separate from the user's copy and from other tests.
+    const QByteArray testSettings = qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS");
+    const std::wstring instanceName =
+        testSettings.isEmpty() ? std::wstring()
+                               : L"Local\\DriverPackModern.Test." +
+                                     QString::fromLatin1(QCryptographicHash::hash(testSettings, QCryptographicHash::Sha1).toHex())
+                                         .toStdWString();
+    SingleInstance instance(instanceName.empty() ? 0 : instanceName.c_str());
     if (report || online || automation || software)
     {
         if (instance.alreadyRunning() || !instance.available())

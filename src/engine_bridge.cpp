@@ -60,12 +60,12 @@ void EngineBridge::completed(){
     m_pending=false;
     m_worker->paths.forceReindex=false;m_worker->paths.indexTextDirectory.clear();
     if(!m_worker->error.isEmpty()){
-        if(m_worker->job==OriginWorker::Scan || m_worker->job==OriginWorker::Install)emit engineError(m_worker->error);
+        if(m_worker->job==OriginWorker::Scan || m_worker->job==OriginWorker::Install || m_worker->job==OriginWorker::Rollback)emit engineError(m_worker->error);
         else emit toolFailed(m_worker->error);
         return;
     }
     if(m_worker->job==OriginWorker::Scan)emit nativeSnapshotReady(m_worker->output);
-    else if(m_worker->job==OriginWorker::Install){
+    else if(m_worker->job==OriginWorker::Install || m_worker->job==OriginWorker::Rollback){
         // A receiver may start another request (and reset worker-owned output).
         // Keep the emitted result alive and immutable throughout all receivers.
         const sdiomodern::InstallReport report=m_worker->installation;
@@ -90,6 +90,10 @@ void EngineBridge::requestExtraction(const sdiomodern::InstallPlan& plan,const Q
 void EngineBridge::requestRestorePoint(){
     if(isBusy())return;
     m_worker->resetRequest();m_worker->job=OriginWorker::Restore;m_pending=true;m_worker->start();
+}
+void EngineBridge::requestPreviousDriver(const sdiomodern::RestoreRequest &request){
+    if(isBusy() || !canInstall()){emit engineError(QStringLiteral("Native installation is not enabled in this build."));return;}
+    m_worker->resetRequest();m_worker->job=OriginWorker::Rollback;m_worker->previous=request;m_pending=true;m_worker->start();
 }
 void EngineBridge::requestBackup(const QString &folder){
     if(isBusy())return;

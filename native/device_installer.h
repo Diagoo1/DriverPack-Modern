@@ -26,10 +26,15 @@ static BOOL drpVersion(const WCHAR *text,ULONGLONG *value) {
     }
     return FALSE;
 }
-// apply=FALSE enumerates Windows-compatible nodes only: no staging or installation.
+// DRP_VALIDATE enumerates Windows-compatible nodes only: no staging or installation.
+// DRP_APPLY stages the INF and installs from the staged copy.
+// DRP_RESTORE installs from an INF that Windows already holds; nothing is staged.
+#define DRP_VALIDATE 0
+#define DRP_APPLY 1
+#define DRP_RESTORE 2
 // Never fall back from this function to a hardware-ID-wide update.
 static DWORD drpInstallInstance(const WCHAR *instance,const WCHAR *inf,const WCHAR *version,
-                               BOOL apply,BOOL *reboot) {
+                               int mode,BOOL *reboot) {
     struct Work { SP_DEVINFO_DATA device; SP_DEVINSTALL_PARAMS_W params; SP_DRVINFO_DATA_W driver;
                   SP_DRVINFO_DATA_W selected; SP_DRVINFO_DETAIL_DATA_W detail; WCHAR staged[MAX_PATH]; };
     struct Work *work; HDEVINFO devices; HMODULE module; DrpDiInstallDevice install;
@@ -47,12 +52,12 @@ static DWORD drpInstallInstance(const WCHAR *instance,const WCHAR *inf,const WCH
     if(!SetupDiOpenDeviceInfoW(devices,instance,NULL,0,&work->device)){error=GetLastError();goto cleanup;}
     // First validate the extracted INF without changes. After staging, rebuild
     // from that exact OEM INF; never ask Windows to pick another store driver.
-    for(pass=0;pass<(apply?2u:1u);++pass) {
+    for(pass=mode==DRP_RESTORE?1u:0u;pass<(mode==DRP_VALIDATE?1u:2u);++pass) {
         work->params.cbSize=sizeof(work->params);
         if(!SetupDiGetDeviceInstallParamsW(devices,&work->device,&work->params)){error=GetLastError();goto cleanup;}
         work->params.Flags|=DI_ENUMSINGLEINF|DI_QUIETINSTALL;
         work->params.FlagsEx|=DI_FLAGSEX_ALLOWEXCLUDEDDRVS;
-        {DWORD length=GetFullPathNameW(pass?work->staged:inf,MAX_PATH,work->params.DriverPath,NULL);if(!length || length>=MAX_PATH){error=ERROR_FILENAME_EXCED_RANGE;goto cleanup;}}
+        {DWORD length=GetFullPathNameW(pass && mode==DRP_APPLY?work->staged:inf,MAX_PATH,work->params.DriverPath,NULL);if(!length || length>=MAX_PATH){error=ERROR_FILENAME_EXCED_RANGE;goto cleanup;}}
         if(!SetupDiSetDeviceInstallParamsW(devices,&work->device,&work->params) ||
            !SetupDiBuildDriverInfoList(devices,&work->device,SPDIT_COMPATDRIVER)){error=GetLastError();goto cleanup;}
         found=FALSE;
@@ -70,7 +75,7 @@ static DWORD drpInstallInstance(const WCHAR *instance,const WCHAR *inf,const WCH
             if(!found){DWORD b;volatile BYTE *to=(volatile BYTE*)&work->selected;const volatile BYTE *from=(const volatile BYTE*)&work->driver;for(b=0;b<sizeof(work->driver);++b)to[b]=from[b];found=TRUE;}
         }
         if(!found){error=ERROR_NO_COMPAT_DRIVERS;goto cleanup;}
-        if(!apply){error=ERROR_SUCCESS;goto cleanup;}
+        if(mode==DRP_VALIDATE){error=ERROR_SUCCESS;goto cleanup;}
         if(pass==0) {
             SetupDiDestroyDriverInfoList(devices,&work->device,SPDIT_COMPATDRIVER);
             if(!SetupCopyOEMInfW(inf,NULL,SPOST_PATH,0,work->staged,MAX_PATH,NULL,NULL)){error=GetLastError();goto cleanup;}
