@@ -78,7 +78,7 @@ QString label(const QString &language){
     for(const QJsonValue &entry:resource(QStringLiteral("index")).value(QStringLiteral("locales")).toArray()){
         const auto item=entry.toObject();if(item.value(QStringLiteral("id")).toString()!=language)continue;
         const QString name=item.value(QStringLiteral("name")).toString();
-        return complete(item)?name:name+QStringLiteral(" · %1%").arg(item.value(QStringLiteral("coverage")).toInt());
+        return complete(item)?name:name+QChar(0x200e)+QStringLiteral(" · %1%").arg(item.value(QStringLiteral("coverage")).toInt());
     }
     return language;
 }

@@ -8,6 +8,8 @@ Native UI capture verifies selection, toggles, alternatives, navigation, scrolli
 
 Secure connections: Windows 7 and later use WinINet. Windows XP and Vista have no TLS 1.2 there, so `src/web_request.cpp` uses the built-in Mbed TLS client with Mozilla's root certificates. `tests/secure_connection_tests.cpp` runs it against a loopback server and refuses wrong hosts, unknown issuers, expired and future certificates, redirects to plain HTTP and incomplete responses. It was also tried against the live DriverPack and GitHub hosts from Windows 11, not from Windows XP. It does not check certificate revocation or use a proxy.
 
+Colors: `tests/theme_tests.cpp` builds the palette for 1,620 single colors and blends and checks the text contrast of each one, and that clearing the choice restores the original palette exactly. The UI capture also picks a blend, a single color and the original palette through the Settings panel, and checks that keyboard focus never draws a frame.
+
 **Unverified:** a complete XP–11 x86/x64 device/VM matrix; broad driver/software installation coverage and reboot; restore behavior across all target systems (one authorized Windows 11 creation test is documented below); compatibility across all public networks/ISPs; every original DriverPack matching exception. This Beta should not be described as production-ready or fully equivalent to DriverPack. No actual installation was performed to produce screenshots.
 
 ## 0.22.1 optical-media regression checks

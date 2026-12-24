@@ -35,7 +35,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     },
     {
       "id": "brazilian",
@@ -44,7 +44,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "bulgarian",
@@ -53,7 +53,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 23
     },
     {
       "id": "catalan",
@@ -62,7 +62,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "chinese_cn",
@@ -71,7 +71,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 25
     },
     {
       "id": "chinese_tw",
@@ -98,7 +98,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     },
     {
       "id": "danish",
@@ -107,7 +107,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 19
     },
     {
       "id": "dutch",
@@ -143,7 +143,7 @@
       "rtl": true,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     },
     {
       "id": "french",
@@ -152,7 +152,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "georgian",
@@ -170,7 +170,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 25
     },
     {
       "id": "greek",
@@ -179,7 +179,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "hungarian",
@@ -197,7 +197,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     },
     {
       "id": "italian",
@@ -206,7 +206,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 23
     },
     {
       "id": "japanese",
@@ -215,7 +215,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 19
     },
     {
       "id": "korean",
@@ -224,7 +224,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 25
     },
     {
       "id": "latvian",
@@ -233,7 +233,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 19
     },
     {
       "id": "lithuanian",
@@ -260,7 +260,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "portuguese",
@@ -269,7 +269,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "romanian",
@@ -305,7 +305,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 23
     },
     {
       "id": "spanish",
@@ -314,7 +314,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "swedish",
@@ -323,7 +323,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 19
     },
     {
       "id": "thai",
@@ -332,7 +332,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 22
     },
     {
       "id": "turkish",
@@ -350,7 +350,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     },
     {
       "id": "vietnamese",
@@ -359,7 +359,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 24
+      "coverage": 21
     }
   ],
   "nativeReviewRequired": true

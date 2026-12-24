@@ -122,8 +122,8 @@ win32 {
     QMAKE_EXTRA_TARGETS += icon_asset
 }
 
-SOURCES += src/sidebar.cpp
-HEADERS += src/sidebar.h
+SOURCES += src/sidebar.cpp src/accent_picker.cpp
+HEADERS += src/sidebar.h src/accent_picker.h
 
 SOURCES += src/library_maintenance.cpp
 HEADERS += src/library_maintenance.h

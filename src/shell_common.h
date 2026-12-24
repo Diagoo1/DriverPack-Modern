@@ -452,7 +452,7 @@ class ContentLoader : public QWidget
         }
         QFont heading = font();
         heading.setPixelSize(29);
-        heading.setWeight(QFont::DemiBold);
+        heading.setWeight(QFont::Bold);
         painter.setFont(heading);
         painter.setPen(Qt::white);
         painter.drawText(QRect(24, height() / 2 + 54, width() - 48, 44), Qt::AlignCenter, title);
@@ -600,7 +600,7 @@ class PillTabBar : public QTabBar
             const QRectF area = face(i);
             QFont label = font();
             label.setPixelSize(count() > 4 ? 13 : 14);
-            label.setWeight(i == currentIndex() ? QFont::DemiBold : QFont::Normal);
+            label.setWeight(i == currentIndex() ? QFont::Bold : QFont::Normal);
             painter.setFont(label);
             painter.setPen(Theme::color(i == currentIndex() ? "text" : "muted", dark));
             const QString caption = painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight,
@@ -1059,7 +1059,7 @@ class DrpNavButton : public QPushButton
             .paint(&painter, QRect(x, (height() - 24) / 2, 24, 24));
         QFont face = font();
         face.setPixelSize(17);
-        face.setWeight(isChecked() ? QFont::DemiBold : QFont::Normal);
+        face.setWeight(isChecked() ? QFont::Bold : QFont::Normal);
         while (face.pixelSize() > 14 && QFontMetrics(face).width(text()) > width() - 66)
             face.setPixelSize(face.pixelSize() - 1);
         painter.setFont(face);

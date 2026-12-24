@@ -82,7 +82,7 @@ void SidebarItem::paintEvent(QPaintEvent *)
     if (labelOpacity>.001) {
         p.setOpacity(labelOpacity);
         QFont f=font(); f.setFamily(UiFont::family()); f.setPointSize(10);
-        f.setWeight(active ? QFont::DemiBold : QFont::Normal);
+        f.setWeight(active ? QFont::Bold : QFont::Normal);
         p.setFont(f);
         p.setPen(ink);
         const QRect textRect(rtl?12:ix+iconSize+15,0,qMax(8,width()-(logicalX+iconSize+22)),height());
@@ -115,7 +115,7 @@ Sidebar::Sidebar(QWidget *parent)
     m_layout->addStretch(1);
     QFrame *sep=new QFrame(this);
     sep->setFixedHeight(1);
-    sep->setStyleSheet(Theme::tinted(QStringLiteral("background:#276A8D;border:none;")));
+    sep->setStyleSheet(QStringLiteral("background:rgba(255,255,255,30);border:none;"));
     m_layout->addWidget(sep);
     makeButton(5,QStringLiteral("Settings"),QString::fromUtf8("الإعدادات"),QStringLiteral("settings"));
     makeButton(6,QStringLiteral("About"),QString::fromUtf8("حول البرنامج"),QStringLiteral("info"));

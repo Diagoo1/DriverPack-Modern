@@ -1,23 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the Settings page and what its choices apply.
 #include "shell_common.h"
+#include "accent_picker.h"
 
-void DriverPackShell::setting(QVBoxLayout *box, const char *en, const char *ar, const char *captionEn,
-                              const char *captionAr, const QString &key, bool initial)
+QWidget *DriverPackShell::settingRow(QVBoxLayout *box, const QString &icon, const QString &title,
+                                     const QString &note, const QList<QWidget *> &controls)
 {
-    auto row = new SurfaceCard(box->parentWidget());
-    row->setProperty("tone", QStringLiteral("teal"));
-    auto layout = new QHBoxLayout(row);
-    layout->setContentsMargins(22, 18, 22, 21);
-    layout->setSpacing(18);
+    auto card = new SurfaceCard(box->parentWidget());
+    card->setProperty("settingRow", true);
+    card->setMinimumHeight(68);
+    QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    policy.setHeightForWidth(true);
+    card->setSizePolicy(policy);
+    auto line = new QHBoxLayout(card);
+    line->setContentsMargins(20, 14, 20, 14);
+    line->setSpacing(10);
+    auto symbol = new QLabel(card);
+    symbol->setPixmap(VectorIcons::pixmap(icon, Theme::tint(QColor("#17A69B")), 22));
+    symbol->setFixedSize(26, 26);
+    symbol->setAlignment(Qt::AlignCenter);
+    line->addWidget(symbol);
+    line->addSpacing(6);
     auto labels = new QVBoxLayout;
-    labels->setSpacing(4);
+    labels->setSpacing(3);
     labels->addStretch();
-    labels->addWidget(copy(t(en, ar), row, "settingTitle"));
-    labels->addWidget(copy(t(captionEn, captionAr), row, "caption"));
+    labels->addWidget(copy(title, card, "settingTitle"));
+    if (!note.isEmpty())
+        labels->addWidget(copy(note, card, "caption"));
     labels->addStretch();
-    layout->addLayout(labels, 1);
-    auto toggle = new DrpSwitch(QString(), row);
+    line->addLayout(labels, 1);
+    line->addSpacing(8);
+    for (QWidget *control : controls)
+    {
+        if (qobject_cast<QComboBox *>(control) || qobject_cast<QPushButton *>(control))
+            control->setFixedHeight(40);
+        line->addWidget(control, 0, Qt::AlignVCenter);
+    }
+    box->addWidget(card);
+    return card;
+}
+void DriverPackShell::setting(QVBoxLayout *box, const char *icon, const char *en, const char *ar,
+                              const char *captionEn, const char *captionAr, const QString &key, bool initial)
+{
+    auto toggle = new DrpSwitch(QString(), box->parentWidget());
     toggle->setObjectName(key);
     toggle->setChecked(m_settings->value(key, initial).toBool());
     toggle->setEnabled(true);
@@ -44,15 +69,10 @@ void DriverPackShell::setting(QVBoxLayout *box, const char *en, const char *ar, 
                 if (key == QStringLiteral("driverpack/enableDiagnostics") && m_nav.contains(3))
                     m_nav[3]->setVisible(value);
             });
-    layout->addWidget(toggle);
-    if (m_settingsGrid)
-        static_cast<DiagnosticGrid *>(m_settingsGrid)->addCard(row);
-    else
-        box->addWidget(row);
+    settingRow(box, QString::fromLatin1(icon), t(en, ar), t(captionEn, captionAr), {toggle});
 }
 void DriverPackShell::buildSettings(QWidget *page)
 {
-    m_settingsGrid = 0;
     QVBoxLayout *box = new QVBoxLayout(page);
     box->setContentsMargins(28, 22, 28, 22);
     box->setSpacing(16);
@@ -93,26 +113,15 @@ void DriverPackShell::buildSettings(QWidget *page)
         auto tab = new QWidget(tabs);
         tabs->addTab(tab, VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 20), name);
         body = pageBody(tab, &box);
-        box->setContentsMargins(4, 18, 12, 16);
-        m_settingsGrid = 0;
+        box->setContentsMargins(4, 16, 12, 16);
+        box->setSpacing(10);
     };
     category(t("General", "عام"), QStringLiteral("settings"));
     section(box, t("General settings", "الإعدادات العامة"));
-    auto language = new SurfaceCard(body);
-    auto langLayout = new QHBoxLayout(language);
-    langLayout->setContentsMargins(22, 20, 22, 24);
-    auto langLabels = new QVBoxLayout;
-    langLabels->addWidget(copy(t("Application language", "لغة البرنامج"), language, "settingTitle"));
-    langLabels->addWidget(copy(t("Choose the language used in every screen. A percentage marks a partial translation; the rest "
-                                    "appears in English.",
-                                    "اختر لغة كل شاشات البرنامج. النسبة بجوار اللغة تعني أن ترجمتها غير كاملة، ويظهر "
-                                    "الباقي بالإنجليزية."),
-                               language, "caption"));
-    langLayout->addLayout(langLabels, 1);
-    auto lang = new SearchableLanguageCombo(language);
+    auto lang = new SearchableLanguageCombo(body);
     lang->setObjectName(QStringLiteral("applicationLanguage"));
     lang->setProperty("languageSelector", true);
-    lang->setMinimumWidth(260);
+    lang->setFixedWidth(230);
     lang->setToolTip(t("Choose application language", "اختيار لغة البرنامج"));
     for (const auto &locale : UiLanguage::available())
         lang->addItem(UiLanguage::label(locale.first), locale.first);
@@ -123,105 +132,95 @@ void DriverPackShell::buildSettings(QWidget *page)
                 const QString locale = lang->itemData(i).toString();
                 QTimer::singleShot(0, this, [this, locale]() { applyLanguage(locale); });
             });
-    langLayout->addWidget(lang);
-    box->addWidget(language);
-    auto settingsGroup = [this, &body, &box]()
-    {
-        auto grid = new DiagnosticGrid(body);
-        grid->setProperty("settingsGrid", true);
-        m_settingsGrid = grid;
-        box->addWidget(grid);
-    };
-    settingsGroup();
-    setting(box, "Enable logging", "حفظ سجلات العمل",
+    settingRow(box, QStringLiteral("globe"), t("Application language", "لغة البرنامج"),
+               t("Choose the language used in every screen. A percentage marks a partial translation; the rest "
+                 "appears in English.",
+                 "اختر لغة كل شاشات البرنامج. النسبة بجوار اللغة تعني أن ترجمتها غير كاملة، ويظهر "
+                 "الباقي بالإنجليزية."),
+               {lang});
+    setting(box, "activity", "Enable logging", "حفظ سجلات العمل",
             "Keep detailed engine activity. Basic crash diagnostics always stay local.",
             "حفظ أحداث المحرك التفصيلية. تبقى سجلات الكراش الأساسية محلية دائمًا.", QStringLiteral("driverpack/enableLogging"),
             true);
-    setting(box, "Remove installation temporary files", "حذف الملفات المؤقتة للتثبيت",
+    setting(box, "layers", "Remove installation temporary files", "حذف الملفات المؤقتة للتثبيت",
             "Remove extracted driver files after an installation finishes.",
             "حذف ملفات التعريف المستخرجة بعد انتهاء التثبيت.", QStringLiteral("driverpack/removeTemp"),
             false);
-    setting(box, "Software and driver utilities", "البرامج وأدوات التعريفات",
+    setting(box, "apps", "Software and driver utilities", "البرامج وأدوات التعريفات",
             "Show optional driver toolkits in the driver installation list.",
             "إظهار أدوات التعريفات الاختيارية ضمن قائمة تثبيت التعريفات.",
             QStringLiteral("driverpack/showSoftware"), true);
-    setting(box, "Protection and cleanup", "الحماية والتنظيف",
+    setting(box, "shield", "Protection and cleanup", "الحماية والتنظيف",
             "Show the protection and installed-software page.", "إظهار صفحة الحماية والبرامج المثبتة.",
             QStringLiteral("driverpack/showProtection"), true);
-    setting(box, "Computer diagnostics", "تشخيص الكمبيوتر",
+    setting(box, "computer", "Computer diagnostics", "تشخيص الكمبيوتر",
             "Read and display component information from Windows locally.",
             "قراءة بيانات المكونات محليًا من ويندوز وعرضها.", QStringLiteral("driverpack/enableDiagnostics"),
             true);
-    setting(box, "Start in expert mode", "البدء في وضع الخبير",
+    setting(box, "wrench", "Start in expert mode", "البدء في وضع الخبير",
             "Open the Drivers page instead of the automatic configuring screen.",
             "فتح صفحة التعريفات بدل شاشة الإعداد التلقائي عند بدء البرنامج.",
             QStringLiteral("driverpack/startExpert"), false);
-    setting(box, "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
+    setting(box, "panel-left", "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
             "استخدام قائمة جانبية تحتوي أيقونات فقط.", QStringLiteral("driverpack/compactMenu"), false);
-    setting(box, "Select drivers by default", "تحديد التعريفات افتراضيًا",
+    setting(box, "check-circle", "Select drivers by default", "تحديد التعريفات افتراضيًا",
             "Select recommended local packages after a successful scan.",
             "تحديد الحزم المحلية الموصى بها بعد نجاح الفحص.",
             QStringLiteral("driverpack/defaultRecommendations"), false);
-    auto storage=new SurfaceCard(body);storage->setObjectName(QStringLiteral("storageCleanupCard"));
-    auto storageBox=new QVBoxLayout(storage);storageBox->setContentsMargins(22,20,22,22);storageBox->setSpacing(18);
-    auto storageHeader=new QHBoxLayout;storageHeader->setSpacing(14);
-    auto storageIcon=new QLabel(storage);storageIcon->setPixmap(VectorIcons::pixmap(QStringLiteral("activity"),Theme::tint(QColor("#00aaa9")),24));storageIcon->setFixedSize(46,46);storageIcon->setAlignment(Qt::AlignCenter);storageIcon->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;border-radius:14px;").arg(Theme::color("elevated",m_dark).name())));storageHeader->addWidget(storageIcon);
-    auto storageLabels=new QVBoxLayout;storageLabels->setSpacing(6);
-    auto storageTitle=copy(t("Storage & diagnostics","التخزين والتشخيص"),storage,"settingTitle");QFont storageFont=font();storageFont.setPixelSize(16);storageFont.setWeight(QFont::DemiBold);storageTitle->setFont(storageFont);storageLabels->addWidget(storageTitle);
-    storageLabels->addWidget(copy(t("Review activity or clear local data. Recent sessions and crash reports are retained automatically.","راجع النشاط أو نظّف البيانات المحلية. يُحتفظ بآخر الجلسات وتقارير الكراش تلقائيًا."),storage,"caption"));storageHeader->addLayout(storageLabels,1);storageBox->addLayout(storageHeader);
-    auto storageButtons=new QHBoxLayout;storageButtons->setSpacing(12);
-    auto viewLog=action(t("Activity log…","سجل النشاط…"),storage);viewLog->setObjectName(QStringLiteral("viewActivityLog"));viewLog->setIcon(VectorIcons::icon(QStringLiteral("activity"),Theme::tint(QColor("#00aaa9")),20));
-    auto logs=action(t("Clear logs…","مسح السجلات…"),storage);logs->setObjectName(QStringLiteral("clearDiagnosticLogs"));logs->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::tint(QColor("#00aaa9")),20));
-    auto cache=action(t("Clear cache…","تنظيف الكاش…"),storage);cache->setObjectName(QStringLiteral("clearDownloadCache"));cache->setIcon(VectorIcons::icon(QStringLiteral("layers"),Theme::tint(QColor("#00aaa9")),20));
-    for(auto button:{viewLog,logs,cache}){button->setMinimumHeight(46);storageButtons->addWidget(button,1);}
+    auto viewLog = action(t("Activity log…", "سجل النشاط…"), body);
+    viewLog->setObjectName(QStringLiteral("viewActivityLog"));
+    auto logs = action(t("Clear logs…", "مسح السجلات…"), body);
+    logs->setObjectName(QStringLiteral("clearDiagnosticLogs"));
+    auto cache = action(t("Clear cache…", "تنظيف الكاش…"), body);
+    cache->setObjectName(QStringLiteral("clearDownloadCache"));
     for(auto button:{logs,cache})button->setEnabled(!m_demo&&!m_capture&&!busy());
     connect(viewLog,&QPushButton::clicked,this,[this](){logDialog();});
-    connect(logs,&QPushButton::clicked,this,[this](){cleanupStorage(false);});connect(cache,&QPushButton::clicked,this,[this](){cleanupStorage(true);});storageBox->addLayout(storageButtons);box->addWidget(storage);
+    connect(logs,&QPushButton::clicked,this,[this](){cleanupStorage(false);});connect(cache,&QPushButton::clicked,this,[this](){cleanupStorage(true);});
+    settingRow(box, QStringLiteral("storage"), t("Storage & diagnostics", "التخزين والتشخيص"),
+               t("Review activity or clear local data. Recent sessions and crash reports are retained automatically.",
+                 "راجع النشاط أو نظّف البيانات المحلية. يُحتفظ بآخر الجلسات وتقارير الكراش تلقائيًا."),
+               {viewLog, logs, cache})
+        ->setObjectName(QStringLiteral("storageCleanupCard"));
     category(t("Recovery", "الاستعادة"), QStringLiteral("shield"));
     section(box, t("Errors and recovery", "الأخطاء والاستعادة"));
-    settingsGroup();
-    setting(box, "Create a restore point", "إنشاء نقطة استعادة",
+    setting(box, "restore", "Create a restore point", "إنشاء نقطة استعادة",
             "Create a Windows restore point before changing drivers; failure stops installation.",
             "إنشاء نقطة استعادة لويندوز قبل تغيير التعريفات؛ فشلها يوقف التثبيت.",
             QStringLiteral("installation/restorePointRequired"), true);
-    setting(box, "Check system conditions", "فحص ظروف النظام",
+    setting(box, "scan", "Check system conditions", "فحص ظروف النظام",
             "Verify administrator access and available temporary storage before installation.",
             "التحقق من صلاحيات المسؤول ومساحة التخزين المؤقتة قبل التثبيت.",
             QStringLiteral("driverpack/systemCheck"), true);
-    setting(box, "Offer restart when required", "عرض إعادة التشغيل عند الحاجة",
+    setting(box, "power", "Offer restart when required", "عرض إعادة التشغيل عند الحاجة",
             "Show the restart action on the result page when Windows requires a restart.",
             "إظهار زر إعادة التشغيل في صفحة النتيجة عندما يطلب ويندوز ذلك.",
             QStringLiteral("installation/rebootAfter"), true);
-    auto backup = action(t("Create a driver backup…", "إنشاء نسخة احتياطية للتعريفات…"), body);
+    auto backup = action(t("Create backup…", "إنشاء نسخة…"), body);
     connect(backup, &QPushButton::clicked, this,
             [this]()
             {
                 toolAction(QStringLiteral("backup"));
             });
-    box->addWidget(backup, 0, Qt::AlignLeading);
+    settingRow(box, QStringLiteral("save"), t("Driver backup", "نسخة احتياطية للتعريفات"),
+               t("Save the installed drivers to a folder before changing anything.",
+                 "احفظ التعريفات المثبتة في مجلد قبل أي تغيير."),
+               {backup});
     category(t("Matching", "المطابقة"), QStringLiteral("chip"));
     section(box, t("Driver selection algorithm", "خوارزمية اختيار التعريفات"));
-    settingsGroup();
-    box->addWidget(copy(t("Matching uses this library's hardware IDs, Windows version and architecture, INF "
+    auto library = action(t("Library source…", "مصدر المكتبة…"), body);
+    connect(library, &QPushButton::clicked, this, [this]() { expert(4); });
+    settingRow(box, QStringLiteral("folder"), t("Library and matching source", "المكتبة ومصدر المطابقة"),
+               t("Matching uses this library's hardware IDs, Windows version and architecture, INF "
                           "sections and DriverPack rank. Online tracking and cloud machine-learning requests "
                           "are removed. Unsupported original rules are reported rather than ignored.",
                           "تعتمد المطابقة على معرّفات الأجهزة وإصدار ويندوز والمعمارية وأقسام INF وترتيب "
                           "درايفر باك في المكتبة. أزيلت طلبات التتبع والتعلم السحابي. القواعد الأصلية غير "
                           "المدعومة يُوضّح سببها بدل تجاهلها."),
-                        body, "caption"));
-    auto library = action(t("Library and matching source…", "المكتبة ومصدر المطابقة…"), body);
-    connect(library, &QPushButton::clicked, this, [this]() { expert(4); });
-    box->addWidget(library, 0, Qt::AlignLeading);
+               {library});
     category(t("Appearance", "المظهر"), QStringLiteral("layers"));
-    section(box, t("Your additions · Appearance and themes", "إضافاتك · المظهر والثيمات"));
-    auto appearanceCard = new SurfaceCard(body);
-    auto appearanceBox = new QVBoxLayout(appearanceCard);
-    appearanceBox->setContentsMargins(22, 22, 22, 24);
-    appearanceBox->setSpacing(18);
-    auto appearanceRow = new QHBoxLayout;
-    appearanceRow->addWidget(copy(t("Appearance", "المظهر"), body, "settingTitle"), 1);
+    section(box, t("Appearance and themes", "المظهر والثيمات"));
     auto theme = new SearchableLanguageCombo(body);
-    theme->setMinimumWidth(300);
+    theme->setFixedWidth(230);
     theme->setObjectName(QStringLiteral("appearanceSelector"));
     theme->addItem(t("Light", "فاتح"), QStringLiteral("light"));
     theme->addItem(t("Dark", "داكن"), QStringLiteral("dark"));
@@ -229,22 +228,26 @@ void DriverPackShell::buildSettings(QWidget *page)
     theme->setCurrentIndex(qMax(0, theme->findData(m_themeMode)));
     connect(theme, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
             [this, theme](int i) { setDark(theme->itemData(i).toString()); });
-    appearanceRow->addWidget(theme);
-    appearanceBox->addLayout(appearanceRow);
+    settingRow(box, QStringLiteral("moon"), t("Appearance", "المظهر"),
+               t("Light, dark or the same as Windows.", "فاتح أو داكن أو مثل ويندوز."), {theme});
+    auto accent = new AccentPicker(body);
+    accent->setAccessibleName(t("Application color", "لون البرنامج"));
+    accent->setChoice(Theme::accentStart(), Theme::accentEnd());
+    connect(accent, &AccentPicker::chosen, this,
+            [this](const QString &start, const QString &end) { saveAccent(start, end); });
+    // The picker lives on this page, so the page is redrawn only after its panel is gone.
+    connect(accent, &AccentPicker::panelClosed, this,
+            [this]() { QTimer::singleShot(0, this, [this]() { refreshThemedPages(); }); });
+    settingRow(box, QStringLiteral("palette"), t("Application color", "لون البرنامج"),
+               t("One color or a blend for the frame, the buttons and the cards.",
+                 "لون واحد أو تدرّج للإطار والأزرار والكروت."),
+               {accent});
     // A row with one choice that rebuilds the open page.
-    auto choiceRow = [&](const QString &title, const QString &note, const QString &name, const QString &key,
+    auto choiceRow = [&](const QString &icon, const QString &title, const QString &note, const QString &name, const QString &key,
                          const QList<QPair<QString, QString>> &choices)
     {
-        auto line = new QHBoxLayout;
-        auto labels = new QVBoxLayout;
-        labels->setSpacing(4);
-        labels->addStretch();
-        labels->addWidget(copy(title, body, "settingTitle"));
-        labels->addWidget(copy(note, body, "caption"));
-        labels->addStretch();
-        line->addLayout(labels, 1);
         auto choice = new SearchableLanguageCombo(body);
-        choice->setMinimumWidth(300);
+        choice->setFixedWidth(230);
         choice->setObjectName(name);
         for (const auto &item : choices)
             choice->addItem(item.second, item.first);
@@ -260,40 +263,20 @@ void DriverPackShell::buildSettings(QWidget *page)
                     QTimer::singleShot(0, this,
                                        [this]()
                                        {
-                                           Theme::setAccent(
-                                               m_settings->value(QStringLiteral("theme/accent")).toString());
                                            rebuild();
                                            expert(5);
                                        });
                 });
-        line->addWidget(choice);
-        appearanceBox->addLayout(line);
+        settingRow(box, icon, title, note, {choice});
     };
-    choiceRow(t("Accent colour", "لون الواجهة"),
-              t("Changes buttons, headers and icons. Text contrast stays the same.",
-                "يغيّر الأزرار والعناوين والأيقونات، ويبقى وضوح النص كما هو."),
-              QStringLiteral("accentSelector"), QStringLiteral("theme/accent"),
-              {{QStringLiteral("teal"), t("Teal (default)", "تركوازي (الافتراضي)")},
-               {QStringLiteral("blue"), t("Blue", "أزرق")},
-               {QStringLiteral("violet"), t("Violet", "بنفسجي")},
-               {QStringLiteral("rose"), t("Rose", "وردي")},
-               {QStringLiteral("green"), t("Green", "أخضر")},
-               {QStringLiteral("graphite"), t("Graphite", "رمادي")}});
-    choiceRow(t("List density", "كثافة القوائم"),
+    choiceRow(QStringLiteral("menu"), t("List density", "كثافة القوائم"),
               t("Compact shows more drivers and programs at once.",
                 "الوضع المضغوط يعرض تعريفات وبرامج أكثر في الشاشة."),
               QStringLiteral("densitySelector"), QStringLiteral("ui/density"),
               {{QStringLiteral("comfortable"), t("Comfortable", "مريح")},
                {QStringLiteral("compact"), t("Compact", "مضغوط")}});
-    auto motionRow = new QHBoxLayout;
-    auto motionLabels = new QVBoxLayout;
-    motionLabels->addWidget(copy(t("Animation", "الحركة"), body, "settingTitle"));
-    motionLabels->addWidget(copy(t("Calm switches itself off on battery, in remote sessions and on Windows XP.",
-                                   "الوضع الهادئ يتوقف تلقائيًا على البطارية وفي الجلسات البعيدة وعلى ويندوز XP."),
-                                 body, "caption"));
-    motionRow->addLayout(motionLabels, 1);
     auto motion = new SearchableLanguageCombo(body);
-    motion->setMinimumWidth(300);
+    motion->setFixedWidth(230);
     motion->setObjectName(QStringLiteral("motionSelector"));
     motion->addItem(t("Calm", "هادئة"), QStringLiteral("calm"));
     motion->addItem(t("Full", "كاملة"), QStringLiteral("full"));
@@ -307,17 +290,12 @@ void DriverPackShell::buildSettings(QWidget *page)
                 m_settings->sync();
                 applyMotion();
             });
-    motionRow->addWidget(motion);
-    appearanceBox->addLayout(motionRow);
-    auto scaleRow = new QHBoxLayout;
-    auto scaleLabels = new QVBoxLayout;
-    scaleLabels->addWidget(copy(t("Interface size", "حجم الواجهة"), body, "settingTitle"));
-    scaleLabels->addWidget(copy(t("Applied after reopening the program. A size that does not fit the screen is reduced.",
-                                  "يُطبق بعد إعادة فتح البرنامج. يُصغّر الحجم الذي لا تتسع له الشاشة."),
-                                body, "caption"));
-    scaleRow->addLayout(scaleLabels, 1);
+    settingRow(box, QStringLiteral("activity"), t("Animation", "الحركة"),
+               t("Calm switches itself off on battery, in remote sessions and on Windows XP.",
+                 "الوضع الهادئ يتوقف تلقائيًا على البطارية وفي الجلسات البعيدة وعلى ويندوز XP."),
+               {motion});
     auto scale = new SearchableLanguageCombo(body);
-    scale->setMinimumWidth(300);
+    scale->setFixedWidth(230);
     scale->setObjectName(QStringLiteral("scaleSelector"));
     for (int percent : {80, 90, 100, 110, 125, 150})
         scale->addItem(QString::number(percent) + QLatin1Char('%'), percent);
@@ -349,10 +327,10 @@ void DriverPackShell::buildSettings(QWidget *page)
                 else
                     QCoreApplication::quit();
             });
-    scaleRow->addWidget(scale);
-    appearanceBox->addLayout(scaleRow);
-    box->addWidget(appearanceCard);
-    auto packs = new QHBoxLayout;
+    settingRow(box, QStringLiteral("maximize"), t("Interface size", "حجم الواجهة"),
+               t("Applied after reopening the program. A size that does not fit the screen is reduced.",
+                 "يُطبق بعد إعادة فتح البرنامج. يُصغّر الحجم الذي لا تتسع له الشاشة."),
+               {scale});
     auto import = action(t("Import theme…", "استيراد ثيم…"), body);
     connect(import, &QPushButton::clicked, this,
             [this]()
@@ -363,11 +341,11 @@ void DriverPackShell::buildSettings(QWidget *page)
                     return;
                 try
                 {
+                    // The imported colours are the choice now.
                     Theme::setDocument(Theme::readPack(file));
                     m_settings->setValue(QStringLiteral("theme/nativePack"), file);
-                    // The imported colours are the choice now.
-                    Theme::setAccent(QString());
-                    m_settings->remove(QStringLiteral("theme/accent"));
+                    m_settings->remove(QStringLiteral("theme/accentStart"));
+                    m_settings->remove(QStringLiteral("theme/accentEnd"));
                     m_settings->sync();
                     appearance();
                     refreshThemedPages();
@@ -377,7 +355,6 @@ void DriverPackShell::buildSettings(QWidget *page)
                     showMessage(t("Theme", "الثيم"), QString::fromUtf8(e.what()));
                 }
             });
-    packs->addWidget(import);
     auto exportTheme = action(t("Export theme…", "تصدير الثيم…"), body);
     connect(exportTheme, &QPushButton::clicked, this,
             [this]()
@@ -388,18 +365,22 @@ void DriverPackShell::buildSettings(QWidget *page)
                 if (!file.isEmpty())
                     try
                     {
-                        Theme::writePack(file, Theme::tintedDocument());
+                        Theme::writePack(file, Theme::document());
                     }
                     catch (const std::exception &e)
                     {
                         showMessage(t("Theme", "الثيم"), QString::fromUtf8(e.what()));
                     }
             });
-    packs->addWidget(exportTheme);
-    appearanceBox->addLayout(packs);
-    auto reset = action(t("Restore default settings", "استعادة الإعدادات الافتراضية"), body);
+    settingRow(box, QStringLiteral("spark"), t("Theme files", "ملفات الثيمات"),
+               t("Use the colors of a theme file, or save the current ones as a starting point.",
+                 "استخدم ألوان ملف ثيم، أو احفظ الألوان الحالية كبداية لتصميمك."),
+               {import, exportTheme});
+    auto reset = action(t("Restore defaults…", "استعادة الافتراضيات…"), body);
     connect(reset, &QPushButton::clicked, this, [this]() { restoreDefaults(); });
-    box->addWidget(reset, 0, Qt::AlignLeading);
+    settingRow(box, QStringLiteral("refresh"), t("Default settings", "الإعدادات الافتراضية"),
+               t("Your library, drivers and programs are not deleted.", "لا تُحذف المكتبة أو التعريفات أو البرامج."),
+               {reset});
     box->addWidget(copy(t("DriverPack data and original authors retain their rights. Native interface and "
                           "adaptation: Tarek Sadek (Diagoo1).",
                           "حقوق بيانات درايفر باك ومؤلفيه محفوظة. الواجهة الأصلية لويندوز وإعادة البناء: "
@@ -452,6 +433,38 @@ void DriverPackShell::applyMotion()
                             : m_settings->value(QStringLiteral("driverpack/motion"), QStringLiteral("calm"))
                                   .toString());
 }
+void DriverPackShell::loadColors()
+{
+    const QString named = m_settings->value(QStringLiteral("theme/accent")).toString();
+    if (!named.isEmpty())
+    {
+        // Up to version 0.23 a colour was saved by name.
+        const QString start = Theme::namedAccent(named).first();
+        if (!start.isEmpty() && !m_settings->contains(QStringLiteral("theme/accentStart")))
+            m_settings->setValue(QStringLiteral("theme/accentStart"), start);
+        m_settings->remove(QStringLiteral("theme/accent"));
+    }
+    const QString pack = m_settings->value(QStringLiteral("theme/nativePack")).toString();
+    if (!pack.isEmpty())
+        try
+        {
+            Theme::setDocument(Theme::readPack(pack));
+            return;
+        }
+        catch (...)
+        {
+        }
+    Theme::setAccent(m_settings->value(QStringLiteral("theme/accentStart")).toString(),
+                     m_settings->value(QStringLiteral("theme/accentEnd")).toString());
+}
+void DriverPackShell::saveAccent(const QString &start, const QString &end)
+{
+    m_settings->setValue(QStringLiteral("theme/accentStart"), start);
+    m_settings->setValue(QStringLiteral("theme/accentEnd"), end);
+    m_settings->remove(QStringLiteral("theme/nativePack"));
+    loadColors();
+    appearance();
+}
 void DriverPackShell::setDark(const QString &mode)
 {
     m_themeMode = mode;
@@ -485,9 +498,10 @@ void DriverPackShell::restoreDefaults()
     for (const QString &key : m_settings->allKeys())
         if (key.startsWith(QStringLiteral("driverpack/")) ||
             key.startsWith(QStringLiteral("installation/")) || key == QStringLiteral("ui/scalePercent") || key == QStringLiteral("ui/density") ||
-            key == QStringLiteral("theme/accent") || key.startsWith(QStringLiteral("offline/")))
+            key.startsWith(QStringLiteral("theme/accent")) ||
+            key == QStringLiteral("theme/nativePack") || key.startsWith(QStringLiteral("offline/")))
             m_settings->remove(key);
-    Theme::setAccent(QString());
+    loadColors();
     m_settings->setValue(QStringLiteral("driverpack/library"), m_library);
     m_settings->setValue(QStringLiteral("driverpack/libraryOwner"), QCoreApplication::applicationDirPath());
     m_showInstalled = true;

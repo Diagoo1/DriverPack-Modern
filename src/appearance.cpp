@@ -109,6 +109,31 @@ QPainterPath windowClip(QWidget *widget, qreal radius)
                         widget->window()->isMaximized() ? 0 : radius);
     return path;
 }
+QColor popupColor(bool dark)
+{
+    return dark ? Theme::mix(Theme::color("surface", true), Qt::white, .045) : Theme::color("surface", false);
+}
+QColor popupItemColor(bool dark, bool selected)
+{
+    return Theme::mix(popupColor(dark), Theme::color("link", dark),
+                      dark ? (selected ? .2 : .1) : (selected ? .13 : .07));
+}
+void paintDropField(QWidget *field, bool active)
+{
+    QPainter p(field);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool dark = darkSurface(field), rtl = field->layoutDirection() == Qt::RightToLeft;
+    const bool focused = field->hasFocus() && field->window()->testAttribute(Qt::WA_KeyboardFocusChange);
+    p.setPen(QPen(Theme::color("border", dark), 1));
+    p.setBrush(Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark),
+                          field->isEnabled() && (active || focused) ? (dark ? .16 : .12) : 0));
+    p.drawRoundedRect(QRectF(field->rect()).adjusted(.5, .5, -.5, -.5), 10, 10);
+    if (!field->isEnabled())
+        p.setOpacity(.5);
+    VectorIcons::paint(&p, QStringLiteral("chevron-down"),
+                       QRectF(rtl ? 12 : field->width() - 26, (field->height() - 14) / 2.0, 14, 14),
+                       Theme::color("muted", dark));
+}
 RoundedActivityBar::RoundedActivityBar(QWidget *parent)
     : QProgressBar(parent),m_tick(this),m_phase(0),m_visual(0),m_fill(this,"visualProgress",this)
 {
@@ -246,7 +271,7 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     face.setStyleHint(QFont::SansSerif);
     face.setStyleStrategy(QFont::PreferAntialias);
     if (command)
-        face.setWeight(QFont::Medium);
+        face.setWeight(QFont::Normal);
     p.setFont(face);
     QRect area = button->rect().adjusted(14, 0, -14, 0);
     if (!button->icon().isNull())
@@ -330,7 +355,7 @@ DialogHeader::DialogHeader(const QString &title, const QString &symbol, QDialog 
     QLabel *name = new QLabel(title, this);
     name->setAlignment(Qt::AlignAbsolute | (arabic ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
     name->setStyleSheet(Theme::tinted(
-        QStringLiteral("background:transparent;color:#FFFFFF;font-size:17px;font-weight:600;")));
+        QStringLiteral("background:transparent;color:#FFFFFF;font-size:17px;font-weight:700;")));
     line->addWidget(name, 1);
     TitleButton *close = new TitleButton(this);
     close->setObjectName(QStringLiteral("windowClose"));
@@ -369,51 +394,62 @@ void DialogHeader::mouseReleaseEvent(QMouseEvent *e)
     m_dragging = false;
     QWidget::mouseReleaseEvent(e);
 }
+// Quiet curves at the far edge of a page header; drawn once, never animated.
+static void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, const QColor &ink)
+{
+    painter->save();
+    painter->setBrush(Qt::NoBrush);
+    if (mirrored)
+    {
+        painter->translate(area.left() + area.right(), 0);
+        painter->scale(-1, 1);
+    }
+    const qreal width = qMin(area.width() * .62, qreal(560)), left = area.right() - width;
+    QColor clear = ink, full = ink;
+    clear.setAlpha(0);
+    for (int i = 0; i < 8; ++i)
+    {
+        const qreal lift = area.height() * (.18 + i * .115);
+        full.setAlpha(62 - i * 6);
+        QLinearGradient fade(left, 0, area.right(), 0);
+        fade.setColorAt(0, clear);
+        fade.setColorAt(.55, full);
+        fade.setColorAt(1, full);
+        QPainterPath wave;
+        wave.moveTo(left, area.bottom() + 4);
+        wave.cubicTo(left + width * .34, area.bottom() - 4, left + width * .42,
+                     area.top() + lift - area.height() * .3, left + width * .66, area.top() + lift);
+        wave.cubicTo(left + width * .82, area.top() + lift + area.height() * .2, left + width * .9,
+                     area.top() + lift + area.height() * .42, area.right() + 4,
+                     area.top() + lift + area.height() * .3);
+        painter->setPen(QPen(QBrush(fade), 1.1));
+        painter->drawPath(wave);
+    }
+    painter->restore();
+}
 void AccentCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    QLinearGradient g(0, 0, width(), height());
+    const bool rtl = layoutDirection() == Qt::RightToLeft;
+    QLinearGradient g(rtl ? width() : 0, 0, rtl ? 0 : width(), height());
     g.setColorAt(0, Theme::color("heroStart"));
-    g.setColorAt(.65, Theme::color("heroMiddle"));
+    g.setColorAt(.6, Theme::color("heroMiddle"));
     g.setColorAt(1, Theme::color("heroEnd"));
-    p.setPen(Qt::NoPen);
-    p.setBrush(g);
-    p.drawRoundedRect(QRectF(rect()), 20, 20);
     QPainterPath clip;
-    clip.addRoundedRect(QRectF(rect()), 20, 20);
+    clip.addRoundedRect(QRectF(rect()), 16, 16);
+    p.fillPath(clip, g);
     p.setClipPath(clip);
-    p.setBrush(QColor(255, 255, 255, 9));
-    p.drawEllipse(QPointF(width() - 55, 20), 125, 125);
-    p.drawEllipse(QPointF(width() - 50, 20), 80, 80);
+    paintWaves(&p, rect(), rtl, Theme::color("accentSoft"));
 }
 void SurfaceCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const bool dark = darkSurface(this);
-    const QRectF face = QRectF(rect()).adjusted(1, 1, -1, -4);
-    p.setPen(Qt::NoPen);
-    for (int i = 3; i >= 1; --i)
-    {
-        p.setBrush(QColor(0, 0, 0, dark ? 9 : 5));
-        p.drawRoundedRect(face.translated(0, i).adjusted(-.3 * i, 0, .3 * i, .2 * i), 16, 16);
-    }
-    p.setPen(QPen(Theme::color("border", dark), 1));
+    p.setPen(QPen(Theme::color(dark ? "surface" : "border", dark), 1));
     p.setBrush(Theme::color("surface", dark));
-    p.drawRoundedRect(face, 16, 16);
-    QColor tint = property("cardTint").value<QColor>();
-    if (tint.isValid())
-    {
-        tint.setAlpha(dark ? 30 : 18);
-        QLinearGradient wash(face.topLeft(), face.bottomRight());
-        wash.setColorAt(0, tint);
-        tint.setAlpha(0);
-        wash.setColorAt(1, tint);
-        p.setPen(Qt::NoPen);
-        p.setBrush(wash);
-        p.drawRoundedRect(face, 16, 16);
-    }
+    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 14, 14);
 }
 ProjectMenu::ProjectMenu(QWidget *parent) : QMenu(parent), m_highlightY(-1), m_slide(this, "highlightY", this)
 {
@@ -421,7 +457,7 @@ ProjectMenu::ProjectMenu(QWidget *parent) : QMenu(parent), m_highlightY(-1), m_s
     setStyleSheet(Theme::tinted(QStringLiteral("QMenu{background:transparent;border:0;padding:14px;font-size:13px;font-"
                                  "weight:400;} QMenu::item{background:transparent;padding:11px 22px;} "
                                  "QMenu::separator{height:1px;background:%1;margin:5px 10px;}")
-                      .arg(darkSurface(this) ? QStringLiteral("#3B5868") : QStringLiteral("#E2EBEF"))));
+                      .arg(Theme::color("border", darkSurface(this)).name())));
     setWindowFlags(Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
     m_slide.setDuration(120);
@@ -461,10 +497,10 @@ void ProjectMenu::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const bool dark = darkSurface(this);
     const QRectF face = QRectF(rect()).adjusted(6.5, 6.5, -6.5, -8.5);
-    paintPopupShadow(&p, face, 14, dark);
-    p.setPen(QPen(Theme::color("border", dark), 1));
-    p.setBrush(Theme::color("surface", dark));
-    p.drawRoundedRect(face, 14, 14);
+    paintPopupShadow(&p, face, popupRadius, dark);
+    p.setPen(Qt::NoPen);
+    p.setBrush(popupColor(dark));
+    p.drawRoundedRect(face, popupRadius, popupRadius);
     QAction *active = activeAction();
     if (active && active->isEnabled() && !active->isSeparator())
     {
@@ -472,8 +508,8 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         if (m_highlightY >= 0)
             target.moveTop(m_highlightY + 1);
         p.setPen(Qt::NoPen);
-        p.setBrush(dark ? Theme::tint(QColor("#2B5264")) : Theme::tint(QColor("#E4F3EF")));
-        p.drawRoundedRect(target, 8, 8);
+        p.setBrush(popupItemColor(dark, true));
+        p.drawRoundedRect(target, popupItemRadius, popupItemRadius);
     }
     for (QAction *action : actions())
     {
@@ -482,7 +518,7 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         const QRect area = actionGeometry(action);
         if (action->isSeparator())
         {
-            p.setPen(dark ? Theme::tint(QColor("#3B5868")) : QColor("#E2EBEF"));
+            p.setPen(Theme::color("border", dark));
             p.drawLine(area.left() + 10, area.center().y(), area.right() - 10, area.center().y());
             continue;
         }
@@ -491,8 +527,8 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         face.setStyleHint(QFont::SansSerif);
         face.setStyleStrategy(QFont::PreferAntialias);
         p.setFont(face);
-        p.setPen(action->isEnabled() ? (dark ? Theme::tint(QColor("#E7F3F7")) : Theme::tint(QColor("#234A58")))
-                                     : (dark ? QColor("#91ACBA") : QColor("#8196A3")));
+        p.setPen(Theme::color(action->isEnabled() ? "text" : "muted", dark));
+        p.setOpacity(action->isEnabled() ? 1 : .6);
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         QRect label = area.adjusted(22, 0, -22, 0);
         const QString text = action->text().section(QLatin1Char('\t'), 0, 0).remove(QLatin1Char('&'));
@@ -552,10 +588,10 @@ void RoundedPanel::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF face = QRectF(contentsRect()).adjusted(.5, .5, -.5, -.5);
-    paintPopupShadow(&p, face, 16, darkSurface(this));
-    p.setPen(QPen(Theme::color("border", darkSurface(this)), 1));
-    p.setBrush(Theme::color("surface", darkSurface(this)));
-    p.drawRoundedRect(face, 16, 16);
+    paintPopupShadow(&p, face, popupRadius, darkSurface(this));
+    p.setPen(Qt::NoPen);
+    p.setBrush(popupColor(darkSurface(this)));
+    p.drawRoundedRect(face, popupRadius, popupRadius);
 }
 RoundedDialog::RoundedDialog(QWidget *p) : QDialog(p, Qt::Dialog | Qt::FramelessWindowHint)
 {

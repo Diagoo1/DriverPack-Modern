@@ -140,7 +140,7 @@ void DeviceDelegate::paint(QPainter *p, const QStyleOptionViewItem &option, cons
     const QRect titleRect(leftText, r.top()+14, qMax(0, rightText-leftText), 28);
     QFont font = option.font;
     font.setPointSize(11);
-    font.setWeight(QFont::Medium);
+    font.setWeight(QFont::Normal);
     p->setFont(font);
     p->setPen(primary);
     const Qt::Alignment hAlign = m_arabic ? Qt::AlignRight : Qt::AlignLeft;

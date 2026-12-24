@@ -118,10 +118,10 @@ void PremiumPopover::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing,true);
-    const QRectF face=QRectF(rect()).adjusted(6.5,6.5,-6.5,-8.5);paintPopupShadow(&painter,face,16,m_dark);
-    painter.setPen(QPen(m_dark?Theme::tint(QColor("#3B5360")):QColor("#D9E5E8"),1));
-    painter.setBrush(m_dark?Theme::tint(QColor("#203B4A")):QColor("#FFFFFF"));
-    painter.drawRoundedRect(face,16,16);
+    const QRectF face=QRectF(rect()).adjusted(6.5,6.5,-6.5,-8.5);paintPopupShadow(&painter,face,popupRadius,m_dark);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(popupColor(m_dark));
+    painter.drawRoundedRect(face,popupRadius,popupRadius);
 }
 
 void PremiumPopover::setCompact()

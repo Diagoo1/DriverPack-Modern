@@ -98,6 +98,8 @@ class DriverPackShell : public QWidget
     void applyLanguage(const QString &);
     void toolAction(const QString &);
     void applyMotion();
+    void loadColors();
+    void saveAccent(const QString &start, const QString &end);
     void setDark(const QString &);
     void refreshThemedPages();
     bool compact() const;
@@ -119,7 +121,10 @@ class DriverPackShell : public QWidget
     void section(QVBoxLayout *, const QString &, const QVector<int> & = QVector<int>());
     void programRow(QVBoxLayout *, int, bool toolkit = false);
     void driverRow(QVBoxLayout *, int, int candidate = -1);
-    void setting(QVBoxLayout *, const char *, const char *, const char *, const char *, const QString &,
+    // One flat card: icon, title, a short note and the controls at the end.
+    QWidget *settingRow(QVBoxLayout *, const QString &icon, const QString &title, const QString &note,
+                        const QList<QWidget *> &controls);
+    void setting(QVBoxLayout *, const char *icon, const char *, const char *, const char *, const char *, const QString &,
                  bool);
     void snapshot(const sdiomodern::Snapshot &);
     void applyOptions();
@@ -136,7 +141,6 @@ class DriverPackShell : public QWidget
     int m_page = 0, m_mode = 2, m_softwarePosition = 0, m_currentProgram = -1;
     QString m_library, m_error, m_model, m_themeMode, m_language;
     int m_settingsTab = 0, m_diagnosticTab = 0;
-    QWidget *m_settingsGrid = 0;
     ToolsDrawer *m_tools = 0;
     EngineBridge *m_engine;
     DriverCatalog *m_catalog;

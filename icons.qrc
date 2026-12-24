@@ -1,15 +1,12 @@
 <RCC>
   <qresource prefix="/sdio">
     <file>assets/icons/edit.svg</file>
+    <file>assets/fonts/SidraDPM-Regular.ttf</file>
+    <file>assets/fonts/SidraDPM-Bold.ttf</file>
+    <file>assets/fonts/SidraPro-OFL.txt</file>
+    <file>assets/icons/palette.svg</file>
+    <file>assets/icons/globe.svg</file>
     <file>assets/developer-avatar.jpg</file>
-    <file>assets/fonts/Cairo-Regular.ttf</file>
-    <file>assets/fonts/Cairo-Medium.ttf</file>
-    <file>assets/fonts/Cairo-Bold.ttf</file>
-    <file>assets/fonts/Satoshi-Regular.ttf</file>
-    <file>assets/fonts/Satoshi-Medium.ttf</file>
-    <file>assets/fonts/Satoshi-Bold.ttf</file>
-    <file>assets/fonts/Cairo-OFL.txt</file>
-    <file>assets/fonts/Satoshi-FFL.txt</file>
     <file>assets/icons/activity.svg</file>
     <file>assets/icons/apps.svg</file>
     <file>assets/icons/bug.svg</file>

@@ -39,7 +39,7 @@ TitleBar::TitleBar(QWidget *parent)
     l->addSpacing(13);
     QLabel *brand = new QLabel(QStringLiteral("DriverPack Modern"),this);
     brand->setObjectName(QStringLiteral("headerTitle"));
-    brand->setFont(QFont(UiFont::family(),13,QFont::DemiBold));
+    brand->setFont(QFont(UiFont::family(),13,QFont::Bold));
     brand->setAttribute(Qt::WA_TransparentForMouseEvents);
     l->addWidget(brand);
     l->addSpacing(12);

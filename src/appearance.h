@@ -63,6 +63,12 @@ protected:
 
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
+// One look for every drop-down, menu and small panel.
+const int popupRadius=14,popupItemRadius=8;
+QColor popupColor(bool dark);
+QColor popupItemColor(bool dark,bool selected);
+// The closed field of a drop-down, with its arrow. Active means hovered or open.
+void paintDropField(QWidget *field,bool active);
 // Uses the same command surface and sizing as ActionButton in workspace toolbars.
 class CommandToolButton : public QToolButton {
     Q_OBJECT

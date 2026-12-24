@@ -60,16 +60,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     UiLanguage::setLanguage(m_language);
     m_arabic = m_language == QStringLiteral("arabic");
     m_themeMode = m_settings->value(QStringLiteral("theme/mode"), QStringLiteral("system")).toString();
-    Theme::setAccent(m_settings->value(QStringLiteral("theme/accent")).toString());
-    const QString pack = m_settings->value(QStringLiteral("theme/nativePack")).toString();
-    if (!pack.isEmpty())
-        try
-        {
-            Theme::setDocument(Theme::readPack(pack));
-        }
-        catch (...)
-        {
-        }
+    loadColors();
     m_library = QCoreApplication::applicationDirPath();
     const QStringList args = QCoreApplication::arguments();
     const int arg = args.indexOf(QStringLiteral("--library"));
@@ -331,12 +322,14 @@ void DriverPackShell::appearance()
 #endif
     }
     setProperty("darkMode", m_dark);
-    const bool custom = !m_settings->value(QStringLiteral("theme/nativePack")).toString().isEmpty();
+    const bool custom = Theme::customColors();
     setProperty("nativeCustomTheme", custom);
-    const QString surface = custom   ? Theme::color("surface", m_dark).name()
+    const QColor pageColor = Theme::color("background", m_dark), cardColor = Theme::color("surface", m_dark),
+                 raised = Theme::color("elevated", m_dark), link = Theme::color("link", m_dark);
+    const QString surface = custom   ? Theme::mix(cardColor, pageColor, m_dark ? .5 : 0).name()
                             : m_dark ? QStringLiteral("#182d3b")
                                      : QStringLiteral("#ffffff"),
-                  row = custom   ? Theme::color("elevated", m_dark).name()
+                  row = custom   ? cardColor.name()
                         : m_dark ? QStringLiteral("#1d3646")
                                  : QStringLiteral("#ffffff"),
                   ink = custom   ? Theme::color("text", m_dark).name()
@@ -348,13 +341,13 @@ void DriverPackShell::appearance()
                   line = custom   ? Theme::color("border", m_dark).name()
                          : m_dark ? QStringLiteral("#3a5260")
                                   : QStringLiteral("#d9dbdd"),
-                  hover = custom   ? Theme::color("elevated", m_dark).name()
+                  hover = custom   ? Theme::mix(raised, link, .05).name()
                           : m_dark ? QStringLiteral("#284f61")
                                    : QStringLiteral("#edf7f8"),
-                  button = custom   ? Theme::color("elevated", m_dark).name()
+                  button = custom   ? Theme::mix(raised, link, .07).name()
                            : m_dark ? QStringLiteral("#2a4a5b")
                                     : QStringLiteral("#e3eef0"),
-                  buttonHover = custom   ? Theme::color("border", m_dark).name()
+                  buttonHover = custom   ? Theme::mix(raised, link, .18).name()
                                 : m_dark ? QStringLiteral("#375f73")
                                          : QStringLiteral("#d0e4e6");
     QString sheet =
@@ -362,10 +355,10 @@ void DriverPackShell::appearance()
             "QWidget#driverPackShell,QWidget#drpBody,QWidget#drpStart,QWidget#drpLoading,QWidget#drpFinal "
             "{background:%1;color:%2;}"
             "QWidget {color:%2;font-size:15px;} QLabel {background:transparent;} QLabel#title "
-            "{font-size:27px;font-weight:600;} QLabel#startTitle {font-size:38px;font-weight:300;} "
-            "QLabel#section {font-size:21px;font-weight:600;} QLabel#caption {color:%3;font-size:13px;} "
-            "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:17px;} "
-            "QLabel#heading {font-size:20px;font-weight:600;}"
+            "{font-size:27px;font-weight:700;} QLabel#startTitle {font-size:38px;font-weight:400;} "
+            "QLabel#section {font-size:21px;font-weight:700;} QLabel#caption {color:%3;font-size:13px;} "
+            "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:15px;font-weight:700;} "
+            "QLabel#heading {font-size:20px;font-weight:700;}"
             "QWidget#drpHeader {background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #075080,stop:1 "
             "#075953);} QWidget#drpHeader QLabel{color:white;} "
             "QPushButton#windowControl{border:0;border-radius:12px;margin:4px;color:white;background:"
@@ -374,13 +367,13 @@ void DriverPackShell::appearance()
             "QWidget#drpSidebar{background:#07517e;} "
             "QPushButton#drpNav{border:0;border-radius:0;text-align:left;padding:22px "
             "18px;color:#bad2e0;background:transparent;font-size:17px;} "
-            "QPushButton#drpNav:checked{color:white;background:rgba(255,255,255,18);font-weight:600;} "
+            "QPushButton#drpNav:checked{color:white;background:rgba(255,255,255,18);font-weight:700;} "
             "QPushButton#drpNav:hover{background:rgba(255,255,255,24);color:white;} "
             "QPushButton#drpBottom{border:0;border-top:1px solid "
             "rgba(255,255,255,36);background:transparent;color:#c3d6e1;text-align:left;padding:17px;font-"
             "size:14px;} QPushButton#drpBottom:hover{background:rgba(255,255,255,24);color:white;}"
             "QPushButton#drpPrimary{border:0;border-radius:12px;background:qlineargradient(x1:0,y1:0,x2:1,y2:"
-            "0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:10px 24px;font-size:18px;font-weight:600;} "
+            "0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:10px 24px;font-size:18px;font-weight:700;} "
             "QPushButton#drpPrimary:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
             "#00768d,stop:1 #00a596);} QPushButton#drpPrimary:disabled{background:%7;color:%3;}"
             "QPushButton#loadingRecovery{border:0;border-radius:12px;padding:8px "
@@ -396,9 +389,9 @@ void DriverPackShell::appearance()
             "QFrame#drpRow:hover{background:%5;} "
             "QWidget#drpGroup{background:transparent;border:0;} "
             "QLabel#sectionCount{background:%8;color:%2;border-radius:10px;padding:0 10px;font-size:13px;font-"
-            "weight:600;} "
-            "QWidget#drpSetting,QWidget#drpCard{background:%1;border:1px solid %4;border-bottom:2px solid "
-            "%4;border-radius:18px;} "
+            "weight:700;} "
+            "QWidget#drpSetting,QWidget#drpCard{background:%1;border:1px solid "
+            "%4;border-radius:14px;} "
             "QScrollArea,QScrollArea>QWidget>QWidget{background:%1;border:0;}"
             "QCheckBox{background:transparent;spacing:10px;} "
             "QCheckBox::indicator{width:19px;height:19px;border:1px solid "
@@ -415,7 +408,7 @@ void DriverPackShell::appearance()
             "QComboBox QAbstractItemView{background:%1;color:%2;selection-background-color:%5;} "
             "QTreeWidget{background:%1;color:%2;border:1px solid "
             "%4;border-radius:16px;padding:10px;alternate-background-color:%6;} "
-            "QHeaderView::section{background:#075c71;color:white;border:0;padding:14px;font-weight:600;} "
+            "QHeaderView::section{background:%8;color:%3;border:0;padding:12px;font-weight:700;} "
             "QTreeView::item{padding:8px;border-bottom:1px solid %4;}"
             "QHeaderView::section:first{border-top-left-radius:10px;border-bottom-left-radius:10px;} "
             "QHeaderView::section:last{border-top-right-radius:10px;border-bottom-right-radius:10px;}"
@@ -423,8 +416,8 @@ void DriverPackShell::appearance()
             "QScrollBar::handle:vertical{background:%3;min-height:32px;border-radius:12px;} "
             "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;} "
             "QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent;}"
-            "QDialog{background:%1;} QMenu{background:%1;color:%2;border:1px solid "
-            "%4;border-radius:14px;padding:5px;} QMenu::item{padding:9px 24px;} "
+            "QDialog{background:%1;} QMenu{background:%1;color:%2;border:0;"
+            "border-radius:14px;padding:5px;} QMenu::item{padding:9px 24px;} "
             "QMenu::item:selected{background:%5;} QSlider::groove:horizontal{height:4px;background:%4;} "
             "QSlider::sub-page:horizontal{background:#00b3a2;} "
             "QSlider::handle:horizontal{background:%1;border:1px solid "
@@ -442,12 +435,12 @@ void DriverPackShell::appearance()
     }
     if (m_arabic)
         sheet += QStringLiteral("QPushButton#drpNav,QPushButton#drpBottom{text-align:right;}");
-    sheet += QStringLiteral("QLabel#signature{font-size:17px;font-weight:600;color:#00a99e;padding:12px "
+    sheet += QStringLiteral("QLabel#signature{font-size:17px;font-weight:700;color:#00a99e;padding:12px "
                             "18px;border:1px solid #53b9bd;border-radius:16px;background:%2;} "
                             "QWidget#drpBody{background:%1;} QWidget#drpRow{background:%2;border:1px solid "
-                            "%3;border-radius:18px;} QLabel#section{font-weight:600;} "
+                            "%3;border-radius:14px;} QLabel#section{font-weight:700;} "
                             "QComboBox::drop-down{border:0;width:28px;}")
-                 .arg(m_dark ? QStringLiteral("#132c3b") : QStringLiteral("#f4f7f8"), row, line);
+                 .arg(Theme::color("background", m_dark).name(), row, m_dark ? row : line);
     sheet = Theme::styleSheet(m_dark) + sheet;
     sheet +=
         QStringLiteral(
@@ -511,7 +504,7 @@ void DriverPackShell::appearance()
     // The one button that finishes a dialog.
     sheet += QStringLiteral(
                  "QPushButton[mainAction=\"true\"]{border:0;border-radius:12px;background:qlineargradient(x1:0,"
-                 "y1:0,x2:1,y2:0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:8px 17px;font-weight:600;} "
+                 "y1:0,x2:1,y2:0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:8px 17px;font-weight:700;} "
                  "QPushButton[mainAction=\"true\"]:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
                  "stop:0 #00768d,stop:1 #00a596);} "
                  "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
@@ -593,7 +586,7 @@ void DriverPackShell::rebuild()
     body->addWidget(icon);
     m_loadHeading = copy(t("Preparing your library", "جارٍ تجهيز المكتبة"),content);
     m_loadHeading->setAlignment(Qt::AlignCenter);m_loadHeading->setWordWrap(true);
-    m_loadHeading->setStyleSheet(Theme::tinted(QStringLiteral("font-size:32px;font-weight:600;color:#f1ffff;background:transparent;")));
+    m_loadHeading->setStyleSheet(Theme::tinted(QStringLiteral("font-size:32px;font-weight:700;color:#f1ffff;background:transparent;")));
     body->addWidget(m_loadHeading);
     m_loadText = copy(t("Reading your computer and matching driver packages…", "جارٍ قراءة جهازك ومطابقة حزم التعريفات…"),content);
     m_loadText->setAlignment(Qt::AlignCenter);m_loadText->setWordWrap(true);
@@ -611,7 +604,7 @@ void DriverPackShell::rebuild()
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
         button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
         button->setStyleSheet(Theme::tinted(button==retry
-            ? QStringLiteral("QPushButton{background:#00aaa4;color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:600;} QPushButton:hover{background:#09b8ad;} QPushButton:pressed{background:#008b87;}")
+            ? QStringLiteral("QPushButton{background:#00aaa4;color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;} QPushButton:hover{background:#09b8ad;} QPushButton:pressed{background:#008b87;}")
             : QStringLiteral("QPushButton{background:rgba(255,255,255,24);color:#e8ffff;border:0;border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,38);} QPushButton:pressed{background:rgba(255,255,255,40);}")));
         commands->addWidget(button,1);
     }
@@ -840,7 +833,7 @@ void DriverPackShell::startPage()
     emblem->setPixmap(QIcon(QStringLiteral(":/sdio/assets/driverpack-emblem.png")).pixmap(32, 32));
     identity->addWidget(emblem);
     auto brand = copy(QStringLiteral("DRIVERPACK MODERN"), banner);
-    brand->setStyleSheet(Theme::tinted(QStringLiteral("color:#ccf5f0;font-size:13px;font-weight:600;letter-spacing:2px;")));
+    brand->setStyleSheet(Theme::tinted(QStringLiteral("color:#ccf5f0;font-size:13px;font-weight:700;letter-spacing:2px;")));
     identity->addWidget(brand);
     identity->addStretch();
     hero->addLayout(identity);
@@ -850,7 +843,7 @@ void DriverPackShell::startPage()
     hero->addWidget(title);
     auto device = copy(m_model.isEmpty() ? t("This computer", "هذا الكمبيوتر") : m_model, banner);
     device->setAlignment(Qt::AlignCenter);
-    device->setStyleSheet(Theme::tinted(QStringLiteral("color:white;font-size:29px;font-weight:600;")));
+    device->setStyleSheet(Theme::tinted(QStringLiteral("color:white;font-size:29px;font-weight:700;")));
     hero->addWidget(device);
     auto subtitle = copy(t("A clearer view of your drivers. You choose what happens next.",
                            "صورة أوضح لتعريفات جهازك، والقرار لك في الخطوة التالية."),
@@ -900,7 +893,7 @@ void DriverPackShell::startPage()
     content->addWidget(note);
     auto expertButton = action(t("Expert mode", "وضع الخبير"), body);
     expertButton->setFixedSize(200, 44);
-    expertButton->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:600;padding:0 12px;")));
+    expertButton->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:700;padding:0 12px;")));
     expertButton->setIcon(VectorIcons::icon(QStringLiteral("sliders"), Theme::tint(QColor(QStringLiteral("#00aaa9"))), 21));
     expertButton->setIconSize(QSize(21, 21));
     connect(expertButton, &QPushButton::clicked, this, [this]() { expert(0); });
@@ -909,7 +902,7 @@ void DriverPackShell::startPage()
     auto included = copy(t("ONE CHECK. A COMPLETE PICTURE.", "فحص واحد، صورة متكاملة."), body);
     included->setAlignment(Qt::AlignCenter);
     included->setStyleSheet(Theme::tinted(
-        QStringLiteral("font-size:12px;font-weight:600;color:%1;").arg(Theme::color("muted", m_dark).name())));
+        QStringLiteral("font-size:12px;font-weight:700;color:%1;").arg(Theme::color("muted", m_dark).name())));
     content->addWidget(included);
     auto features = new QHBoxLayout;
     features->setSpacing(12);
@@ -930,7 +923,7 @@ void DriverPackShell::startPage()
         box->addWidget(icon);
         auto text = copy(t(en[i], ar[i]), feature);
         text->setAlignment(Qt::AlignCenter);
-        text->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;font-weight:500;")));
+        text->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;font-weight:400;")));
         box->addWidget(text);
         feature->setStyleSheet(Theme::tinted(
             QStringLiteral(
@@ -972,7 +965,7 @@ void DriverPackShell::startPage()
     signature->addWidget(by);
     auto name = copy(t("Tarek Sadek · Diagoo1", "طارق صادق · Diagoo1"), designer);
     name->setStyleSheet(Theme::tinted(
-        QStringLiteral("font-size:14px;font-weight:600;color:%1;").arg(Theme::color("link", m_dark).name())));
+        QStringLiteral("font-size:14px;font-weight:700;color:%1;").arg(Theme::color("link", m_dark).name())));
     signature->addWidget(name);
     content->addWidget(designer, 0, Qt::AlignHCenter);
 }
@@ -1130,7 +1123,7 @@ void DriverPackShell::updateCounts()
         }
     if (m_softwarePrimary)
     {
-        m_softwarePrimary->setText(t("Install the software programs  (%1)", "تثبيت البرامج المحددة  (%1)")
+        m_softwarePrimary->setText(t("Install selected  (%1)", "تثبيت البرامج المحددة  (%1)")
                                        .arg(m_programSelection.size()));
         m_softwarePrimary->setEnabled(!busy());
         m_softwarePrimary->setToolTip(m_programSelection.isEmpty()

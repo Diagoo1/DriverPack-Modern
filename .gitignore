@@ -3,7 +3,6 @@
 /vendor/
 /native/install64.exe
 /native/*.obj
-/assets/fonts/Satoshi-*.ttf
 *.user
 *.log
 *.ini

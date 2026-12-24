@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the automatic interface checks and screenshots.
 #include "shell_transfer.h"
+#include "accent_picker.h"
 
 int DriverPackShell::capture(const QString &folder)
 {
@@ -13,7 +14,7 @@ int DriverPackShell::capture(const QString &folder)
         for(bool arabic:{false,true})for(bool dark:{false,true}) {
             m_arabic=arabic;m_language=arabic?QStringLiteral("arabic"):QStringLiteral("english");UiLanguage::setLanguage(m_language);setLayoutDirection(arabic?Qt::RightToLeft:Qt::LeftToRight);m_themeMode=dark?QStringLiteral("dark"):QStringLiteral("light");appearance();expert(5);events(80);
             auto logs=findChild<QPushButton*>(QStringLiteral("clearDiagnosticLogs"));auto cache=findChild<QPushButton*>(QStringLiteral("clearDownloadCache"));
-            if(!logs||!cache||logs->height()<44||qAbs(logs->width()-cache->width())>2)return 182;
+            if(!logs||!cache||logs->height()<40||logs->height()!=cache->height()||logs->mapToGlobal(QPoint()).y()!=cache->mapToGlobal(QPoint()).y())return 182;
             // Capture shows the real enabled appearance; slots remain no-op in capture mode.
             logs->setEnabled(true);cache->setEnabled(true);for(auto area:m_pages->currentWidget()->findChildren<QScrollArea*>())area->ensureWidgetVisible(logs,0,20);events(20);
             grab().save(QDir(folder).filePath((arabic?QStringLiteral("ar"):QStringLiteral("en"))+(dark?QStringLiteral("-dark.png"):QStringLiteral("-light.png"))));
@@ -352,11 +353,9 @@ int DriverPackShell::capture(const QString &folder)
     if (!localeProof.open(QIODevice::WriteOnly))
         return 120;
     localeProof.write(QJsonDocument(localeChecks).toJson());
-    // Picking an accent or a density rebuilds the page that holds the selector.
-    for (const auto &pick : QList<QPair<QString, QString>>{{QStringLiteral("accentSelector"), QStringLiteral("violet")},
-                                                           {QStringLiteral("densitySelector"), QStringLiteral("compact")},
-                                                           {QStringLiteral("densitySelector"), QStringLiteral("comfortable")},
-                                                           {QStringLiteral("accentSelector"), QStringLiteral("teal")}})
+    // Picking a density rebuilds the page that holds the selector.
+    for (const auto &pick : QList<QPair<QString, QString>>{{QStringLiteral("densitySelector"), QStringLiteral("compact")},
+                                                           {QStringLiteral("densitySelector"), QStringLiteral("comfortable")}})
     {
         auto selector = findChild<QComboBox *>(pick.first);
         if (!selector || selector->findData(pick.second) < 0)
@@ -367,9 +366,108 @@ int DriverPackShell::capture(const QString &folder)
         events(150);
         selector = findChild<QComboBox *>(pick.first);
         if (!selector || selector->currentData().toString() != pick.second || m_page != 5 ||
-            (pick.first == QStringLiteral("accentSelector") ? Theme::accent() != pick.second
-                                                            : compact() != (pick.second == QStringLiteral("compact"))))
+            compact() != (pick.second == QStringLiteral("compact")))
             return 202;
+    }
+    applyLanguage(QStringLiteral("english"));
+    expert(5);
+    events(60);
+    // A colour applies while the panel is open and is saved; the first tile restores the original palette.
+    const auto tabs = findChild<QTabWidget *>(QStringLiteral("settingsTabs"));
+    if (!tabs)
+        return 203;
+    tabs->setCurrentIndex(3);
+    events(250);
+    for (const auto &pick : QList<QPair<QString, QString>>{{QStringLiteral("#8B5CF6"), QStringLiteral("#EC4899")},
+                                                           {QStringLiteral("#F43F5E"), QString()},
+                                                           {QString(), QString()}})
+    {
+        QPointer<AccentPicker> picker = findChild<AccentPicker *>();
+        if (!picker)
+            return 203;
+        QPointer<QWidget> panel = picker->openPanel();
+        const QList<QAbstractButton *> tiles = panel->findChildren<QAbstractButton *>(QStringLiteral("colorTile"));
+        if (tiles.size() != 24)
+            return 204;
+        tiles[pick.first.isEmpty() ? 0 : pick.second.isEmpty() ? 18 : 4]->click();
+        events(150);
+        if (Theme::accentStart() != pick.first || Theme::accentEnd() != pick.second || !picker ||
+            Theme::customColors() == pick.first.isEmpty() ||
+            m_settings->value(QStringLiteral("theme/accentStart")).toString() != pick.first)
+            return 205;
+        const QString name = pick.first.isEmpty() ? QStringLiteral("original") : pick.second.isEmpty() ? QStringLiteral("rose") : QStringLiteral("blend");
+        panel->grab().save(QDir(folder).filePath(QStringLiteral("accent-panel-%1.png").arg(name)));
+        panel->close();
+        events(200);
+        if (panel || !findChild<AccentPicker *>() || m_page != 5)
+            return 206;
+        for (int dark = 1; dark >= 0; --dark)
+        {
+            setDark(dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            for (int page : {5, 0, 1})
+            {
+                expert(page);
+                events(120);
+                grab().save(QDir(folder).filePath(QStringLiteral("accent-%1-%2-%3.png").arg(name).arg(page).arg(dark ? QStringLiteral("dark") : QStringLiteral("light"))));
+            }
+        }
+        expert(5);
+        events(120);
+    }
+    // Keyboard focus fills a control; its outline never changes.
+    {
+        int fields = 0;
+        setAttribute(Qt::WA_KeyboardFocusChange, true);
+        const auto shown = m_pages->currentWidget()->findChildren<QWidget *>();
+        for (QWidget *control : shown)
+        {
+            if (!control->isVisible() || !control->isEnabled() || control->focusPolicy() == Qt::NoFocus ||
+                !(qobject_cast<QComboBox *>(control) || qobject_cast<QAbstractButton *>(control)))
+                continue;
+            const auto edge = [control]() {
+                const QImage image = control->grab().toImage();
+                return image.pixel(image.width() / 2, 0);
+            };
+            setFocus();
+            events(5);
+            const QRgb before = edge();
+            control->setFocus(Qt::TabFocusReason);
+            events(5);
+            const QRgb after = edge();
+            ++fields;
+            // A filled button changes its whole face, so only a line that differs from the face is a frame.
+            const QImage face = control->grab().toImage();
+            if (before != after && after != face.pixel(face.width() / 2, 3))
+                return 207;
+        }
+        setAttribute(Qt::WA_KeyboardFocusChange, false);
+        if (fields < 6)
+            return 208;
+    }
+    // Rows keep their natural height, and a switch that is on shows the accent in both themes.
+    for (const QString &mode : {QStringLiteral("dark"), QStringLiteral("light")})
+    {
+        setDark(mode);
+        for (int tab = 0; tab < 4; ++tab)
+        {
+            findChild<QTabWidget *>(QStringLiteral("settingsTabs"))->setCurrentIndex(tab);
+            events(250);
+            for (QWidget *card : m_pages->currentWidget()->findChildren<QWidget *>())
+            {
+                if (!card->isVisible() || !card->property("settingRow").toBool())
+                    continue;
+                if (card->height() > qMax(68, card->layout()->heightForWidth(card->width())) + 2)
+                    return 209;
+                for (QCheckBox *toggle : card->findChildren<QCheckBox *>())
+                {
+                    const QImage image = toggle->grab().toImage();
+                    const QColor track(image.pixel(toggle->layoutDirection() == Qt::RightToLeft ? image.width() - 40 : 12,
+                                                   image.height() / 2));
+                    if (toggle->isChecked() && (track.hslSaturationF() < .3 || track.lightnessF() < .15))
+                        return 210;
+                }
+            }
+        }
     }
     applyLanguage(QStringLiteral("german"));
     expert(5);
@@ -587,6 +685,18 @@ int DriverPackShell::capture(const QString &folder)
                         }
                     if (!editor)
                         return 149;
+                    const QImage beforeEditor = editor->grab().toImage();
+                    editor->setAttribute(Qt::WA_UnderMouse, true);
+                    QEvent editorEnter(QEvent::Enter);
+                    QApplication::sendEvent(editor, &editorEnter);
+                    events(70);
+                    if (editor->grab().toImage() == beforeEditor)
+                        return 150;
+                    grab().save(QDir(root).filePath(QStringLiteral("software-pencil-hover.png")));
+                    editor->setAttribute(Qt::WA_UnderMouse, false);
+                    QEvent editorLeave(QEvent::Leave);
+                    QApplication::sendEvent(editor, &editorLeave);
+                    // Armed right before the click: a timer that ran earlier would leave the dialog open.
                     QTimer::singleShot(
                         130, this,
                         [root]()
@@ -604,17 +714,6 @@ int DriverPackShell::capture(const QString &folder)
                                         dialog->reject();
                                 }
                         });
-                    const QImage beforeEditor = editor->grab().toImage();
-                    editor->setAttribute(Qt::WA_UnderMouse, true);
-                    QEvent editorEnter(QEvent::Enter);
-                    QApplication::sendEvent(editor, &editorEnter);
-                    events(70);
-                    if (editor->grab().toImage() == beforeEditor)
-                        return 150;
-                    grab().save(QDir(root).filePath(QStringLiteral("software-pencil-hover.png")));
-                    editor->setAttribute(Qt::WA_UnderMouse, false);
-                    QEvent editorLeave(QEvent::Leave);
-                    QApplication::sendEvent(editor, &editorLeave);
                     editor->click();
                 }
                 if (page == 3)

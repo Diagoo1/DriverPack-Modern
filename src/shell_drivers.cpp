@@ -452,7 +452,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
         titleLine->setSpacing(10);
         auto title =
             new OneLineLabel(category + QStringLiteral(" · ") + e.device.manufacturer, line, "body");
-        title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
+        title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
         titleLine->addWidget(title);
         if (!c.local && c.engineToken)
         {
@@ -599,7 +599,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     summary->setSpacing(8);
     hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c4ebec;}")));
     auto name = copy(e.device.name, hero, "section");
-    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:19px;font-weight:600;")));
+    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:19px;font-weight:700;")));
     summary->addWidget(name);
     summary->addWidget(copy((candidate == 0 ? t("Current installed driver", "التعريف المثبت حاليًا")
                                             : t("Catalog driver", "تعريف من الكتالوج")) +
@@ -630,7 +630,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
         icon->setFixedSize(24, 24);
         title->addWidget(icon);
         auto headingLabel = copy(heading, face, "settingTitle");
-        headingLabel->setStyleSheet(Theme::tinted(QStringLiteral("font-size:17px;font-weight:600;")));
+        headingLabel->setStyleSheet(Theme::tinted(QStringLiteral("font-size:17px;font-weight:700;")));
         title->addWidget(headingLabel, 1);
         layout->addLayout(title);
         auto fields = new QGridLayout;

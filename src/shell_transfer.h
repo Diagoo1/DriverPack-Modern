@@ -269,7 +269,7 @@ class DrpTransferDialog : public RoundedDialog
             heading->addWidget(title, 1);
             layout->addLayout(heading);
             *values[i] = new QLabel(QString::fromUtf8("—"), card);
-            (*values[i])->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
+            (*values[i])->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
             layout->addWidget(*values[i]);
             metrics->addWidget(card, 1);
         }

@@ -12,6 +12,7 @@ class SearchableLanguageCombo : public QComboBox
 public:
     explicit SearchableLanguageCombo(QWidget *parent=0);
 protected:
+    void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE;
     void showPopup() Q_DECL_OVERRIDE;
     void hidePopup() Q_DECL_OVERRIDE;
 private:

@@ -4,6 +4,7 @@
 #include "ui_language.h"
 #include "vector_icons.h"
 #include <QPainter>
+#include <QCheckBox>
 #include <QPainterPath>
 #include <QPropertyAnimation>
 #include <QEasingCurve>
@@ -122,7 +123,7 @@ void GradientButton::paintEvent(QPaintEvent *)
     gradient.setColorAt(1,isEnabled()?Theme::color("heroEnd").lighter(hoverLight):QColor("#A2B0AE"));
     p.setBrush(gradient);
     p.drawRoundedRect(r,14,14);
-    QFont f=font(); f.setFamily(UiFont::family()); f.setPointSize(15); f.setWeight(QFont::Medium);
+    QFont f=font(); f.setFamily(UiFont::family()); f.setPointSize(15); f.setWeight(QFont::Normal);
     p.setFont(f);p.setPen(Qt::white);
     const bool rtl=layoutDirection()==Qt::RightToLeft;
     const QRect iconRect(rtl?width()-56:26,qRound(r.center().y())-15,30,30);
@@ -173,14 +174,14 @@ void ToggleSwitch::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const QRectF track(2.0,3.5,46.0,20.0);
-    const QColor trackOff=m_dark?Theme::tint(QColor("#4B6372")):QColor("#E6EDEF");
-    const QColor trackOn = Theme::tint(QColor("#00B4A6"));
+    const QColor trackOff=Theme::tint(m_dark?QColor("#4B6072"):QColor("#C2CFD7"));
+    const QColor trackOn=m_dark?Theme::mix(Theme::color("accent",true),Theme::color("link",true),.25):Theme::color("accent");
     const qreal t=qBound(0.0,m_position,1.0);
-    QColor fill=QColor::fromRgbF(trackOff.redF()+(trackOn.redF()-trackOff.redF())*t,
-                                trackOff.greenF()+(trackOn.greenF()-trackOff.greenF())*t,
-                                trackOff.blueF()+(trackOn.blueF()-trackOff.blueF())*t);
+    const QColor fill=Theme::mix(trackOff,trackOn,t);
     p.setPen(Qt::NoPen);
-    p.setBrush(fill);
+    const QWidget *owner=qobject_cast<QCheckBox*>(parentWidget());
+    const bool focused=(hasFocus() || (owner && owner->hasFocus())) && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+    p.setBrush(focused?fill.lighter(m_dark?125:112):fill);
     p.drawRoundedRect(track,10,10);
     const qreal cx=12.5+25.0*t;
     p.setPen(QPen(QColor(0,0,0,17),.8));
@@ -218,7 +219,7 @@ void Splash::paintEvent(QPaintEvent *)
     logo=logo.scaled(qRound(152*dpr),qRound(152*dpr),Qt::KeepAspectRatio,Qt::SmoothTransformation);
     logo.setDevicePixelRatio(dpr);
     p.drawPixmap((width()-152)/2,84,logo);
-    QFont title = font(); title.setPointSize(34); title.setWeight(QFont::DemiBold);
+    QFont title = font(); title.setPointSize(34); title.setWeight(QFont::Bold);
     p.setFont(title); p.setPen(Theme::tint(QColor("#E8FAFA")));
     p.drawText(QRect(0,255,width(),65),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
     QFont version=font();version.setPixelSize(14);p.setFont(version);p.setPen(Theme::tint(QColor("#C7F1EF")));p.drawText(QRect(0,329,width(),28),Qt::AlignCenter,QStringLiteral("Beta 0.22.9"));
@@ -229,5 +230,5 @@ void Splash::paintEvent(QPaintEvent *)
     p.setPen(Qt::NoPen); p.setBrush(Theme::tint(QColor("#08708C"))); p.drawRoundedRect(bar,4,4);
     QLinearGradient progress(bar.topLeft(),bar.topRight());progress.setColorAt(0,Theme::tint(QColor("#5DE8EE")));progress.setColorAt(1,Theme::tint(QColor("#4BE3A8")));p.setBrush(progress);
     p.drawRoundedRect(QRect(bar.x(),bar.y(),qMax(10,bar.width()*m_progress/100),bar.height()),4,4);
-    QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Medium);p.setFont(credit);p.setPen(Theme::tint(QColor("#DCF8F3")));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));
+    QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Normal);p.setFont(credit);p.setPen(Theme::tint(QColor("#DCF8F3")));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));
 }

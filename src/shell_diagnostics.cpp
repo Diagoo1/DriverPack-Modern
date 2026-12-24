@@ -253,7 +253,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             icon->setFixedSize(30, 30);
             header->addWidget(icon);
             auto title = copy(caption, card, "section");
-            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
+            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
             header->addWidget(title, 1);
             if (items.size() > 1)
                 header->addWidget(copy(QString::number(items.size()), card, "caption"));
@@ -455,9 +455,9 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 layout->addLayout(heading);
                 auto state = copy(value, face, "heading");
                 if (value == t("Enabled", "مفعّل"))
-                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#00a99c;font-weight:600;")));
+                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#00a99c;font-weight:700;")));
                 else if (value == t("Disabled", "معطّل"))
-                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#c18a26;font-weight:600;")));
+                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#c18a26;font-weight:700;")));
                 layout->addWidget(state);
                 layout->addWidget(copy(detail, face, "caption"));
                 compact->addCard(face);

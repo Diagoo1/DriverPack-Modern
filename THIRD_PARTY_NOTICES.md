@@ -10,8 +10,7 @@
 - Mbed TLS 2.28.10: Apache-2.0 or GPL-2.0-or-later; used here under GPL-2.0-or-later. Selected sources are in `native/mbedtls`; one line of `library/platform.c` is changed so that Windows XP can load the program.
 - Root certificates: Mozilla's list as published by curl.se (3 December 2026), MPL-2.0, in `native/cacert.pem`.
 - libtorrent / Boost: upstream BSD / Boost Software License; pinned dependency sources and build patches are referenced in the companion SDK.
-- Cairo: SIL Open Font License; included in `assets/fonts/Cairo-OFL.txt`.
-- Satoshi: ITF Free Font License, embedded for application use; raw fonts are fetched from Fontshare for source builds rather than redistributed as standalone files. License and hashes are in `assets/fonts`.
+- Sidra Pro (https://github.com/Orvana-Hotels/sidra-pro): SIL Open Font License 1.1; included in `assets/fonts/SidraPro-OFL.txt`. Only the internal family name is changed (`Sidra DPM`). Hashes are in `assets/fonts/PROVENANCE.json`.
 - Program logos and product names identify their respective applications and belong to their owners. Embedded artwork is used for identification, not endorsement or relicensing.
 - Dreams reference material: its MIT notice is retained in `assets/Dreams-reference-MIT.txt`.
 

@@ -19,7 +19,7 @@ cd DriverPack-Modern
 .\BUILD.cmd -Action Test -SdkRoot C:\Dev\Snappy-Driver-Installer-Modern
 ```
 
-`Build` generates `native/install64.exe` from the included CRT-free helper source, verifies/downloads Satoshi from its official publisher and embeds it, then creates `release/DriverPackModern.exe` and `release/Clean DriverPack.cmd`. Cairo is bundled under the SIL OFL. Raw Satoshi font files are deliberately excluded from Git and source archives; see their license/provenance in `assets/fonts`.
+`Build` generates `native/install64.exe` from the included CRT-free helper source, checks the fingerprints of the bundled fonts, then creates `release/DriverPackModern.exe` and `release/Clean DriverPack.cmd`. The interface font is Sidra Pro under the SIL OFL; its license and origin are in `assets/fonts`.
 
 `Test` runs six bounded fixture suites plus a local-only peer transport suite, without installation or public Internet requests. `Probe` reads a real library and extracts a candidate into `build/`; it does not install. `Preview` creates private UI captures from a real library: **do not publish those captures without checking personal information**.
 
