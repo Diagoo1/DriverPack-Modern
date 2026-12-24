@@ -109,12 +109,41 @@ class ClickRow : public QFrame
                         clicked();
                 });
         setObjectName(QStringLiteral("drpRow"));
+        light = new QVariantAnimation(this);
+        light->setDuration(160);
+        light->setEasingCurve(QEasingCurve::OutCubic);
+        connect(light, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value)
+                {
+                    amount = value.toReal();
+                    update();
+                });
         setAttribute(Qt::WA_Hover);
         setMouseTracking(true);
         setCursor(Qt::PointingHandCursor);
     }
 
   protected:
+    // Only rows that react to a click answer the pointer.
+    bool event(QEvent *e) Q_DECL_OVERRIDE
+    {
+        if (e->type() == QEvent::HoverEnter && cursor().shape() == Qt::PointingHandCursor)
+            shine(1);
+        else if (e->type() == QEvent::HoverLeave)
+            shine(0);
+        return QFrame::event(e);
+    }
+    void paintEvent(QPaintEvent *e) Q_DECL_OVERRIDE
+    {
+        QFrame::paintEvent(e);
+        if (amount <= 0)
+            return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(hoverVeil(Theme::isDark(this), amount));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 12, 12);
+    }
     // In a narrow window the name keeps its room and the installed version steps aside.
     void resizeEvent(QResizeEvent *e) Q_DECL_OVERRIDE
     {
@@ -149,6 +178,23 @@ class ClickRow : public QFrame
                 clicked(); // Restore the first-click selection before opening information.
             doubled();
         }
+    }
+
+  private:
+    QVariantAnimation *light;
+    qreal amount = 0;
+    void shine(qreal target)
+    {
+        light->stop();
+        if (!Motion::allowed())
+        {
+            amount = target;
+            update();
+            return;
+        }
+        light->setStartValue(amount);
+        light->setEndValue(target);
+        light->start();
     }
 };
 class LibraryLoadingPage : public QWidget
@@ -296,7 +342,7 @@ class ProjectTable : public QTreeWidget
         if (selected || hovered)
         {
             painter->setBrush(selected ? (dark ? Theme::tint(QColor("#175c72")) : Theme::tint(QColor("#cdece8")))
-                                       : (dark ? Theme::tint(QColor("#294e60")) : Theme::tint(QColor("#edf7f8"))));
+                                       : (dark ? Theme::tint(QColor("#22404f")) : Theme::tint(QColor("#f4faf9"))));
             painter->drawRoundedRect(face, 10, 10);
         }
         else
@@ -960,7 +1006,7 @@ class HeroButton : public QPushButton
   public:
     HeroButton(const QString &text, QWidget *parent) : QPushButton(text, parent), hover(this)
     {
-        setFixedHeight(42);
+        setFixedHeight(48);
         setCursor(Qt::PointingHandCursor);
         setToolTip(text);
         hover.setDuration(150);
@@ -974,7 +1020,9 @@ class HeroButton : public QPushButton
     }
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
-        return QSize(fontMetrics().width(text()) + 44 + (icon().isNull() ? 0 : iconSize().width() + 8), 42);
+        QFont face = font();
+        face.setPixelSize(15);
+        return QSize(QFontMetrics(face).width(text()) + 48 + (icon().isNull() ? 0 : 28), 48);
     }
 
   protected:
@@ -995,10 +1043,10 @@ class HeroButton : public QPushButton
         if (!isEnabled())
             painter.setOpacity(.45);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(255, 255, 255, qRound(36 + amount * 34 + (isDown() ? 20 : 0))));
+        painter.setBrush(QColor(255, 255, 255, qRound(34 + amount * 16 + (isDown() ? 12 : 0))));
         painter.drawRoundedRect(QRectF(rect()), 12, 12);
         QFont face = font();
-        face.setPixelSize(14);
+        face.setPixelSize(15);
         painter.setFont(face);
         painter.setPen(Qt::white);
         const int iconWidth = icon().isNull() ? 0 : 20;
@@ -1135,7 +1183,17 @@ class OneLineLabel : public QLabel
 class IconTextButton : public QPushButton
 {
   public:
-    IconTextButton(const QString &text, QWidget *parent) : QPushButton(text, parent) {}
+    IconTextButton(const QString &text, QWidget *parent) : QPushButton(text, parent), hover(this)
+    {
+        hover.setDuration(160);
+        hover.setEasingCurve(QEasingCurve::OutCubic);
+        connect(&hover, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value)
+                {
+                    amount = value.toReal();
+                    update();
+                });
+    }
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
         QSize size = QPushButton::sizeHint();
@@ -1145,6 +1203,17 @@ class IconTextButton : public QPushButton
     }
 
   protected:
+    void enterEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        shine(1);
+        QPushButton::enterEvent(event);
+    }
+    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        shine(0);
+        QPushButton::leaveEvent(event);
+    }
+    // The face, then a quiet light that fades in under the pointer, then the words at full contrast.
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         QStylePainter painter(this);
@@ -1153,14 +1222,64 @@ class IconTextButton : public QPushButton
         if (!option.icon.isNull() && !option.text.isEmpty())
             option.text.prepend(gap());
         // Keyboard focus looks like hover; no outline is drawn around the button.
-        if (hasFocus() && isEnabled() && window()->testAttribute(Qt::WA_KeyboardFocusChange))
-            option.state |= QStyle::State_MouseOver;
-        option.state &= ~QStyle::State_HasFocus;
-        painter.drawControl(QStyle::CE_PushButton, option);
+        const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+        const qreal level = !isEnabled() ? 0 : isDown() ? 1.8 : focused ? 1 : amount;
+        option.state &= ~(QStyle::State_HasFocus | QStyle::State_MouseOver | QStyle::State_Sunken);
+        option.state |= QStyle::State_Raised;
+        painter.drawControl(QStyle::CE_PushButtonBevel, option);
+        if (level > 0)
+        {
+            const bool bright = objectName() == QStringLiteral("drpPrimary") || objectName() == QStringLiteral("rowPrimary") ||
+                                property("mainAction").toBool();
+            painter.save();
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(hoverVeil(Theme::isDark(this), level, bright));
+            painter.drawRoundedRect(QRectF(rect()), 12, 12);
+            painter.restore();
+        }
+        option.rect = style()->subElementRect(QStyle::SE_PushButtonContents, &option, this);
+        painter.drawControl(QStyle::CE_PushButtonLabel, option);
     }
 
   private:
+    QVariantAnimation hover;
+    qreal amount = 0;
+    void shine(qreal target)
+    {
+        hover.stop();
+        if (!Motion::allowed())
+        {
+            amount = target;
+            update();
+            return;
+        }
+        hover.setStartValue(amount);
+        hover.setEndValue(target);
+        hover.start();
+    }
     static QString gap() { return QString(2, QChar(0x00a0)); }
+};
+// The lit header of a page. Its sign steps aside when the words and buttons need the room.
+class PageHero : public AccentCard
+{
+    HeroEmblem *sign;
+
+  public:
+    PageHero(const QString &icon, QWidget *parent) : AccentCard(parent)
+    {
+        setObjectName(QStringLiteral("pageHero"));
+        sign = new HeroEmblem(icon, Theme::color("accentSoft"), this, 56);
+    }
+    HeroEmblem *emblem() const { return sign; }
+
+  protected:
+    void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
+    {
+        AccentCard::resizeEvent(event);
+        if (sign->isHidden() == (width() >= 820))
+            sign->setVisible(width() >= 820);
+    }
 };
 inline QLabel *countChip(int count, QWidget *parent)
 {

@@ -6,21 +6,24 @@ void DriverPackShell::buildProtection(QWidget *page)
 {
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
-    auto hero = new AccentCard(body);
-    auto heroBox = new QVBoxLayout(hero);
-    heroBox->setContentsMargins(26, 24, 26, 24);
-    heroBox->setSpacing(14);
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
-    heroBox->addWidget(
-        copy(t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"), hero, "title"));
-    heroBox->addWidget(copy(t("Review installed software and use the protection tools available in Windows.",
+    QHBoxLayout *header;
+    box->addWidget(pageHero(body, QStringLiteral("shield"),
+                            t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
+                            t("Review installed software and use the protection tools available in Windows.",
                               "راجع البرامج المثبتة واستخدم أدوات الحماية المتاحة في ويندوز."),
-                            hero, "caption"));
-    box->addWidget(hero);
+                            &header));
     auto commands = new QHBoxLayout;
-    auto security = action(t("Protect and clean the computer", "حماية الكمبيوتر وتنظيفه"), body, true);
-    commands->addWidget(security);
-    connect(security, &QPushButton::clicked, this,
+    commands->setSpacing(12);
+    auto command = [&](const QString &icon, const QColor &tone, const QString &title, const QString &note,
+                       const std::function<void()> &run)
+    {
+        auto tile = new StatTile(icon, title, note, tone, body);
+        tile->useTitle();
+        connect(tile, &QAbstractButton::clicked, this, run);
+        commands->addWidget(tile, 1);
+    };
+    command(QStringLiteral("shield"), Tone::good(), t("Windows Security", "أمان ويندوز"),
+            t("Scan and protection", "الفحص والحماية"),
             [this]()
             {
 #ifdef Q_OS_WIN
@@ -30,26 +33,16 @@ void DriverPackShell::buildProtection(QWidget *page)
                     windowsTool(QStringLiteral("control.exe"), QStringList() << QStringLiteral("wscui.cpl"));
 #endif
             });
-    auto clean = action(t("Disk Cleanup", "تنظيف القرص"), body);
-    commands->addWidget(clean);
-    connect(clean, &QPushButton::clicked, this, [this]() { windowsTool(QStringLiteral("cleanmgr.exe")); });
-    auto remove = action(t("Uninstall programs", "إزالة البرامج"), body);
-    commands->addWidget(remove);
-    connect(remove, &QPushButton::clicked, this, [this]()
+    command(QStringLiteral("spark"), Tone::update(), t("Disk Cleanup", "تنظيف القرص"),
+            t("Free up disk space", "توفير مساحة على القرص"), [this]() { windowsTool(QStringLiteral("cleanmgr.exe")); });
+    command(QStringLiteral("apps"), QColor("#7c5ce6"), t("Uninstall programs", "إزالة البرامج"),
+            t("Remove what you do not use", "إزالة ما لا تستخدمه"), [this]()
             { windowsTool(QStringLiteral("control.exe"), QStringList() << QStringLiteral("appwiz.cpl")); });
-    for (auto button : {security, clean, remove})
-    {
-        button->setMinimumHeight(76);
-        button->setIconSize(QSize(26, 26));
-    }
-    security->setText(t("Windows Security", "أمان ويندوز"));
-    security->setIcon(VectorIcons::icon(QStringLiteral("shield"), Qt::white, 26));
-    clean->setIcon(VectorIcons::icon(QStringLiteral("spark"), Theme::tint(QColor(QStringLiteral("#00a7b5"))), 26));
-    remove->setIcon(VectorIcons::icon(QStringLiteral("apps"), Theme::tint(QColor(QStringLiteral("#00a7b5"))), 26));
     box->addLayout(commands);
-    box->addWidget(
-        copy(t("Software installed on the computer", "البرامج المثبتة على الكمبيوتر"), body, "section"));
     const auto installed = m_demo?QVector<DriverPackSoftware::Installed>{{QStringLiteral("7-Zip — sample"),QStringLiteral("Igor Pavlov"),QStringLiteral("Preview")}}:DriverPackSoftware::installedPrograms();
+    listHeader(box, QStringLiteral("layers"), Tone::update(),
+               t("Software installed on the computer", "البرامج المثبتة على الكمبيوتر"),
+               t("As recorded by Windows", "كما يسجلها ويندوز"), installed.size());
     auto tree = new ProjectTable(body);
     tree->setHeaderLabels(QStringList() << t("Program", "البرنامج") << t("Version", "الإصدار")
                                         << t("Publisher", "المطور"));
@@ -64,11 +57,13 @@ void DriverPackShell::buildProtection(QWidget *page)
         item->setText(2, p.publisher);
     }
     box->addWidget(tree);
-    auto addSecurity = action(t("Add security software…", "إضافة برنامج حماية…"), body);
+    auto securityHeader = listHeader(box, QStringLiteral("shield"), Tone::good(),
+                                     t("Important security software", "برامج الحماية المتاحة"),
+                                     t("Choose one only if you need another product", "اختر برنامجًا فقط إذا احتجت إلى بديل"), 0);
+    auto addSecurity = action(t("Add security software…", "إضافة برنامج حماية…"), securityHeader);
     addSecurity->setObjectName(QStringLiteral("addSecuritySoftware"));
     connect(addSecurity, &QPushButton::clicked, this, [this]() { addProgramDialog(true); });
-    box->addWidget(addSecurity, 0, Qt::AlignTrailing);
-    section(box, t("Important security software", "برامج الحماية المتاحة"));
+    static_cast<QHBoxLayout *>(securityHeader->layout())->addWidget(addSecurity, 0, Qt::AlignVCenter);
     for (int i = 0; i < m_programs.size(); ++i)
         if (!m_programs[i].excluded && m_programs[i].category == QStringLiteral("Antivirus"))
             programRow(box, i);
@@ -91,21 +86,13 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     box->setContentsMargins(28, 22, 28, 22);
     box->setSpacing(18);
     QWidget *body = page;
-    auto hero = new AccentCard(page);
-    hero->setStyleSheet(Theme::tinted(
-        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}")));
-    auto heroBox = new QHBoxLayout(hero);
-    auto labels = new QVBoxLayout;
-    labels->setSpacing(6);
-    labels->addWidget(copy(t("Computer diagnostics", "تشخيص الكمبيوتر"), hero, "title"));
-    labels->addWidget(copy(t("Explore your hardware, system records and Windows information.",
-                             "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز."),
-                           hero, "caption"));
-    heroBox->addLayout(labels, 1);
-    heroBox->setContentsMargins(22, 18, 22, 20);
-    auto title = new QHBoxLayout;
-
+    QHBoxLayout *title;
+    auto hero = pageHero(page, QStringLiteral("activity"), t("Computer diagnostics", "تشخيص الكمبيوتر"),
+                         t("Explore your hardware, system records and Windows information.",
+                           "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز."),
+                         &title);
     auto refresh = action(t("Refresh", "تحديث"), hero);
+    refresh->setIcon(VectorIcons::icon(QStringLiteral("refresh"), Qt::white, 20));
     refresh->setEnabled(!m_hardware->isRunning());
     connect(refresh, &QPushButton::clicked, this,
             [this]()
@@ -115,6 +102,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             });
     title->addWidget(refresh, 0, Qt::AlignVCenter);
     auto save = action(t("Save report…", "حفظ تقرير…"), hero);
+    save->setIcon(VectorIcons::icon(QStringLiteral("save"), Qt::white, 20));
     connect(save, &QPushButton::clicked, this,
             [this]()
             {
@@ -129,8 +117,6 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                     out.commit();
             });
     title->addWidget(save, 0, Qt::AlignVCenter);
-    heroBox->addLayout(title);
-    heroBox->setAlignment(title, Qt::AlignVCenter);
     box->addWidget(hero);
     if (m_hardwareData.isEmpty())
     {
@@ -238,7 +224,6 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             content->setContentsMargins(20, 18, 20, 22);
             content->setSpacing(16);
             auto header = new QHBoxLayout;
-            auto icon = copy(QString(), card);
             QString symbol =
                 klass.contains(QStringLiteral("Network")) ? QStringLiteral("network")
                 : klass.contains(QStringLiteral("Disk"))  ? QStringLiteral("storage")
@@ -249,9 +234,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 : klass.contains(QStringLiteral("Computer")) ? QStringLiteral("computer")
                 : klass.contains(QStringLiteral("Battery"))  ? QStringLiteral("battery")
                                                              : QStringLiteral("chip");
-            icon->setPixmap(VectorIcons::icon(symbol, Theme::tint(QColor(QStringLiteral("#12aab5"))), 25).pixmap(25, 25));
-            icon->setFixedSize(30, 30);
-            header->addWidget(icon);
+            header->setSpacing(12);
+            header->addWidget(new IconTile(symbol, Tone::device(symbol), card, 38));
             auto title = copy(caption, card, "section");
             title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
             header->addWidget(title, 1);
@@ -448,16 +432,18 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 layout->setContentsMargins(22, 18, 22, 22);
                 layout->setSpacing(12);
                 auto heading = new QHBoxLayout;
-                auto icon = copy(QString(), face);
-                icon->setPixmap(VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 24).pixmap(24, 24));
-                heading->addWidget(icon);
+                const QColor tone = value == t("Enabled", "مفعّل")    ? Tone::good()
+                                    : value == t("Disabled", "معطّل") ? Tone::warning()
+                                                                       : Tone::update();
+                heading->setSpacing(12);
+                heading->addWidget(new IconTile(symbol, tone, face, 38));
                 heading->addWidget(copy(title, face, "heading"), 1);
                 layout->addLayout(heading);
                 auto state = copy(value, face, "heading");
                 if (value == t("Enabled", "مفعّل"))
-                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#00a99c;font-weight:700;")));
+                    state->setStyleSheet(QStringLiteral("color:%1;font-weight:700;").arg(Tone::ink(Tone::good(), m_dark).name()));
                 else if (value == t("Disabled", "معطّل"))
-                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#c18a26;font-weight:700;")));
+                    state->setStyleSheet(QStringLiteral("color:%1;font-weight:700;").arg(Tone::ink(Tone::warning(), m_dark).name()));
                 layout->addWidget(state);
                 layout->addWidget(copy(detail, face, "caption"));
                 compact->addCard(face);

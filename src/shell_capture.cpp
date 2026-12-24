@@ -499,16 +499,18 @@ int DriverPackShell::capture(const QString &folder)
             first = i;
             break;
         }
-    // The two languages can run side by side as "en" and "ar"; without a part both run here.
+    // The four looks can run side by side: "en", "ar" or one look such as "ar-dark"; without a part all run here.
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
-    const int combinations = part.isEmpty() ? 4 : 2;
+    const int combinations = part.isEmpty() ? 4 : part.contains('-') ? 1 : 2;
     for (int locale = 0; locale < 2; ++locale)
     {
-        if (!part.isEmpty() && part != (locale ? "ar" : "en"))
+        if (!part.isEmpty() && !part.startsWith(locale ? "ar" : "en"))
             continue;
         setLanguage(locale == 1);
         for (int dark = 0; dark < 2; ++dark)
         {
+            if (part.contains('-') && !part.endsWith(dark ? "-dark" : "-light"))
+                continue;
             setDark(dark ? QStringLiteral("dark") : QStringLiteral("light"));
             const QString root =
                 QDir(folder).filePath(QString(locale ? QStringLiteral("ar") : QStringLiteral("en")) +
@@ -532,6 +534,8 @@ int DriverPackShell::capture(const QString &folder)
                                    "offline", "settings", "about"};
             for (int page = 0; page < 7; ++page)
             {
+                if (page == 0)
+                    m_viewOptions = true;
                 expert(page);
                 if (page == 0)
                 {
@@ -562,6 +566,16 @@ int DriverPackShell::capture(const QString &folder)
                             events(240);
                         }
                     }
+                    // The options stay out of the way until their button opens them.
+                    auto panel = m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("viewOptionsPanel"));
+                    auto opener = m_pages->currentWidget()->findChild<QPushButton *>(QStringLiteral("viewOptions"));
+                    if (!panel || !opener || !panel->isVisible() || !opener->isVisible())
+                        return 218;
+                    grab().save(QDir(root).filePath(QStringLiteral("drivers-options.png")));
+                    opener->click();
+                    events(60);
+                    if (panel->isVisible() || m_viewOptions)
+                        return 219;
                 }
                 if (page == 5)
                 {
@@ -641,7 +655,11 @@ int DriverPackShell::capture(const QString &folder)
                         if (!tick->property("softwareId").toString().isEmpty() && tick->isEnabled())
                         {
                             auto row = tick->parentWidget();
+                            // The pointer may already rest on this row; the comparison starts without it.
                             row->setAttribute(Qt::WA_UnderMouse, false);
+                            QHoverEvent away(QEvent::HoverLeave, QPointF(-1, -1), QPointF(20, 20));
+                            QApplication::sendEvent(row, &away);
+                            events(220);
                             const QImage before = row->grab().toImage();
                             row->setAttribute(Qt::WA_UnderMouse, true);
                             QHoverEvent hover(QEvent::HoverEnter, QPointF(20, 20), QPointF(-1, -1));
@@ -1247,7 +1265,7 @@ int DriverPackShell::capture(const QString &folder)
                     if (label->isVisible() && label->width() < 60 && label->parentWidget()->objectName() == QStringLiteral("driverChoiceRow"))
                         return 216;
                 grab().save(QDir(root).filePath(QStringLiteral("drivers-smallest.png")));
-                for (int page : {0, 1, 4, 5})
+                for (int page : {0, 1, 2, 4, 5})
                 {
                     expert(page);
                     events(120);

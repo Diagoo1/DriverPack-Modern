@@ -183,7 +183,7 @@ void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString 
     row->setStyleSheet(Theme::tinted(
         QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:#ddf3f1;border:0;"
                        "border-radius:12px;text-align:left;padding:0 22px;margin:2px 10px;} "
-                       "QToolButton#toolsDrawerRow:hover:enabled{background:#175e6c;color:white;"
+                       "QToolButton#toolsDrawerRow:hover:enabled{background:#12525f;color:white;"
                        "} QToolButton#toolsDrawerRow:pressed:enabled{background:#087e88;} "
                        "QToolButton#toolsDrawerRow:disabled{color:#6d99a0;}")));
     row->setText(english);

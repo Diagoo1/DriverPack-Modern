@@ -14,8 +14,9 @@ void DriverPackShell::toggleSoftware(const QString &id, bool value)
 }
 void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, const QVector<int> &rows)
 {
-    section(box, title);
-    auto header = box->itemAt(box->count() - 1)->widget();
+    auto header = listHeader(box, QStringLiteral("apps"), QColor("#7c5ce6"), title,
+                             t("Local copies are installed; the others are downloaded first", "الموجود في المكتبة يُثبّت مباشرة، والباقي يُنزّل أولًا"),
+                             rows.size());
     auto all = new GroupCheck(header);
     all->setObjectName(QStringLiteral("softwareGroupToggle"));
     QStringList ids;
@@ -29,10 +30,7 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, co
     all->setProperty("softwareIds", ids);
     all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
     auto headerLine = static_cast<QHBoxLayout *>(header->layout());
-    if (!rows.isEmpty())
-        headerLine->insertWidget(1, countChip(rows.size(), header), 0, Qt::AlignVCenter);
     headerLine->insertWidget(0, all);
-    headerLine->setContentsMargins(16, 12, 16, 0);
     connect(all, &QCheckBox::clicked, this,
             [this, all, ids]()
             {
@@ -155,7 +153,6 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     line->addWidget(desc, 4);
     auto legal = new QWidget(row);
     legal->setFixedWidth(108);
-    const QString iconStyle=QStringLiteral("QPushButton{background:transparent;border:0;border-radius:10px;padding:0;} QPushButton:hover:enabled{background:%1;} QPushButton:pressed:enabled{background:%2;}").arg(m_dark?QStringLiteral("#315d70"):QStringLiteral("#e2f3f1"),m_dark?QStringLiteral("#3c7182"):QStringLiteral("#ccebe7"));
     auto links = new QHBoxLayout(legal);
     links->setContentsMargins(0, 0, 0, 0);
     links->setSpacing(6);
@@ -168,7 +165,6 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         link->setProperty("ownHover", true);
         link->setFixedSize(32, 36);
         link->setProperty("projectAction",false);
-        link->setStyleSheet(Theme::tinted(iconStyle));
         link->setMinimumHeight(0);
         link->setIcon(
             VectorIcons::icon(k ? QStringLiteral("shield") : QStringLiteral("info"), Theme::tint(QColor("#00aaa9")), 19));
@@ -188,7 +184,6 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     edit->setObjectName(QStringLiteral("rowIconAction"));
     edit->setProperty("ownHover", true);
     edit->setProperty("projectAction", false);
-    edit->setStyleSheet(Theme::tinted(iconStyle));
     edit->setFixedSize(32, 36);
     edit->setMinimumHeight(0);
     edit->setIcon(VectorIcons::icon(QStringLiteral("edit"), Theme::tint(QColor("#00aaa9")), 19));
@@ -211,8 +206,12 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
                                  .arg((p.installed ? Tone::ink(Tone::good(), m_dark) : Theme::color("muted", m_dark)).name()));
     else
     {
-        state->setProperty("projectAction", false);
-        state->setObjectName(QStringLiteral("softAccent"));
+        // Installing is the filled button of the whole application; downloading is the plain one.
+        state->setProperty("projectAction", downloadable);
+        state->setObjectName(downloadable ? QStringLiteral("drpAction") : QStringLiteral("rowPrimary"));
+        state->setIcon(VectorIcons::icon(downloadable ? QStringLiteral("download") : QStringLiteral("install"),
+                                         downloadable ? Theme::color("link", m_dark) : QColor(Qt::white), 17));
+        state->setIconSize(QSize(17, 17));
     }
     state->setFixedWidth(qMax(150, state->fontMetrics().width(state->text()) + 44));
     state->setEnabled(!statusOnly);
@@ -245,28 +244,16 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     box->setSpacing(12);
-    auto hero = new AccentCard(body);
-    hero->setObjectName(QStringLiteral("pageHero"));
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
-    auto header = new QHBoxLayout(hero);
-    header->setContentsMargins(26, 24, 26, 24);
-    header->setSpacing(12);
-    auto headings = new QVBoxLayout;
-    headings->setSpacing(6);
-    headings->addWidget(copy(security
-                                 ? t("Important security software", "برامج الحماية")
-                                 : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
-                             hero, "title"));
-    headings->addWidget(
-        copy(t("Choose the programs you need, then review their local setup wizards. Nothing is added "
-               "automatically.",
-               "اختر البرامج التي تحتاجها ثم راجع مثبتاتها المحلية. لا يُضاف أي برنامج تلقائيًا."),
-             hero, "caption"));
-    header->addLayout(headings, 1);
-    header->addSpacing(12);
+    QHBoxLayout *header;
+    auto hero = pageHero(body, security ? QStringLiteral("shield") : QStringLiteral("apps"),
+                         security ? t("Important security software", "برامج الحماية")
+                                  : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
+                         t("Choose the programs you need, then review their local setup wizards. Nothing is added "
+                           "automatically.",
+                           "اختر البرامج التي تحتاجها ثم راجع مثبتاتها المحلية. لا يُضاف أي برنامج تلقائيًا."),
+                         &header);
     auto add = action(t("Add a program…", "إضافة برنامج…"), hero);
     add->setObjectName(QStringLiteral("addSoftware"));
-    add->setFixedHeight(54);
     add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Qt::white, 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
     header->addWidget(add, 0, Qt::AlignVCenter);

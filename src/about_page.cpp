@@ -56,10 +56,8 @@ AboutPage::AboutPage(bool arabic,QWidget *parent):QWidget(parent),m_scroll(new Q
 void AboutPage::setArabic(bool ar){
     auto t=[ar](const char *en,const char *arabic){return ar?QString::fromUtf8(arabic):QString::fromUtf8(en);};
     QWidget *previous=m_scroll->takeWidget();if(previous)previous->deleteLater();
-    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(34,27,34,30);box->setSpacing(17);
+    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,22,28,30);box->setSpacing(16);
     auto text=[ar](const QString &value,const char *name,QWidget *parent){QLabel *v=new QLabel(value,parent);v->setObjectName(QString::fromLatin1(name));v->setWordWrap(true);v->setAlignment(Qt::AlignAbsolute|(ar?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter);v->setTextFormat(Qt::PlainText);return v;};
-    box->addWidget(text(t("About the project","حول المشروع"),"pageTitle",body));
-    box->addWidget(text(t("Thoughtful design. Practical tools. Built for your Windows PC.","تصميم بعناية، وأدوات عملية لجهازك."),"subText",body));
     AccentCard *hero=new AccentCard(body);QHBoxLayout *heroLayout=new QHBoxLayout(hero);heroLayout->setContentsMargins(26,25,26,25);heroLayout->setSpacing(22);
     QLabel *logo=new QLabel(hero);QPixmap mark(QStringLiteral(":/sdio/assets/driverpack-emblem.png"));const qreal dpr=logo->devicePixelRatioF();mark=mark.scaled(qRound(80*dpr),qRound(80*dpr),Qt::KeepAspectRatio,Qt::SmoothTransformation);mark.setDevicePixelRatio(dpr);logo->setPixmap(mark);heroLayout->addWidget(logo);
     QVBoxLayout *heroText=new QVBoxLayout;QLabel *name=text(t("DriverPack Modern","درايفر باك مودرن"),"heroName",hero);name->setStyleSheet(Theme::tinted(QStringLiteral("color:white;background:transparent;font-size:25px;font-weight:700;")));heroText->addWidget(name);

@@ -37,26 +37,16 @@ void DriverPackShell::buildOffline(QWidget *page)
 {
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
-    auto hero = new AccentCard(body);
-    hero->setObjectName(QStringLiteral("pageHero"));
-    auto heroLine = new QHBoxLayout(hero);
-    heroLine->setContentsMargins(26, 24, 26, 24);
-    heroLine->setSpacing(24);
-    auto heroBox = new QVBoxLayout;
-    heroBox->setSpacing(6);
-    heroLine->addLayout(heroBox, 1);
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
-    heroBox->addWidget(
-        copy(t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"), hero, "title"));
-    heroBox->addWidget(
-        copy(t("Choose the driver categories to keep available without an Internet connection.",
-               "اختر فئات التعريفات التي تريد إتاحتها دون اتصال بالإنترنت."),
-             hero, "caption"));
+    QHBoxLayout *heroLine;
+    auto hero = pageHero(body, QStringLiteral("layers"), t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"),
+                         t("Choose the driver categories to keep available without an Internet connection.",
+                           "اختر فئات التعريفات التي تريد إتاحتها دون اتصال بالإنترنت."),
+                         &heroLine);
     box->addWidget(hero);
     auto download = action(t("Download DriverPack Offline…", "تنزيل درايفر باك أوفلاين…"), hero, true);
     download->setMaximumWidth(520);
-    download->setIcon(VectorIcons::icon(QStringLiteral("download"), QColor(Qt::white), 24));
-    download->setIconSize(QSize(24, 24));
+    download->setIcon(VectorIcons::icon(QStringLiteral("download"), QColor(Qt::white), 20));
+    download->setIconSize(QSize(20, 20));
     heroLine->addWidget(download, 0, Qt::AlignVCenter);
     QString catalogPath = QString::fromUtf8(qgetenv("DRIVERPACK_PREVIEW_CATALOG"));
     if (catalogPath.isEmpty())
@@ -86,7 +76,8 @@ void DriverPackShell::buildOffline(QWidget *page)
     };
     total();
     connect(download, &QPushButton::clicked, this, [this]() { downloads(true); });
-    section(box, t("Download parameters", "خيارات التنزيل"));
+    listHeader(box, QStringLiteral("sliders"), Tone::update(), t("Download parameters", "خيارات التنزيل"),
+               t("The size above follows your choice", "الحجم بالأعلى يتغير حسب اختيارك"), 0);
     auto categoryCard = new SurfaceCard(body);
     categoryCard->setProperty("tone", QStringLiteral("blue"));
     auto categories = new QGridLayout(categoryCard);
@@ -113,7 +104,8 @@ void DriverPackShell::buildOffline(QWidget *page)
         categories->addWidget(c, i % 4, i / 4);
     }
     box->addWidget(categoryCard);
-    section(box, t("Local library", "المكتبة المحلية"));
+    listHeader(box, QStringLiteral("storage"), Tone::warning(), t("Local library", "المكتبة المحلية"),
+               t("The folder used for matching and installation", "المجلد المستخدم في المطابقة والتثبيت"), 0);
     auto libraryCard = new SurfaceCard(body);
     auto libraryBox = new QVBoxLayout(libraryCard);
     libraryBox->setContentsMargins(24, 20, 24, 24);

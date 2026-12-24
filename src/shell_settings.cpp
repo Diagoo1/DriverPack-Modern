@@ -13,14 +13,10 @@ QWidget *DriverPackShell::settingRow(QVBoxLayout *box, const QString &icon, cons
     policy.setHeightForWidth(true);
     card->setSizePolicy(policy);
     auto line = new QHBoxLayout(card);
-    line->setContentsMargins(20, 14, 20, 14);
+    line->setContentsMargins(16, 13, 18, 13);
     line->setSpacing(10);
-    auto symbol = new QLabel(card);
-    symbol->setPixmap(VectorIcons::pixmap(icon, Theme::tint(QColor("#17A69B")), 22));
-    symbol->setFixedSize(26, 26);
-    symbol->setAlignment(Qt::AlignCenter);
-    line->addWidget(symbol);
-    line->addSpacing(6);
+    line->addWidget(new IconTile(icon, Tone::update(), card, 40));
+    line->addSpacing(4);
     auto labels = new QVBoxLayout;
     labels->setSpacing(3);
     labels->addStretch();
@@ -78,26 +74,14 @@ void DriverPackShell::buildSettings(QWidget *page)
     box->setSpacing(16);
     QWidget *body = page;
     page->setObjectName(QStringLiteral("settingsPage"));
-    auto hero = new AccentCard(page);
-    hero->setStyleSheet(Theme::tinted(
-        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}")));
-    auto heroBox = new QHBoxLayout(hero);
-    auto labels = new QVBoxLayout;
-    labels->setSpacing(6);
-    labels->addWidget(copy(t("Settings", "الإعدادات"), hero, "title"));
-    labels->addWidget(copy(
-        t("Make DriverPack Modern work the way you prefer.", "اضبط درايفر باك مودرن بالطريقة المناسبة لك."),
-        hero, "caption"));
-    heroBox->addLayout(labels, 1);
-    heroBox->setContentsMargins(22, 18, 22, 20);
-    auto heading = new QHBoxLayout;
-
+    QHBoxLayout *heading;
+    auto hero = pageHero(page, QStringLiteral("settings"), t("Settings", "الإعدادات"),
+                         t("Make DriverPack Modern work the way you prefer.", "اضبط درايفر باك مودرن بالطريقة المناسبة لك."),
+                         &heading);
     auto report = action(t("Report a problem", "الإبلاغ عن مشكلة"), hero);
     report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Qt::white, 22));
     connect(report, &QPushButton::clicked, this, [this]() { reportDialog(); });
     heading->addWidget(report);
-    heroBox->addLayout(heading);
-    heroBox->setAlignment(heading, Qt::AlignVCenter);
     box->addWidget(hero);
     auto tabs = new SettingsTabs(page);
     tabs->setObjectName(QStringLiteral("settingsTabs"));
@@ -157,9 +141,9 @@ void DriverPackShell::buildSettings(QWidget *page)
             "Read and display component information from Windows locally.",
             "قراءة بيانات المكونات محليًا من ويندوز وعرضها.", QStringLiteral("driverpack/enableDiagnostics"),
             true);
-    setting(box, "wrench", "Start in expert mode", "البدء في وضع الخبير",
-            "Open the Drivers page instead of the automatic configuring screen.",
-            "فتح صفحة التعريفات بدل شاشة الإعداد التلقائي عند بدء البرنامج.",
+    setting(box, "wrench", "Start on the Drivers page", "البدء من صفحة التعريفات",
+            "Skip the welcome screen and open the list of drivers.",
+            "تخطي شاشة الترحيب وفتح قائمة التعريفات مباشرة.",
             QStringLiteral("driverpack/startExpert"), false);
     setting(box, "panel-left", "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
             "استخدام قائمة جانبية تحتوي أيقونات فقط.", QStringLiteral("driverpack/compactMenu"), false);

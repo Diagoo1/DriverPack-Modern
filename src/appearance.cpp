@@ -246,7 +246,7 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     QColor base = primary ? Theme::color("accent", dark) : Theme::tint(QColor(dark ? "#2a4a5b" : "#e3eef0"));
     QColor hover =
         primary ? Theme::color("accentHover", dark) : Theme::tint(QColor(dark ? "#375f73" : "#d0e4e6"));
-    auto mix = [amount](int a, int b) { return qRound(a + (b - a) * amount); };
+    auto mix = [amount](int a, int b) { return qRound(a + (b - a) * amount * .55); };
     QColor fill(mix(base.red(), hover.red()), mix(base.green(), hover.green()),
                 mix(base.blue(), hover.blue()));
     if (quiet && !command)
@@ -709,7 +709,7 @@ void HoverSurface::paintEvent(QPaintEvent *)
     const bool close = parentWidget()->objectName().contains(QStringLiteral("Close"), Qt::CaseInsensitive);
     const QColor tint = close ? QColor("#E24F65") : Theme::tint(QColor("#00B7AB"));
     QColor fill = tint;
-    fill.setAlpha(qRound((close ? 75 : 18) * m_amount));
+    fill.setAlpha(qRound((close ? 60 : 11) * m_amount));
     p.setBrush(fill);
     p.setPen(Qt::NoPen);
     QRectF area = QRectF(rect()).adjusted(1, 1, -1, -1);

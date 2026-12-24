@@ -40,6 +40,13 @@ inline QColor device(const QString &icon)
 }
 } // namespace Tone
 
+// The same quiet light under the pointer on rows, tiles and buttons; amount runs from 0 to 1.
+inline QColor hoverVeil(bool dark, qreal amount, bool bright = false)
+{
+    QColor veil = dark || bright ? QColor(Qt::white) : Theme::color("accent");
+    veil.setAlpha(qRound((bright ? 26 : dark ? 13 : 15) * amount));
+    return veil;
+}
 inline void paintIconTile(QPainter *painter, const QRectF &area, const QString &icon, const QColor &tone, bool dark)
 {
     painter->setPen(Qt::NoPen);
@@ -113,6 +120,7 @@ class StatTile : public QAbstractButton
     QVariantAnimation hover;
     qreal amount = 0;
     bool link;
+    int lead = 24;
     void animate(qreal target)
     {
         hover.stop();
@@ -153,6 +161,8 @@ class StatTile : public QAbstractButton
                     update();
                 });
     }
+    // Words instead of a number: the first line becomes a title.
+    void useTitle() { lead = 16; }
     QSize sizeHint() const Q_DECL_OVERRIDE { return QSize(220, 84); }
 
   protected:
@@ -177,10 +187,12 @@ class StatTile : public QAbstractButton
         QColor face = Theme::color("surface", dark);
         if (isChecked())
             face = Tone::wash(tone, dark);
-        face = Theme::mix(face, Theme::color("elevated", dark), focused ? 1 : amount);
         painter.setPen(QPen(Theme::color("border", dark), 1));
         painter.setBrush(face);
         painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(hoverVeil(dark, focused ? 1 : amount));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 15, 15);
         const bool tight = width() < 200;
         const int side = tight ? 38 : 44, pad = tight ? 12 : 18;
         paintIconTile(&painter, QRectF(rtl ? width() - pad - side : pad, (height() - side) / 2, side, side), icon, color,
@@ -189,7 +201,7 @@ class StatTile : public QAbstractButton
         const QRect area = rtl ? QRect(end, 0, width() - start - end, height()) : QRect(start, 0, width() - start - end, height());
         const int align = Qt::AlignAbsolute | (rtl ? Qt::AlignRight : Qt::AlignLeft);
         QFont big = font();
-        big.setPixelSize(24);
+        big.setPixelSize(lead);
         big.setWeight(QFont::Bold);
         painter.setFont(big);
         painter.setPen(isEnabled() ? Theme::color("text", dark) : Theme::color("muted", dark));

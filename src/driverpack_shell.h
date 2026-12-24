@@ -129,7 +129,10 @@ class DriverPackShell : public QWidget
     QWidget *pageBody(QWidget *, QVBoxLayout **);
     QPushButton *action(const QString &, QWidget *, bool primary = false);
     QLabel *copy(const QString &, QWidget *, const char *role = "text");
-    void section(QVBoxLayout *, const QString &, const QVector<int> & = QVector<int>());
+    void section(QVBoxLayout *, const QString &);
+    QWidget *listHeader(QVBoxLayout *, const QString &icon, const QColor &tone, const QString &title, const QString &note, int count);
+    QWidget *driverHeader(QVBoxLayout *, int group, const QVector<int> &rows);
+    QWidget *pageHero(QWidget *body, const QString &icon, const QString &title, const QString &note, QHBoxLayout **line);
     void programRow(QVBoxLayout *, int, bool toolkit = false);
     void driverRow(QVBoxLayout *, int, int candidate = -1);
     // One flat card: icon, title, a short note and the controls at the end.
@@ -143,6 +146,7 @@ class DriverPackShell : public QWidget
     bool m_batchSelecting = false;
     int m_driverFilter = -1;
     bool m_narrow = false;
+    bool m_viewOptions = false;
     bool m_downloadOnly = false, m_resultDownloadOnly = false, m_restoreFailed = false, m_restoreSkipped=false;
     sdiomodern::InstallPlan m_activeInstallPlan;
     bool m_cancelSoftware = false, m_softwareOnly = false, m_setupStopped = false;
