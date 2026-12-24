@@ -11,8 +11,8 @@ bool isRtl();
 QString text(const QString &english,const QString &arabic=QString());
 // An error or progress message made while working: every line and the detail inside it are translated when known.
 QString message(const QString &english);
-// Languages with a complete translation come first.
-QList<QPair<QString,QString> > available();
+// The finished languages, and the current one even when it is not finished. With "all", every dictionary.
+QList<QPair<QString,QString> > available(bool all=false);
 // Native name, followed by the translated share when the language is incomplete.
 QString label(const QString &language);
 void refresh();

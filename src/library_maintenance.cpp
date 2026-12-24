@@ -553,7 +553,7 @@ class CleanupJob : public QThread
 static QString cleanupLanguage()
 {
     const QString forced = QString::fromUtf8(qgetenv("DRIVERPACK_CLEANUP_LANGUAGE"));
-    for (const auto &locale : UiLanguage::available())
+    for (const auto &locale : UiLanguage::available(true))
         if (locale.first == forced)
             return forced;
     QFile file(QStringLiteral(":/sdio/i18n/index.json"));

@@ -330,12 +330,22 @@ int DriverPackShell::capture(const QString &folder)
         events(40);
     if (m_engine->isBusy() || !m_catalog->nativeSnapshot().generation)
         return 77;
-    if (UiLanguage::available().size() < 40)
+    if (UiLanguage::available(true).size() < 40)
         return 64;
+    // Only finished languages are offered; the others keep working for whoever already uses one.
+    if (UiLanguage::available().size() < 10)
+        return 235;
+    for (const auto &locale : UiLanguage::available())
+        if (UiLanguage::label(locale.first).contains(QLatin1Char('%')) && locale.first != UiLanguage::language())
+            return 236;
     QJsonArray localeChecks;
     expert(5);
+    QStringList offered;
     for (const auto &locale : UiLanguage::available())
+        offered << locale.first;
+    for (const auto &locale : UiLanguage::available(true))
     {
+        const bool finished = offered.contains(locale.first);
         auto selector = findChild<QComboBox *>(QStringLiteral("applicationLanguage"));
         if (!selector)
             return 116;
@@ -345,6 +355,14 @@ int DriverPackShell::capture(const QString &folder)
             return 117;
         popup->setAttribute(Qt::WA_DontShowOnScreen);
         selector->showPopup();
+        if (!finished)
+        {
+            selector->hidePopup();
+            applyLanguage(locale.first);
+            events(60);
+        }
+        else
+        {
         const int index = selector->findData(locale.first);
         if (index < 0 || index >= choices->count())
             return 118;
@@ -356,6 +374,7 @@ int DriverPackShell::capture(const QString &folder)
         QMouseEvent release(QEvent::MouseButtonRelease, point, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
         QApplication::sendEvent(choices->viewport(), &release);
         events(60);
+        }
         if (m_language != locale.first || UiLanguage::language() != locale.first ||
             m_settings->value(QStringLiteral("language")).toString() != locale.first ||
             !UiFont::embeddedFontsAvailable() || QFontInfo(qApp->font()).family() != UiFont::family() ||

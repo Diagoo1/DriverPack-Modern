@@ -370,6 +370,23 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                         row->setSizeHint(column, QSize(0, rowHeight));
                     }
                 }
+                if (!sideBySide)
+                {
+                    QVariantList side;
+                    for (const QString &name : {QStringLiteral("PathName"), QStringLiteral("DeviceID"), QStringLiteral("PNPDeviceID"), QStringLiteral("Manufacturer")})
+                        if (fields.indexOf(name) > 0)
+                            side << fields.indexOf(name);
+                    table->setProperty("sideColumns", side);
+                    for (int row = 0; row < table->topLevelItemCount(); ++row)
+                    {
+                        auto item = table->topLevelItem(row);
+                        QStringList details(item->text(0));
+                        for (const QVariant &column : side)
+                            if (!item->text(column.toInt()).isEmpty())
+                                details << propertyCaption(fields[column.toInt()]) + QStringLiteral(": ") + item->text(column.toInt());
+                        item->setToolTip(0, details.join(QLatin1Char('\n')));
+                    }
+                }
                 content->addWidget(table);
                 if (block == 2)
                     box->addWidget(card);

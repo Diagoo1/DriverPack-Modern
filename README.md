@@ -75,7 +75,7 @@ The release does **not** bundle DriverPack's library or third-party applications
 - Downloading newer driver archives alone does not update `db.sqlite`. Refreshing an index bundled inside an original application archive is not implemented.
 - Original cloud classification, accounts, saved-machine matching and SQLite rebuilding are unavailable.
 - Windows XP–11 and x86/x64 are targets, **not a completed compatibility certification**. Actual driver/software installation, reboot and a complete device/VM matrix still need validation. One Windows 11 restore-point test succeeded with explicit user authorization; see validation details.
-- New interface descriptions may fall back to English in languages with incomplete dictionaries.
+- Ten finished languages are offered. The other dictionaries stay in the source until they are complete; rare technical messages may still appear in English.
 
 ## Documentation
 

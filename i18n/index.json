@@ -42,7 +42,7 @@
       "tag": "pt-BR",
       "name": "Português Brasileiro",
       "rtl": false,
-      "messages": 1570,
+      "messages": 1652,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -69,7 +69,7 @@
       "tag": "zh-CN",
       "name": "简体中文",
       "rtl": false,
-      "messages": 1625,
+      "messages": 1699,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -150,7 +150,7 @@
       "tag": "fr",
       "name": "Français",
       "rtl": false,
-      "messages": 1582,
+      "messages": 1660,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -168,7 +168,7 @@
       "tag": "de",
       "name": "Deutsch",
       "rtl": false,
-      "messages": 1625,
+      "messages": 1699,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -204,7 +204,7 @@
       "tag": "it",
       "name": "Italiano",
       "rtl": false,
-      "messages": 1596,
+      "messages": 1675,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -285,7 +285,7 @@
       "tag": "ru",
       "name": "Русский",
       "rtl": false,
-      "messages": 1624,
+      "messages": 1698,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -312,7 +312,7 @@
       "tag": "es",
       "name": "Español",
       "rtl": false,
-      "messages": 1586,
+      "messages": 1668,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -339,7 +339,7 @@
       "tag": "tr",
       "name": "Türkçe",
       "rtl": false,
-      "messages": 1623,
+      "messages": 1697,
       "englishFallbacks": 140,
       "coverage": 99
     },

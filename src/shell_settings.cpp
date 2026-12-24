@@ -402,7 +402,7 @@ void DriverPackShell::applyLanguage(const QString &locale)
     if (busy())
         return;
     bool valid = false;
-    for (const auto &item : UiLanguage::available())
+    for (const auto &item : UiLanguage::available(true))
         if (item.first == locale)
             valid = true;
     if (!valid)

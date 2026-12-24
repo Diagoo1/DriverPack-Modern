@@ -87,10 +87,11 @@ QString message(const QString &english){
 QString language(){return current;}
 bool isRtl(){return current==QStringLiteral("arabic") || current==QStringLiteral("farsi");}
 static bool complete(const QJsonObject &locale){return locale.value(QStringLiteral("coverage")).toInt()>=95;}
-QList<QPair<QString,QString> > available(){
+QList<QPair<QString,QString> > available(bool all){
     QList<QPair<QString,QString> > result,partial;
     for(const QJsonValue &entry:resource(QStringLiteral("index")).value(QStringLiteral("locales")).toArray()){
         const auto item=entry.toObject();
+        if(!all && !complete(item) && item.value(QStringLiteral("id")).toString()!=current)continue;
         (complete(item)?result:partial).append(qMakePair(item.value(QStringLiteral("id")).toString(),item.value(QStringLiteral("name")).toString()));
     }
     return result+partial;

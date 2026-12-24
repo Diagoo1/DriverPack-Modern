@@ -374,29 +374,55 @@ class ProjectTable : public QTreeWidget
         {
             header()->setStretchLastSection(false);
             const int available = viewport()->width();
-            QVector<int> wanted;
-            int total = 0;
+            QVector<int> wanted, least;
+            int total = 0, narrowest = 0;
             for (int col = 0; col < columnCount(); ++col)
             {
-                int ideal = fontMetrics().width(headerItem()->text(col)) + 32;
+                const int heading = fontMetrics().width(headerItem()->text(col)) + 32;
+                int ideal = heading;
+                // Addresses, numbers and versions are useless when cut; a name can be shortened.
+                bool sentence = false;
                 for (int row = 0; row < qMin(40, topLevelItemCount()); ++row)
-                    ideal = qMax(ideal, fontMetrics().width(topLevelItem(row)->text(col)) + 32);
+                {
+                    const QString text = topLevelItem(row)->text(col);
+                    sentence = sentence || text.contains(QLatin1Char(' ')) || text.size() > 24;
+                    ideal = qMax(ideal, fontMetrics().width(text) + 32);
+                }
                 ideal = qBound(90, ideal, 380);
                 wanted << ideal;
+                least << qMin(ideal, col == 0 ? 190 : sentence ? qMax(heading, 120) : ideal);
                 total += ideal;
+                narrowest += least.last();
+            }
+            // Side details leave a narrow table one by one; pointing at the name still shows them.
+            for (const QVariant &value : property("sideColumns").toList())
+            {
+                const int col = value.toInt();
+                const bool hide = narrowest > available;
+                setColumnHidden(col, hide);
+                if (hide)
+                {
+                    narrowest -= least[col];
+                    total -= wanted[col];
+                    wanted[col] = least[col] = 0;
+                }
             }
             for (int col = columnCount() - 1; col >= 0 && total > available; --col)
             {
-                const int spare = qMin(total - available, qMax(0, wanted[col] - (col ? 150 : 240)));
+                const int spare = qMin(total - available, wanted[col] - least[col]);
                 wanted[col] -= spare;
                 total -= spare;
             }
-            int used = 0;
+            int used = 0, last = columnCount() - 1;
+            while (last > 0 && isColumnHidden(last))
+                --last;
             for (int col = 0; col < columnCount(); ++col)
             {
+                if (isColumnHidden(col))
+                    continue;
                 // Columns keep the width their text needs; a wide table scrolls instead of
                 // cutting every value.
-                const int size = col == columnCount() - 1 ? qMax(wanted[col], available - used)
+                const int size = col == last ? qMax(wanted[col], available - used)
                                  : total > available      ? wanted[col]
                                                           : available * wanted[col] / qMax(1, total);
                 setColumnWidth(col, size);
