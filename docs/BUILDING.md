@@ -25,4 +25,4 @@ cd DriverPack-Modern
 
 `--capture-gallery` is an isolated developer-only sample mode, requiring `DRIVERPACK_MODERN_TEST_SETTINGS`; it cannot install drivers. Its screenshots illustrate the interface and do not prove a successful system operation.
 
-Windows XP through 11 and x86/x64 remain deployment targets awaiting a complete VM/device validation matrix. Import auditing is not a runtime compatibility certificate.
+Windows XP through 11 and x86/x64 remain deployment targets awaiting a complete VM/device validation matrix. `node tools/check_xp_imports.mjs program.exe` stops the build when the program needs a Windows function that is not on the reviewed XP list. Import auditing is not a runtime compatibility certificate.

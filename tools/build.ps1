@@ -27,6 +27,7 @@ if($Action -in @('Build','All')){
  $peer=Join-Path $SdkRoot 'build-torrent-static\torrent-link.pri'
  if(-not (Test-Path -LiteralPath $peer)){throw 'Build the static torrent SDK first; peer transport is required for this release configuration.'}
  Compile (Join-Path $project 'DriverPackModern.pro') (Join-Path $build 'app') @('CONFIG+=single_file',('DRIVERPACK_TORRENT_PRI='+$peer.Replace('\','/')))
+ if(Get-Command node -ErrorAction SilentlyContinue){Checked {& node (Join-Path $project 'tools\check_xp_imports.mjs') $exe (Join-Path $project 'native\install64.exe')}}
  $release=Join-Path $project 'release';New-Item -ItemType Directory -Force $release | Out-Null
  Copy-Item -LiteralPath $exe -Destination (Join-Path $release 'DriverPackModern.exe') -Force
  Copy-Item -LiteralPath (Join-Path $project 'tools\Clean DriverPack.cmd') -Destination (Join-Path $release 'Clean DriverPack.cmd') -Force

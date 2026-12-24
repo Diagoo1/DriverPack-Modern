@@ -12,6 +12,7 @@ SOURCES += \
     src/diagnostic_sessions.cpp \
     src/driver_history.cpp src/driver_history_dialog.cpp \
     src/online_torrent.cpp \
+    src/xp_network.cpp \
     src/online_packages.cpp \
     src/online_worker.cpp \
     src/support_report.cpp \
