@@ -270,7 +270,7 @@
     "Display refresh rate": "عرض معدل التحديث",
     "Double-click for comparison and hardware details": "انقر نقرًا مزدوجًا للمقارنة وتفاصيل الأجهزة\nتحميل",
     "Downgrade": "إصدار أقدم",
-    "Download": "تفاصيل المحرك",
+    "Download": "تنزيل",
     "Download KiB/s": "التنزيل KiB/s",
     "Download center": "مركز التنزيل",
     "Download indexes & packages": "تنزيل الفهارس والحزم",
@@ -1327,6 +1327,7 @@
     "Keep": "الاحتفاظ",
     "I understand. DriverPack is closed.": "أفهم ذلك وأغلقت DriverPack.",
     "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "ستُحذف الملفات غير الموجودة في قائمة الاحتفاظ نهائيًا. لن تعمل واجهة DriverPack الأصلية بعد ذلك.",
+    "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.": "ستُنقل الملفات غير الموجودة في قائمة الاحتفاظ إلى سلة المحذوفات. لن تعمل واجهة DriverPack الأصلية بعد ذلك.",
     "Cleanup completed": "اكتمل التنظيف"
   },
   "driverpackLiteralLabels": 31

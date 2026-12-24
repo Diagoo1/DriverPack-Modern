@@ -1047,6 +1047,7 @@
     "Keep": "Keep",
     "I understand. DriverPack is closed.": "I understand. DriverPack is closed.",
     "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.",
+    "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.": "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.",
     "Please wait": "Please wait",
     "Cleanup completed": "Cleanup completed"
   },

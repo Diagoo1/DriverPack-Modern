@@ -47,6 +47,7 @@
 #include <wininet.h>
 #include "windows_tls.h"
 #include "windows_name.h"
+#include "project_table_header.h"
 #endif
 
 namespace
@@ -152,57 +153,6 @@ protected:
         for(int n=0;n<3;++n) { const int radius=150+n*65;painter.drawEllipse(QPointF(width()-35,35),radius,radius); }
     }
 };
-class ProjectTableHeader : public QHeaderView
-{
-  public:
-    explicit ProjectTableHeader(QWidget *parent) : QHeaderView(Qt::Horizontal, parent)
-    {
-        setMinimumHeight(50);
-        setDefaultAlignment(Qt::AlignCenter);
-        setMouseTracking(true);
-        viewport()->setAutoFillBackground(false);
-        setToolTip(UiLanguage::text(QStringLiteral("Drag a column border to resize"),
-                                    QString::fromUtf8("اسحب حدود الأعمدة لتغيير حجمها")));
-    }
-
-  protected:
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(viewport());
-        painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF face = QRectF(viewport()->rect()).adjusted(0, 0, -1, -1);
-        QPainterPath clip;
-        clip.addRoundedRect(face, 12, 12);
-        painter.setClipPath(clip);
-        QLinearGradient fill(face.topLeft(), face.topRight());
-        fill.setColorAt(0, Theme::color("headerStart"));
-        fill.setColorAt(1, Theme::color("headerEnd"));
-        painter.fillRect(face, fill);
-        QFont heading = font();
-        heading.setPixelSize(13);
-        heading.setWeight(QFont::DemiBold);
-        painter.setFont(heading);
-        for (int visual = 0; visual < count(); ++visual)
-        {
-            const int section = logicalIndex(visual);
-            if (isSectionHidden(section))
-                continue;
-            QRect area(sectionViewportPosition(section), 0, sectionSize(section), height());
-            if (!area.intersects(viewport()->rect()))
-                continue;
-            if (underMouse() && area.contains(viewport()->mapFromGlobal(QCursor::pos())))
-                painter.fillRect(area, QColor(255, 255, 255, 12));
-            painter.setPen(QColor(255, 255, 255, 22));
-            painter.drawLine(area.right(), 12, area.right(), height() - 12);
-            const QString label =
-                model() ? model()->headerData(section, Qt::Horizontal).toString() : QString();
-            painter.setPen(QColor(QStringLiteral("#edfbfb")));
-            painter.drawText(
-                area.adjusted(14, 0, -14, 0), Qt::AlignCenter,
-                painter.fontMetrics().elidedText(label, Qt::ElideRight, qMax(0, area.width() - 28)));
-        }
-    }
-};
 class TableDelegate : public QStyledItemDelegate
 {
   public:
@@ -214,6 +164,16 @@ class TableDelegate : public QStyledItemDelegate
         clean.state &= ~(QStyle::State_HasFocus | QStyle::State_Selected | QStyle::State_MouseOver);
         clean.backgroundBrush = Qt::NoBrush;
         QStyledItemDelegate::paint(painter, clean, index);
+    }
+
+  protected:
+    // Keeps Latin names in reading order in right-to-left tables; copied text stays unmarked.
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const Q_DECL_OVERRIDE
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (option->direction == Qt::RightToLeft && !option->text.isEmpty() &&
+            !option->text.isRightToLeft())
+            option->text = QString(QChar(0x202a)) + option->text + QChar(0x202c);
     }
 };
 class ProjectTable : public QTreeWidget
@@ -1112,6 +1072,28 @@ QString bytes(qint64 n, const QString &suffix = QString())
         suffix;
     return UiLanguage::isRtl() ? ltr(size) : size;
 }
+// One line that shortens with an ellipsis, so cards in a list keep the same height.
+class OneLineLabel : public QLabel
+{
+  public:
+    OneLineLabel(const QString &text, QWidget *parent, const char *role) : QLabel(text, parent)
+    {
+        setTextFormat(Qt::PlainText);
+        setObjectName(QString::fromLatin1(role));
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+    QSize minimumSizeHint() const Q_DECL_OVERRIDE { return QSize(0, QLabel::minimumSizeHint().height()); }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        style()->drawItemText(&painter, contentsRect(),
+                              QStyle::visualAlignment(layoutDirection(), alignment()), palette(), isEnabled(),
+                              fontMetrics().elidedText(text(), Qt::ElideRight, contentsRect().width()),
+                              foregroundRole());
+    }
+};
 // Leaves room between an icon and its label; the platform style draws them touching.
 class IconTextButton : public QPushButton
 {
@@ -2050,11 +2032,8 @@ void DriverPackShell::startPage()
     content->addWidget(note);
     auto expertButton = action(t("Expert mode", "وضع الخبير"), body);
     expertButton->setFixedSize(200, 44);
-    expertButton->setObjectName(QStringLiteral("drpPrimary"));
-    expertButton->setProperty("projectAction", false);
-    expertButton->setStyleSheet(
-        QStringLiteral("QPushButton#drpPrimary{font-size:16px;font-weight:600;padding:0 12px;}"));
-    expertButton->setIcon(VectorIcons::icon(QStringLiteral("sliders"), Qt::white, 21));
+    expertButton->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:0 12px;"));
+    expertButton->setIcon(VectorIcons::icon(QStringLiteral("sliders"), QColor(QStringLiteral("#00aaa9")), 21));
     expertButton->setIconSize(QSize(21, 21));
     connect(expertButton, &QPushButton::clicked, this, [this]() { expert(0); });
     content->addWidget(expertButton, 0, Qt::AlignHCenter);
@@ -2684,7 +2663,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     if (chosen >= 0 && chosen < e.candidates.size())
         c = e.candidates[chosen];
     auto line = new ClickRow(box->parentWidget());
-    line->setMinimumHeight(alternative ? 76 : 96);
+    line->setMinimumHeight(alternative ? 76 : 80);
     line->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     line->setObjectName(QStringLiteral("driverChoiceRow"));
     auto layout = new QHBoxLayout(line);
@@ -2793,15 +2772,26 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     }
     else
     {
-        auto title = copy(category + QStringLiteral(" · ") + e.device.manufacturer, line);
+        auto titleLine = new QHBoxLayout;
+        titleLine->setSpacing(10);
+        auto title =
+            new OneLineLabel(category + QStringLiteral(" · ") + e.device.manufacturer, line, "body");
         title->setStyleSheet(QStringLiteral("font-size:18px;font-weight:600;"));
-        title->setAttribute(Qt::WA_TransparentForMouseEvents);
-        names->addWidget(title);
-        auto name = copy(e.device.name, line, "caption");
-        name->setAttribute(Qt::WA_TransparentForMouseEvents);
-        names->addWidget(name);
+        titleLine->addWidget(title);
         if (!c.local && c.engineToken)
-            names->addWidget(copy(t("[Not downloaded]", "[غير محمّل]"), line, "caption"));
+        {
+            auto missing = copy(t("[Not downloaded]", "[غير محمّل]"), line, "caption");
+            missing->setWordWrap(false);
+            missing->setAttribute(Qt::WA_TransparentForMouseEvents);
+            titleLine->addWidget(missing);
+        }
+        titleLine->addStretch(1);
+        names->setSpacing(4);
+        names->addStretch(1);
+        names->addLayout(titleLine);
+        names->addWidget(new OneLineLabel(e.device.name, line, "caption"));
+        names->addStretch(1);
+        line->setToolTip(e.device.name);
     }
     layout->addLayout(names, 1);
     if (alternative)
@@ -2828,6 +2818,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
             copy(t("Current version", "الإصدار الحالي") + QLatin1Char('\n') + e.device.driverVersion, line,
                  "caption");
         current->setMinimumWidth(130);
+        current->setWordWrap(false);
         layout->addWidget(current);
         QString state = driverStatus(e);
         if (state == QStringLiteral("Upgrade"))
@@ -2842,6 +2833,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
             state = t("Installed", "مثبت");
         auto available = copy(state + QLatin1Char('\n') + c.version, line, "caption");
         available->setMinimumWidth(115);
+        available->setWordWrap(false);
         layout->addWidget(available);
         layout->addWidget(tick);
     }
@@ -2898,7 +2890,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     line->ensurePolished();
     if (line->layout())
         line->layout()->activate();
-    line->setFixedHeight(qMax(alternative ? 76 : 96, line->sizeHint().height()));
+    line->setFixedHeight(qMax(alternative ? 76 : 80, line->sizeHint().height()));
     box->addWidget(line);
 }
 
@@ -3091,12 +3083,19 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     connect(edit, &QPushButton::clicked, this, [this, index]() { addProgramDialog(false, index); });
     links->addWidget(edit);
     line->addWidget(legal);
-    auto state = action(p.installed             ? t("✓  Installed", "✓  مثبت")
-                        : p.localPath.isEmpty() ? t("Not downloaded", "غير محمّل")
-                                                : t("Install", "تثبيت"),
+    const bool downloadable = !p.installed && p.localPath.isEmpty() && DriverPackSoftware::allowedUrl(p.url);
+    const bool statusOnly = p.installed || (p.localPath.isEmpty() && !downloadable);
+    auto state = action(p.installed      ? t("✓  Installed", "✓  مثبت")
+                        : downloadable   ? t("Download", "تنزيل")
+                        : statusOnly     ? t("Not downloaded", "غير محمّل")
+                                         : t("Install", "تثبيت"),
                         row);
+    if (downloadable)
+        state->setToolTip(t("Not downloaded", "غير محمّل"));
+    if (statusOnly) // A state, not a command.
+        state->setStyleSheet(QStringLiteral("background:transparent;border:0;"));
     state->setFixedWidth(qMax(150, state->fontMetrics().width(state->text()) + 44));
-    state->setEnabled(!p.installed && (!p.localPath.isEmpty() || DriverPackSoftware::allowedUrl(p.url)));
+    state->setEnabled(!statusOnly);
     connect(state, &QPushButton::clicked, this,
             [this, p]()
             {
@@ -3111,10 +3110,9 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     names->setStyleSheet(QStringLiteral("background:transparent;"));
     legal->setStyleSheet(QStringLiteral("background:transparent;"));
     if (p.installed)
-    {
         row->setCursor(Qt::ArrowCursor);
+    if (statusOnly)
         state->setCursor(Qt::ArrowCursor);
-    }
     row->clicked = [checked]()
     {
         if (checked->isEnabled())
@@ -3407,43 +3405,23 @@ void DriverPackShell::buildProtection(QWidget *page)
     clean->setIcon(VectorIcons::icon(QStringLiteral("spark"), QColor(QStringLiteral("#00a7b5")), 26));
     remove->setIcon(VectorIcons::icon(QStringLiteral("apps"), QColor(QStringLiteral("#00a7b5")), 26));
     box->addLayout(commands);
-    auto titleLine = new QHBoxLayout;
-    titleLine->addWidget(
-        copy(t("Software installed on the computer", "البرامج المثبتة على الكمبيوتر"), body, "section"), 1);
-    auto suspect = new QCheckBox(t("Display suspicious software only", "عرض البرامج المشبوهة فقط"), body);
-    suspect->setChecked(m_suspicious);
-    connect(suspect, &QCheckBox::toggled, this,
-            [this](bool v)
-            {
-                m_suspicious = v;
-                expert(2);
-            });
-    titleLine->addWidget(suspect);
-    box->addLayout(titleLine);
-    box->addWidget(copy(t("This distribution has no local protection classifier data. Suspicious status is "
-                          "unavailable; installed programs are not assumed safe or harmful. Windows Security "
-                          "performs the actual security scan.",
-                          "لا تحتوي هذه المكتبة بيانات تصنيف حماية محلية. حالة الاشتباه غير متاحة، ولا نعتبر "
-                          "البرامج المثبتة آمنة أو ضارة تلقائيًا. فحص الحماية الفعلي من اختصاص أمان ويندوز."),
-                        body, "caption"));
-    if (!m_suspicious)
+    box->addWidget(
+        copy(t("Software installed on the computer", "البرامج المثبتة على الكمبيوتر"), body, "section"));
+    const auto installed = m_demo?QVector<DriverPackSoftware::Installed>{{QStringLiteral("7-Zip — sample"),QStringLiteral("Igor Pavlov"),QStringLiteral("Preview")}}:DriverPackSoftware::installedPrograms();
+    auto tree = new ProjectTable(body);
+    tree->setHeaderLabels(QStringList() << t("Program", "البرنامج") << t("Version", "الإصدار")
+                                        << t("Publisher", "المطور"));
+    tree->setRootIsDecorated(false);
+    tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    tree->setMinimumHeight(350);
+    for (const auto &p : installed)
     {
-        const auto installed = m_demo?QVector<DriverPackSoftware::Installed>{{QStringLiteral("7-Zip — sample"),QStringLiteral("Igor Pavlov"),QStringLiteral("Preview")}}:DriverPackSoftware::installedPrograms();
-        auto tree = new ProjectTable(body);
-        tree->setHeaderLabels(QStringList() << t("Program", "البرنامج") << t("Version", "الإصدار")
-                                            << t("Publisher", "المطور"));
-        tree->setRootIsDecorated(false);
-        tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-        tree->setMinimumHeight(350);
-        for (const auto &p : installed)
-        {
-            auto item = new QTreeWidgetItem(tree);
-            item->setText(0, p.name);
-            item->setText(1, p.version);
-            item->setText(2, p.publisher);
-        }
-        box->addWidget(tree);
+        auto item = new QTreeWidgetItem(tree);
+        item->setText(0, p.name);
+        item->setText(1, p.version);
+        item->setText(2, p.publisher);
     }
+    box->addWidget(tree);
     auto addSecurity = action(t("Add security software…", "إضافة برنامج حماية…"), body);
     addSecurity->setObjectName(QStringLiteral("addSecuritySoftware"));
     connect(addSecurity, &QPushButton::clicked, this, [this]() { addProgramDialog(true); });

@@ -35,6 +35,8 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <tlhelp32.h>
+#include <shellapi.h>
+#include <objbase.h>
 #endif
 namespace LibraryMaintenance
 {
@@ -202,6 +204,54 @@ static void moveFile(const QString &source, const QString &target)
     if (!QDir().mkpath(QFileInfo(target).dir().absolutePath()) || !QFile::rename(source, target))
         throw std::runtime_error(
             "Could not move a library file. Cleanup stopped before removing the legacy interface.");
+}
+bool recyclable(const QString &library)
+{
+#ifdef Q_OS_WIN
+#ifdef MAINTENANCE_CORE_ONLY
+    // Automatic tests must not fill the user's Recycle Bin.
+    if (qgetenv("DRIVERPACK_TEST_RECYCLE") != "1")
+        return false;
+#endif
+    // Windows keeps a Recycle Bin on fixed drives only; elsewhere it would delete for good.
+    const QString drive = QDir::toNativeSeparators(QFileInfo(library).absoluteFilePath()).left(3);
+    return GetDriveTypeW(reinterpret_cast<LPCWSTR>(drive.utf16())) == DRIVE_FIXED;
+#else
+    Q_UNUSED(library);
+    return false;
+#endif
+}
+static void recycle(const QStringList &paths)
+{
+#ifdef Q_OS_WIN
+    if (paths.isEmpty())
+        return;
+    std::wstring list;
+    for (const QString &path : paths)
+    {
+        ordinary(path);
+        const QString native = QDir::toNativeSeparators(path);
+        if (native.size() >= MAX_PATH)
+            throw std::runtime_error("A file path is too long for the Recycle Bin. Nothing was deleted.");
+        list += native.toStdWString();
+        list += L'\0';
+    }
+    const HRESULT com = CoInitializeEx(0, COINIT_APARTMENTTHREADED);
+    SHFILEOPSTRUCTW operation = {};
+    operation.wFunc = FO_DELETE;
+    operation.pFrom = list.c_str(); // Ends with two null characters.
+    // Windows still asks when a file does not fit in the Recycle Bin.
+    operation.fFlags =
+        FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT | FOF_WANTNUKEWARNING;
+    const int error = SHFileOperationW(&operation);
+    if (SUCCEEDED(com))
+        CoUninitialize();
+    if (error || operation.fAnyOperationsAborted)
+        throw std::runtime_error(
+            "Windows could not move every file to the Recycle Bin. The remaining files were kept.");
+#else
+    Q_UNUSED(paths);
+#endif
 }
 static void erase(const QString &path)
 {
@@ -449,11 +499,17 @@ void clean(const QString &library, const QStringList &reviewed)
             if (path.isEmpty() || digest(path) != available[i])
                 throw std::runtime_error("Installer verification failed; legacy deletion was not started.");
         }
+    QStringList unwanted;
     for (const QString &name : removals(root))
-        erase(QDir(root).filePath(name));
+        unwanted << QDir(root).filePath(name);
     for (const QString &duplicate : duplicates)
-        if (QFileInfo(duplicate).exists())
-            erase(duplicate);
+        if (QFileInfo(duplicate).exists() && !unwanted.contains(duplicate))
+            unwanted << duplicate;
+    if (recyclable(root))
+        recycle(unwanted);
+    else
+        for (const QString &path : unwanted)
+            erase(path);
     emptyFolders(root, root);
 }
 #ifndef MAINTENANCE_CORE_ONLY
@@ -591,8 +647,11 @@ int dialog(const QString &library)
         layout->setContentsMargins(24, 20, 24, 24);
         layout->setSpacing(12);
         frame->addWidget(body, 1);
-        auto text = new QLabel(tr("Files not in the keep list will be permanently deleted. The original "
-                                  "DriverPack will no longer work."));
+        auto text = new QLabel(recyclable(library)
+                                   ? tr("Files not in the keep list will be moved to the Recycle Bin. The "
+                                        "original DriverPack will no longer work.")
+                                   : tr("Files not in the keep list will be permanently deleted. The original "
+                                        "DriverPack will no longer work."));
         text->setWordWrap(true);
         text->setAlignment((UiLanguage::isRtl() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignTop);
         layout->addWidget(text);

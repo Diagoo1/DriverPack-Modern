@@ -906,6 +906,7 @@
     "Keep": "Conserver",
     "I understand. DriverPack is closed.": "Je comprends. DriverPack est fermé.",
     "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Les fichiers hors de la liste de conservation seront supprimés définitivement. Le DriverPack original ne fonctionnera plus.",
+    "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.": "Les fichiers hors de la liste de conservation seront déplacés vers la Corbeille. Le DriverPack original ne fonctionnera plus.",
     "Please wait": "Veuillez patienter",
     "Cleanup completed": "Nettoyage terminé"
   },

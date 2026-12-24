@@ -4,6 +4,7 @@
 #include "appearance.h"
 #include "theme.h"
 #include "ui_language.h"
+#include "project_table_header.h"
 #include <QtWidgets>
 namespace ActivityLog
 {
@@ -41,6 +42,7 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
     box->addLayout(filters);
     auto table = new QTreeWidget;
     table->setObjectName(QStringLiteral("activityLogTable"));
+    table->setHeader(new ProjectTableHeader(table));
     table->setRootIsDecorated(false);
     table->setAlternatingRowColors(false);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -56,7 +58,9 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
     auto detail = new QPlainTextEdit;
     detail->setReadOnly(true);
     detail->setMaximumHeight(105);
+    // Qt clips the first pixels of a right-to-left placeholder, so start it with spaces.
     detail->setPlaceholderText(
+        (UiLanguage::isRtl() ? QString(2, QChar(0x00a0)) : QString()) +
         tr("Select an event to copy its full details.", "اختر حدثًا لقراءة تفاصيله كاملة ونسخها."));
     box->addWidget(detail);
     auto footer = new QHBoxLayout;
@@ -82,7 +86,7 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
             "QTreeWidget{background:%1;color:%2;border:1px solid "
             "%3;border-radius:13px;padding:8px;outline:0;} QTreeWidget::item{padding:10px 8px;border:0;} "
             "QTreeWidget::item:selected{background:%4;color:%2;} "
-            "QHeaderView::section{background:#07576b;color:white;border:0;padding:12px 8px;font-weight:600;}")
+            "QHeaderView{background:transparent;border:0;}")
             .arg(surface, ink, border, dark ? QStringLiteral("#275565") : QStringLiteral("#e1f1ef")));
     detail->setStyleSheet(
         QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:8px;")

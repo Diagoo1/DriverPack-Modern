@@ -131,7 +131,7 @@ class DriverPackShell : public QWidget
     QSet<QString> m_activeSoftware;
     bool m_arabic = false, m_dark = false, m_demo = false, m_capture = false, m_initial = true,
          m_installing = false, m_pendingSoftware = false, m_softwareActive = false, m_showInstalled = true,
-         m_additional = false, m_suspicious = false, m_lastReboot = false;
+         m_additional = false, m_lastReboot = false;
     int m_page = 0, m_mode = 2, m_softwarePosition = 0, m_currentProgram = -1;
     QString m_library, m_error, m_model, m_themeMode, m_language;
     int m_settingsTab = 0, m_diagnosticTab = 0;
