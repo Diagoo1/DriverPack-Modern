@@ -210,7 +210,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 compact->setObjectName(QStringLiteral("diagnosticCardGrid"));
                 box->addWidget(compact);
             }
-            const auto items = data.value(QStringLiteral("items")).toArray();
+            auto items = data.value(QStringLiteral("items")).toArray();
             QString caption =
                 data.value(m_arabic ? QStringLiteral("arabic") : QStringLiteral("name")).toString();
             if (!m_arabic)
@@ -267,6 +267,19 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 klass == QStringLiteral("Win32_USBController") ||
                 klass == QStringLiteral("Win32_IDEController") || klass == QStringLiteral("Win32_Keyboard") ||
                 klass == QStringLiteral("Win32_PointingDevice");
+            // Adapters with a connection come before the virtual ones Windows keeps for itself.
+            if (klass == QStringLiteral("Win32_NetworkAdapter"))
+            {
+                QJsonArray named, rest;
+                for (const auto &item : items)
+                    if (item.toObject().value(QStringLiteral("NetConnectionID")).toString().isEmpty())
+                        rest.append(item);
+                    else
+                        named.append(item);
+                for (const auto &item : rest)
+                    named.append(item);
+                items = named;
+            }
             if (list)
             {
                 QStringList fields;

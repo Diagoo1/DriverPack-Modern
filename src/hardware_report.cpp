@@ -336,8 +336,68 @@ static quint64 graphicsMemory(const QString &instance)
     RegCloseKey(key);
     return bytes;
 }
-static QString display(const QString &key, QString value)
+// Windows reports many facts as numbers of a list; this gives their meaning.
+static QString codeMeaning(const QString &key, int code)
 {
+    struct Meaning { const char *key; int code; const char *text; };
+    static const Meaning meanings[] = {
+        {"DriveType", 2, "Removable disk"}, {"DriveType", 3, "Local disk"}, {"DriveType", 4, "Network drive"},
+        {"DriveType", 5, "CD or DVD drive"}, {"DriveType", 6, "RAM disk"},
+        {"NetConnectionStatus", 0, "Not connected"}, {"NetConnectionStatus", 1, "Connecting"},
+        {"NetConnectionStatus", 2, "Connected"}, {"NetConnectionStatus", 3, "Disconnecting"},
+        {"NetConnectionStatus", 4, "Adapter not present"}, {"NetConnectionStatus", 5, "Turned off"},
+        {"NetConnectionStatus", 6, "Adapter fault"}, {"NetConnectionStatus", 7, "Not connected"},
+        {"NetConnectionStatus", 8, "Signing in"}, {"NetConnectionStatus", 9, "Connected"},
+        {"BatteryStatus", 1, "On battery"}, {"BatteryStatus", 2, "Plugged in"}, {"BatteryStatus", 3, "Fully charged"},
+        {"BatteryStatus", 4, "Low"}, {"BatteryStatus", 5, "Very low"}, {"BatteryStatus", 6, "Charging"},
+        {"BatteryStatus", 7, "Charging"}, {"BatteryStatus", 8, "Charging"}, {"BatteryStatus", 9, "Charging"},
+        {"BatteryStatus", 11, "Partly charged"},
+        {"ChassisTypes", 3, "Desktop computer"}, {"ChassisTypes", 4, "Desktop computer"},
+        {"ChassisTypes", 6, "Desktop computer"}, {"ChassisTypes", 7, "Desktop computer"},
+        {"ChassisTypes", 8, "Laptop"}, {"ChassisTypes", 9, "Laptop"}, {"ChassisTypes", 10, "Laptop"},
+        {"ChassisTypes", 14, "Laptop"}, {"ChassisTypes", 13, "All-in-one computer"}, {"ChassisTypes", 30, "Tablet"},
+        {"ChassisTypes", 31, "Laptop"}, {"ChassisTypes", 32, "Tablet"}, {"ChassisTypes", 35, "Mini computer"}};
+    for (const Meaning &meaning : meanings)
+        if (meaning.code == code && key == QLatin1String(meaning.key))
+            return QString::fromLatin1(meaning.text);
+    return QString();
+}
+static QString display(const QString &key, QString value, bool network = false)
+{
+    value = value.trimmed();
+    bool number = false;
+    const double amount = value.toDouble(&number);
+    if (number)
+    {
+        const QString meaning = codeMeaning(key, int(qBound(-1.0, amount, 1000.0)));
+        if (!meaning.isEmpty())
+            return meaning;
+        if (key == QStringLiteral("Speed"))
+        {
+            if (!network)
+                return amount > 0 ? value + QStringLiteral(" MHz") : QString();
+            // An adapter without a connection reports the largest number there is.
+            if (amount <= 0 || amount > 1e13)
+                return QString();
+            return amount >= 1e9 ? QString::number(amount / 1e9, 'g', 3) + QStringLiteral(" Gbps")
+                                 : QString::number(amount / 1e6, 'g', 4) + QStringLiteral(" Mbps");
+        }
+        if (key == QStringLiteral("EstimatedChargeRemaining"))
+            return value + QLatin1Char('%');
+        if (key == QStringLiteral("DesignVoltage"))
+            return amount > 0 ? QString::number(amount / 1000, 'f', 1) + QStringLiteral(" V") : QString();
+        // 71582788 minutes stands for "not known while plugged in".
+        if (key == QStringLiteral("EstimatedRunTime"))
+            return amount > 0 && amount < 6000
+                       ? QStringLiteral("%1:%2").arg(int(amount) / 60).arg(int(amount) % 60, 2, 10, QLatin1Char('0'))
+                       : QString();
+        if (key == QStringLiteral("CurrentHorizontalResolution") || key == QStringLiteral("CurrentVerticalResolution"))
+            return value + QStringLiteral(" px");
+    }
+    if (value == QStringLiteral("GenuineIntel"))
+        return QStringLiteral("Intel");
+    if (value == QStringLiteral("AuthenticAMD"))
+        return QStringLiteral("AMD");
     if (key == QStringLiteral("WorkingSetSize"))
     {
         bool ok = false;
@@ -627,7 +687,8 @@ static QJsonObject collect()
                     VariantInit(&v);
                     if (SUCCEEDED(item.value->Get(reinterpret_cast<LPCWSTR>(property.utf16()), 0, &v, 0, 0)))
                     {
-                        const QString text = display(property, variantText(v));
+                        const QString text = display(property, variantText(v),
+                                                     qstrcmp(query.klass, "Win32_NetworkAdapter") == 0);
                         if (!text.isEmpty())
                             values.insert(property, text);
                     }
