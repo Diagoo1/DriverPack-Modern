@@ -24,6 +24,7 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wininet.h>
+#include "windows_tls.h"
 #endif
 
 namespace OnlinePackages {
@@ -149,6 +150,7 @@ static QByteArray get(const QUrl &url,qint64 offset,qint64 length,qint64 fileSiz
     if(!url.isValid() || url.host().isEmpty() || !url.userInfo().isEmpty() || (url.scheme()!=QStringLiteral("https") && url.scheme()!=QStringLiteral("http")))fail(QStringLiteral("Invalid download URL."));
     cancelled(stop);InternetHandle session(InternetOpenW(L"DriverPack Modern / explicit verified package download",INTERNET_OPEN_TYPE_PRECONFIG,0,0,0));
     if(!session.value)fail(QStringLiteral("Windows could not open an Internet session."));
+    enableModernTls(session.value);
     DWORD timeout=timeoutMs;for(DWORD option:{INTERNET_OPTION_CONNECT_TIMEOUT,INTERNET_OPTION_SEND_TIMEOUT,INTERNET_OPTION_RECEIVE_TIMEOUT})InternetSetOptionW(session.value,option,&timeout,sizeof(timeout));
     const QString header=offset>=0?QStringLiteral("Range: bytes=%1-%2\r\nAccept-Encoding: identity\r\n").arg(offset).arg(offset+length-1):QStringLiteral("Accept-Encoding: identity\r\n");
     const QString encoded=QString::fromLatin1(url.toEncoded());

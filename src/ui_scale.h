@@ -8,6 +8,7 @@ void prepareEnvironment();
 int effectivePercent();
 bool restartAfterParent(int argc,char **argv);
 bool administrator();
-QString restartElevated();
+// Returns 0 once the elevated copy has started, otherwise the Windows error code.
+quint32 restartElevated(const QString &library=QString());
 }
 #endif

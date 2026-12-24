@@ -22,17 +22,19 @@ bool administrator(){
     return false;
 #endif
 }
-QString restartElevated(){
+quint32 restartElevated(const QString &library){
 #ifdef Q_OS_WIN
     const QString executable=QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     const QString directory=QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
-    const QString arguments=QStringLiteral("--restart-after %1").arg(QCoreApplication::applicationPid());
+    QString arguments=QStringLiteral("--restart-after %1").arg(QCoreApplication::applicationPid());
+    // Forward slashes: a trailing backslash would escape the closing quote.
+    if(!library.isEmpty())arguments+=QStringLiteral(" --library \"%1\"").arg(QDir::fromNativeSeparators(library));
     SHELLEXECUTEINFOW info={};info.cbSize=sizeof(info);info.fMask=SEE_MASK_NOCLOSEPROCESS|SEE_MASK_FLAG_NO_UI;
     info.lpVerb=L"runas";info.lpFile=reinterpret_cast<LPCWSTR>(executable.utf16());info.lpParameters=reinterpret_cast<LPCWSTR>(arguments.utf16());info.lpDirectory=reinterpret_cast<LPCWSTR>(directory.utf16());info.nShow=SW_SHOWNORMAL;
-    if(!ShellExecuteExW(&info))return QString::number(GetLastError());
-    if(info.hProcess)CloseHandle(info.hProcess);return QString();
+    if(!ShellExecuteExW(&info)){const DWORD error=GetLastError();return error?error:ERROR_GEN_FAILURE;}
+    if(info.hProcess)CloseHandle(info.hProcess);return 0;
 #else
-    return QStringLiteral("Windows only");
+    Q_UNUSED(library);return 1;
 #endif
 }
 static int effective=100;

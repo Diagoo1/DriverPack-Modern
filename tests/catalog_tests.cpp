@@ -179,6 +179,25 @@ int main(int argc, char **argv)
               "main ID strips subsystem");
         check(catalog.find(id, QStringLiteral("10.0x64"), 200, 256, true).isEmpty(),
               "legacy schema without failover remains supported");
+        check(driverpack::vendorMarkers(QStringLiteral("ASUSTeK COMPUTER INC.")) == QStringList(QStringLiteral("asus")) &&
+                  driverpack::vendorMarkers(QStringLiteral("Micro-Star International Co., Ltd.")) == QStringList(QStringLiteral("msi")) &&
+                  driverpack::vendorMarkers(QStringLiteral("Hewlett-Packard")) == QStringList(QStringLiteral("hp")) &&
+                  driverpack::vendorMarkers(QStringLiteral("Gigabyte Technology Co., Ltd.")) == QStringList(QStringLiteral("gigabyte")) &&
+                  driverpack::vendorMarkers(QStringLiteral("LG Electronics")) == QStringList(QStringLiteral("lg")) &&
+                  driverpack::vendorMarkers(QStringLiteral("Sony Corporation")) == QStringList(QStringLiteral("sony")),
+              "manufacturer names map to catalog vendors");
+        check(driverpack::vendorMarkers(QStringLiteral("Algorithm Connect")).isEmpty() &&
+                  driverpack::vendorMarkers(QString()).isEmpty(),
+              "short vendor names match whole words only");
+        // Type 0 with no strings, then type 1 whose manufacturer is string 2.
+        const QByteArray smbios = QByteArray(8, '\0') + QByteArray::fromHex("000400000000") +
+                                  QByteArray::fromHex("010601000201") + QByteArray("Model\0Sony Corporation\0\0", 24);
+        check(driverpack::smbiosManufacturer(smbios) == QStringLiteral("Sony Corporation"),
+              "SMBIOS system manufacturer read from its string index");
+        check(driverpack::smbiosManufacturer(smbios.left(26)).isEmpty() &&
+                  driverpack::smbiosManufacturer(QByteArray()).isEmpty() &&
+                  driverpack::smbiosManufacturer(QByteArray(64, '\0')).isEmpty(),
+              "truncated SMBIOS data gives no manufacturer");
         driverpack::Match platform;
         platform.allow = QStringLiteral("[\"asus\",\"notebook\"]");
         check(driverpack::platformApplicable(platform, QStringList() << QStringLiteral("ASUS")

@@ -1,5 +1,6 @@
 #include "ui_font.h"
 #include "title_bar.h"
+#include "motion.h"
 #include "theme.h"
 #include "appearance.h"
 #include "vector_icons.h"
@@ -54,16 +55,16 @@ TitleBar::TitleBar(QWidget *parent)
     m_status->setAttribute(Qt::WA_TransparentForMouseEvents);
     l->addWidget(m_status);
     m_status->setMinimumWidth(120);m_status->setMaximumWidth(260);m_status->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
-    QGraphicsOpacityEffect *statusFade=new QGraphicsOpacityEffect(m_status);statusFade->setOpacity(1);m_status->setGraphicsEffect(statusFade);
     QTimer *messages=new QTimer(this);messages->setObjectName(QStringLiteral("headerPhraseTimer"));messages->setInterval(6500);
-    connect(messages,&QTimer::timeout,this,[this,statusFade](){
+    connect(messages,&QTimer::timeout,this,[this](){
+        if(!Motion::idleAllowed() || !Motion::onScreen(this))return;
         static int phrase=0;
         const QStringList en=QStringList()<<QStringLiteral("Your drivers. Clearly organized.")<<QStringLiteral("Find the right match for your PC.")<<QStringLiteral("A smoother Windows experience.");
         const QStringList ar=QStringList()<<QString::fromUtf8("تعريفات جهازك، بوضوح.")<<QString::fromUtf8("اعثر على المطابقة المناسبة لجهازك.")<<QString::fromUtf8("تجربة ويندوز أكثر سلاسة.");
         phrase=(phrase+1)%en.size();const QString next=m_arabic?ar[phrase]:en[phrase];
-        if(qApp->property("reduceMotion").toBool()){statusFade->setOpacity(1);m_status->setText(next);return;}
+        QGraphicsOpacityEffect *statusFade=new QGraphicsOpacityEffect(m_status);statusFade->setOpacity(1);m_status->setGraphicsEffect(statusFade);
         QPropertyAnimation *out=new QPropertyAnimation(statusFade,"opacity",m_status);out->setDuration(120);out->setStartValue(1.0);out->setEndValue(0.0);
-        connect(out,&QPropertyAnimation::finished,this,[this,statusFade,next](){m_status->setText(next);QPropertyAnimation *in=new QPropertyAnimation(statusFade,"opacity",m_status);in->setDuration(180);in->setStartValue(0.0);in->setEndValue(1.0);in->start(QAbstractAnimation::DeleteWhenStopped);});out->start(QAbstractAnimation::DeleteWhenStopped);
+        connect(out,&QPropertyAnimation::finished,this,[this,statusFade,next](){m_status->setText(next);QPropertyAnimation *in=new QPropertyAnimation(statusFade,"opacity",m_status);in->setDuration(180);in->setStartValue(0.0);in->setEndValue(1.0);connect(in,&QPropertyAnimation::finished,this,[this](){m_status->setGraphicsEffect(0);});in->start(QAbstractAnimation::DeleteWhenStopped);});out->start(QAbstractAnimation::DeleteWhenStopped);
     });messages->start();
     l->addSpacing(12);
     m_theme=createButton(QStringLiteral("moon"),QStringLiteral("titleAction"),QStringLiteral("Switch to dark mode"));m_theme->setObjectName(QStringLiteral("titleThemeToggle"));m_theme->setCheckable(true);l->addWidget(m_theme);

@@ -14,7 +14,7 @@ SOURCES += \
     src/online_packages.cpp \
     src/online_worker.cpp \
     src/support_report.cpp \
-    src/appearance.cpp src/window_motion.cpp \
+    src/appearance.cpp src/window_motion.cpp src/motion.cpp \
     src/single_instance.cpp \
     src/scan_report.cpp \
     src/automation_plan.cpp \
@@ -49,7 +49,7 @@ HEADERS += \
     src/online_packages.h \
     src/online_worker.h \
     src/support_report.h \
-    src/appearance.h src/window_motion.h \
+    src/appearance.h src/window_motion.h src/motion.h src/windows_tls.h \
     src/single_instance.h \
     src/scan_report.h \
     src/searchable_language_combo.h \

@@ -235,11 +235,11 @@ int main(int argc, char **argv)
                     return;
                 *opening = true;
                 QTimer::singleShot(
-                    qMax(0, 1600 - int(startupClock->elapsed())), &window,
+                    qMax(0, 700 - int(startupClock->elapsed())), &window,
                     [&window, guard, probing, probe, startupClock, &app]()
                     {
                         auto completion = new QPropertyAnimation(guard.data(), "progress", &window);
-                        completion->setDuration(300);
+                        completion->setDuration(180);
                         completion->setStartValue(guard ? guard->progress() : 88);
                         completion->setEndValue(100);
                         completion->setEasingCurve(QEasingCurve::OutCubic);

@@ -7,6 +7,7 @@
 #include "download_cache_cleanup.h"
 #include "software_setup_status.h"
 #include "about_page.h"
+#include "motion.h"
 #include "appearance.h"
 #include "app_settings.h"
 #include "engine_bridge.h"
@@ -43,6 +44,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <wininet.h>
+#include "windows_tls.h"
 #endif
 
 namespace
@@ -433,8 +435,10 @@ class ContentLoader : public QWidget
         connect(&tick, &QTimer::timeout, this,
                 [this]()
                 {
+                    if (!Motion::onScreen(this))
+                        return;
                     phase = (phase + 1) % 60;
-                    update();
+                    update(QRect(width() / 2 - 40, height() / 2 - 78, 80, 80));
                 });
         show();
         raise();
@@ -687,6 +691,12 @@ class DriverChevron : public QAbstractButton
     void setOpen(bool open)
     {
         animation.stop();
+        if (!Motion::allowed())
+        {
+            amount = open ? 1. : 0.;
+            update();
+            return;
+        }
         animation.setStartValue(amount);
         animation.setEndValue(open ? 1. : 0.);
         animation.start();
@@ -736,7 +746,7 @@ class DriverAlternatives : public QWidget
         setObjectName(QStringLiteral("driverAlternatives"));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setFixedHeight(0);
-        animation.setDuration(200);
+        animation.setDuration(150);
         animation.setEasingCurve(QEasingCurve::OutCubic);
         connect(&animation, &QVariantAnimation::valueChanged, this,
                 [this](const QVariant &v) { setFixedHeight(v.toInt()); });
@@ -937,6 +947,12 @@ class HeroButton : public QPushButton
     void animate(qreal target)
     {
         hover.stop();
+        if (!Motion::allowed())
+        {
+            amount = target;
+            update();
+            return;
+        }
         hover.setStartValue(amount);
         hover.setEndValue(target);
         hover.start();
@@ -1173,13 +1189,13 @@ QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
 DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     : QWidget(parent), m_demo(demo), m_capture(capture)
 {
-    qApp->setProperty("reduceMotion", false);
     setObjectName(QStringLiteral("driverPackShell"));
     setProperty("readOnlyPreview", m_capture || m_demo);
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     setMinimumSize(560, 360);
     resize(640, 440);
     m_settings = createAppSettings(QString(), this, false);
+    applyMotion();
     m_mode = m_settings->value(QStringLiteral("driverpack/defaultRecommendations"), false).toBool() ? 2 : 0;
     m_language = m_settings->value(QStringLiteral("language"), QStringLiteral("english")).toString();
     UiLanguage::setLanguage(m_language);
@@ -1271,6 +1287,13 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
             });
     connect(m_engine, &EngineBridge::toolFinished, this,
             [this](const QString &s) { showMessage(t("Windows operation", "عملية ويندوز"), s); });
+    connect(m_engine, &EngineBridge::toolFailed, this,
+            [this](const QString &e)
+            {
+                showMessage(t("The operation did not complete", "لم تكتمل العملية"),
+                            t("Your library and selections were not changed.\n\n%1",
+                              "لم تتغير المكتبة أو العناصر المحددة.\n\n%1").arg(e));
+            });
     connect(m_engine, &EngineBridge::snapshotSaved, this,
             [this](const QString &s) { showMessage(t("Report saved", "تم حفظ التقرير"), s); });
     connect(m_catalog, &DriverCatalog::changed, this, [this]() { updateCounts(); });
@@ -1304,8 +1327,11 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
         for (const QString &id :
              m_settings->value(QStringLiteral("driverpack/pendingSoftwareReview")).toStringList())
             m_programSelection.insert(id);
-        m_settings->remove(QStringLiteral("driverpack/pendingReview"));
-        m_settings->remove(QStringLiteral("driverpack/pendingSoftwareReview"));
+        const QVariantMap versions = m_settings->value(QStringLiteral("driverpack/pendingVersions")).toMap();
+        for (auto it = versions.begin(); it != versions.end(); ++it)
+            m_wantedVersions.insert(it.key(), it.value().toString());
+        m_resumeReview = !m_wanted.isEmpty();
+        clearPendingReview();
     }
     UiLanguage::setLanguage(m_language);
     UiFont::applyLanguage(m_language);
@@ -1396,8 +1422,17 @@ bool DriverPackShell::nativeEvent(const QByteArray &, void *message, long *resul
             return true;
         }
     }
+    if (event->message == WM_SETTINGCHANGE || event->message == WM_POWERBROADCAST)
+        QTimer::singleShot(0, this, [this]() { applyMotion(); });
     if (event->message == WM_SETTINGCHANGE && m_themeMode == QStringLiteral("system"))
-        QTimer::singleShot(0, this, [this]() { appearance(); });
+        QTimer::singleShot(0, this,
+                           [this]()
+                           {
+                               const bool before = m_dark;
+                               appearance();
+                               if (before != m_dark)
+                                   refreshThemedPages();
+                           });
     return false;
 }
 #endif
@@ -1824,6 +1859,12 @@ void DriverPackShell::beginScan()
         m_root->setCurrentWidget(m_loading);
     m_engine->requestInventory(m_demo);
 }
+// Identifies a package version across two scans; engine tokens are per scan.
+static QString candidateKey(const DriverCandidate &c)
+{
+    return (QStringList() << c.packageSource << c.inf << c.section << c.hardwareId << c.version << c.date)
+        .join(QLatin1Char('|'));
+}
 void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
 {
     for (auto overlay :
@@ -1846,9 +1887,22 @@ void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
     if (m_settings->value(QStringLiteral("driverpack/defaultRecommendations"), false).toBool())
         selectRecommended();
     for (int i = 0; i < m_catalog->size(); ++i)
-        if (m_wanted.contains(m_catalog->entryRef(i).device.instanceId))
-            m_catalog->setSelected(i, true);
+    {
+        const QString id = m_catalog->entryRef(i).device.instanceId;
+        if (!m_wanted.contains(id))
+            continue;
+        m_catalog->setSelected(i, true);
+        const QString version = m_wantedVersions.value(id);
+        const auto candidates = m_catalog->entryRef(i).candidates;
+        for (int c = 1; !version.isEmpty() && c < candidates.size(); ++c)
+            if (candidateKey(candidates.at(c)) == version)
+            {
+                m_catalog->chooseCandidate(i, c);
+                break;
+            }
+    }
     m_wanted.clear();
+    m_wantedVersions.clear();
     if (m_catalog->selectedDrivers() || !m_programSelection.isEmpty())
         m_mode = 1;
     const bool first = m_initial;
@@ -1862,7 +1916,9 @@ void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
     }
     m_initial = false;
     startPage();
-    if (first && !m_settings->value(QStringLiteral("driverpack/startExpert"), false).toBool())
+    const bool resume = m_resumeReview;
+    m_resumeReview = false;
+    if (first && !resume && !m_settings->value(QStringLiteral("driverpack/startExpert"), false).toBool())
         m_root->setCurrentWidget(m_start);
     else
         expert(m_page);
@@ -2404,7 +2460,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
                 frame->setContentsMargins(0, 0, 0, 0);
                 frame->setSpacing(0);
                 frame->addWidget(new DialogHeader(t("Additional information", "المعلومات الإضافية"),
-                                                  QStringLiteral("layers"), &panel, m_arabic));
+                                                  QStringLiteral("layers"), &panel, UiLanguage::isRtl()));
                 auto content = new QWidget(&panel);
                 auto layout = new QVBoxLayout(content);
                 layout->setContentsMargins(24, 18, 24, 22);
@@ -2492,7 +2548,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
             const auto e = m_catalog->entry(i);
             auto alternatives = new DriverAlternatives(family);
             auto versions = new QVBoxLayout(alternatives->canvas());
-            versions->setContentsMargins(m_arabic ? 4 : 48, 0, m_arabic ? 48 : 4, 0);
+            versions->setContentsMargins(UiLanguage::isRtl() ? 4 : 48, 0, UiLanguage::isRtl() ? 48 : 4, 0);
             versions->setSpacing(4);
             alternatives->populate = [this, i, versions, e]()
             {
@@ -3106,7 +3162,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
     frame->addWidget(
-        new DialogHeader(t("Program editor", "تعديل البرامج"), QStringLiteral("apps"), &dialog, m_arabic));
+        new DialogHeader(t("Program editor", "تعديل البرامج"), QStringLiteral("apps"), &dialog, UiLanguage::isRtl()));
     auto content = new QWidget;
     auto box = new QVBoxLayout(content);
     box->setContentsMargins(24, 18, 24, 22);
@@ -4652,17 +4708,12 @@ void DriverPackShell::buildSettings(QWidget *page)
     setting(box, "Offer restart when required", "عرض إعادة التشغيل عند الحاجة",
             "Show the restart action on the result page when Windows requires a restart.",
             "إظهار زر إعادة التشغيل في صفحة النتيجة عندما يطلب ويندوز ذلك.",
-            QStringLiteral("installation/rebootAfter"), false);
+            QStringLiteral("installation/rebootAfter"), true);
     auto backup = action(t("Create a driver backup…", "إنشاء نسخة احتياطية للتعريفات…"), body);
     connect(backup, &QPushButton::clicked, this,
             [this]()
             {
-                if (m_capture || busy())
-                    return;
-                const QString folder = QFileDialog::getExistingDirectory(
-                    this, t("Driver backup folder", "مجلد النسخة الاحتياطية"));
-                if (!folder.isEmpty())
-                    m_engine->requestBackup(folder);
+                toolAction(QStringLiteral("backup"));
             });
     box->addWidget(backup, 0, Qt::AlignLeading);
     category(t("Matching", "المطابقة"), QStringLiteral("chip"));
@@ -4697,6 +4748,30 @@ void DriverPackShell::buildSettings(QWidget *page)
             [this, theme](int i) { setDark(theme->itemData(i).toString()); });
     appearanceRow->addWidget(theme);
     appearanceBox->addLayout(appearanceRow);
+    auto motionRow = new QHBoxLayout;
+    auto motionLabels = new QVBoxLayout;
+    motionLabels->addWidget(copy(t("Animation", "الحركة"), body, "settingTitle"));
+    motionLabels->addWidget(copy(t("Calm switches itself off on battery, in remote sessions and on Windows XP.",
+                                   "الوضع الهادئ يتوقف تلقائيًا على البطارية وفي الجلسات البعيدة وعلى ويندوز XP."),
+                                 body, "caption"));
+    motionRow->addLayout(motionLabels, 1);
+    auto motion = new SearchableLanguageCombo(body);
+    motion->setMinimumWidth(300);
+    motion->setObjectName(QStringLiteral("motionSelector"));
+    motion->addItem(t("Calm", "هادئة"), QStringLiteral("calm"));
+    motion->addItem(t("Full", "كاملة"), QStringLiteral("full"));
+    motion->addItem(t("None", "بدون"), QStringLiteral("none"));
+    motion->setCurrentIndex(qMax(0, motion->findData(m_settings->value(QStringLiteral("driverpack/motion"),
+                                                                       QStringLiteral("calm")))));
+    connect(motion, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
+            [this, motion](int i)
+            {
+                m_settings->setValue(QStringLiteral("driverpack/motion"), motion->itemData(i).toString());
+                m_settings->sync();
+                applyMotion();
+            });
+    motionRow->addWidget(motion);
+    appearanceBox->addLayout(motionRow);
     box->addWidget(appearanceCard);
     auto packs = new QHBoxLayout;
     auto import = action(t("Import theme…", "استيراد ثيم…"), body);
@@ -4786,13 +4861,32 @@ void DriverPackShell::applyLanguage(const QString &locale)
     else
         expert(m_page);
 }
+void DriverPackShell::applyMotion()
+{
+    // Visual self-checks measure real transitions, so they never depend on this PC's power state.
+    Motion::apply(m_capture ? QStringLiteral("full")
+                            : m_settings->value(QStringLiteral("driverpack/motion"), QStringLiteral("calm"))
+                                  .toString());
+}
 void DriverPackShell::setDark(const QString &mode)
 {
     m_themeMode = mode;
     m_settings->setValue(QStringLiteral("theme/mode"), mode);
     appearance();
+    refreshThemedPages();
+}
+void DriverPackShell::refreshThemedPages()
+{
+    if (QApplication::activeModalWidget())
+        return; // An open dialog may still refer to the page behind it.
+    // Cards on these pages carry explicit colours. The progress page is left alone:
+    // rebuilding it would discard the live state of a running operation.
     if (m_root->currentWidget() == m_expert)
         expert(m_page);
+    else if (m_root->currentWidget() == m_final)
+        finalPage();
+    if (!m_initial && m_start->layout())
+        startPage();
 }
 void DriverPackShell::restoreDefaults()
 {
@@ -4818,7 +4912,19 @@ void DriverPackShell::windowsTool(const QString &file, const QStringList &args)
 #ifdef Q_OS_WIN
     WCHAR system[MAX_PATH] = {};
     if (GetSystemDirectoryW(system, MAX_PATH))
-        QProcess::startDetached(QDir(QString::fromWCharArray(system)).filePath(file), args);
+    {
+        QString program = QDir(QString::fromWCharArray(system)).filePath(file);
+        QStringList arguments = args;
+        if (file == QStringLiteral("SystemPropertiesProtection.exe") && !QFileInfo(program).isFile())
+        {
+            // Windows XP keeps System Restore on a tab of the System panel.
+            program = QDir(QString::fromWCharArray(system)).filePath(QStringLiteral("control.exe"));
+            arguments = QStringList() << QStringLiteral("sysdm.cpl,,4");
+        }
+        if (!QProcess::startDetached(program, arguments))
+            showMessage(t("Windows tool", "أداة ويندوز"),
+                        t("Windows could not open %1.", "تعذر على ويندوز فتح %1.").arg(file));
+    }
 #else
     Q_UNUSED(file);
     Q_UNUSED(args);
@@ -4915,12 +5021,25 @@ void DriverPackShell::toolAction(const QString &id)
     {
         if (confirm(t("System restore", "استعادة النظام"),
                     t("Create a Windows restore point now? Administrator rights are required.",
-                      "إنشاء نقطة استعادة لويندوز الآن؟ تحتاج صلاحيات المسؤول.")))
+                      "إنشاء نقطة استعادة لويندوز الآن؟ تحتاج صلاحيات المسؤول.")) &&
+            administratorReady(t("Then choose the restore point again.", "ثم اختر نقطة الاستعادة مرة أخرى.")))
             m_engine->requestRestorePoint();
         return;
     }
     if (id == QStringLiteral("backup"))
     {
+#ifdef Q_OS_WIN
+        if (QSysInfo::windowsVersion() < QSysInfo::WV_WINDOWS8_1)
+        {
+            showMessage(t("Driver backup", "النسخة الاحتياطية للتعريفات"),
+                        t("Backing up installed drivers needs Windows 8.1 or later.",
+                          "النسخ الاحتياطي للتعريفات المثبتة يتطلب ويندوز 8.1 أو أحدث."));
+            return;
+        }
+#endif
+        if (!administratorReady(t("Then choose the driver backup again.",
+                                  "ثم اختر النسخة الاحتياطية للتعريفات مرة أخرى.")))
+            return;
         const QString folder =
             QFileDialog::getExistingDirectory(this, t("Backup destination", "وجهة النسخة الاحتياطية"));
         if (!folder.isEmpty())
@@ -5008,7 +5127,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
     frame->addWidget(new DialogHeader(t("Driver information", "معلومات التعريف"),
-                                      deviceIcon(e.device.deviceClass), dialog, m_arabic));
+                                      deviceIcon(e.device.deviceClass), dialog, UiLanguage::isRtl()));
     auto content = new QWidget(dialog);
     auto box = new QVBoxLayout(content);
     box->setContentsMargins(22, 18, 22, 22);
@@ -5190,7 +5309,7 @@ void DriverPackShell::reportDialog()
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
     frame->addWidget(
-        new DialogHeader(t("Report an error", "الإبلاغ عن مشكلة"), QStringLiteral("bug"), &dialog, m_arabic));
+        new DialogHeader(t("Report an error", "الإبلاغ عن مشكلة"), QStringLiteral("bug"), &dialog, UiLanguage::isRtl()));
     auto content = new QWidget(&dialog);
     auto box = new QVBoxLayout(content);
     box->setContentsMargins(24, 18, 24, 22);
@@ -5303,6 +5422,7 @@ class DrpSoftwareFetch : public QThread
             internet.value = InternetOpenW(L"DriverPackModern/0.4", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
             if (!internet.value)
                 throw std::runtime_error("Cannot initialize the Windows HTTPS client.");
+            enableModernTls(internet.value);
             DWORD timeout = 12000;
             InternetSetOptionW(internet.value, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
             InternetSetOptionW(internet.value, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
@@ -5312,7 +5432,11 @@ class DrpSoftwareFetch : public QThread
                                                  INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_NO_UI,
                                              0);
             if (!request.value)
-                throw std::runtime_error("The software download host could not be reached over HTTPS.");
+            {
+                const DWORD code = GetLastError();
+                throw std::runtime_error(("The software download host could not be reached over HTTPS (Windows " +
+                                          QByteArray::number(qulonglong(code)) + ").").constData());
+            }
             DWORD code = 0, length = sizeof(code);
             if (!HttpQueryInfoW(request.value, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &code,
                                 &length, 0) ||
@@ -5467,23 +5591,54 @@ void DriverPackShell::installationPage()
                     m_engine->requestStopAfterCurrent();
                 else if (m_softwareActive)
                 {
-                    if (m_setup)
+                    if (m_fetch)
+                        // The transfer's finished handler closes the queue. Showing the
+                        // result now would let it reopen this page a second time.
+                        m_installText->setText(t("Stopping the download…", "جارٍ إيقاف التنزيل…"));
+                    else if (m_setup)
                         showMessage(t("Setup is still open", "المثبت ما زال مفتوحًا"),
                                     t("Close or cancel its own wizard. No remaining setup will be started.",
                                       "أكمل معالج المثبت المفتوح أو ألغِه. لن يبدأ أي مثبت آخر."));
                     else
-                    {
-                        m_softwareActive = false;
-                        m_setupTimer->stop();
-                        m_clock->stop();
-                        finalPage();
-                    }
+                        nextSoftware();
                 }
             });
     box->addWidget(cancel, 0, Qt::AlignTrailing);
     m_root->setCurrentWidget(m_install);
     m_elapsed.restart();
     m_clock->start();
+}
+void DriverPackShell::clearPendingReview()
+{
+    m_settings->remove(QStringLiteral("driverpack/pendingReview"));
+    m_settings->remove(QStringLiteral("driverpack/pendingVersions"));
+    m_settings->remove(QStringLiteral("driverpack/pendingSoftwareReview"));
+    m_settings->sync();
+}
+bool DriverPackShell::administratorReady(const QString &note)
+{
+    if (UiScale::administrator())
+        return true;
+    if (!confirm(t("Administrator access", "صلاحيات المسؤول"),
+                 t("Reopen as Administrator?", "إعادة الفتح كمسؤول؟") + QLatin1Char(' ') + note))
+        return false;
+    const quint32 error = UiScale::restartElevated(m_library);
+    if (!error)
+    {
+        m_restartingElevated = true;
+        QCoreApplication::quit();
+    }
+    else if (SoftwareSetupStatus::cancelled(error))
+        showMessage(t("Administrator access", "صلاحيات المسؤول"),
+                    t("Windows permission was not given. Nothing was changed, and your selection is still "
+                      "here.",
+                      "لم يُمنح إذن ويندوز. لم يتغير شيء، وما زالت العناصر المحددة كما هي."));
+    else
+        showMessage(t("Administrator access", "صلاحيات المسؤول"),
+                    t("Windows could not reopen the program as Administrator. Windows error: %1",
+                      "تعذر على ويندوز إعادة فتح البرنامج كمسؤول. خطأ ويندوز: %1")
+                        .arg(error));
+    return false;
 }
 void DriverPackShell::startInstall()
 {
@@ -5541,20 +5696,22 @@ void DriverPackShell::startInstall()
         for (const auto &e : m_catalog->entries())
             if (e.checked)
                 ids << e.device.instanceId;
+        QVariantMap versions;
+        for (const auto &e : m_catalog->entries())
+            if (e.checked && e.chosenCandidate > 0 && e.chosenCandidate < e.candidates.size())
+                versions.insert(e.device.instanceId, candidateKey(e.candidates.at(e.chosenCandidate)));
         m_settings->setValue(QStringLiteral("driverpack/pendingReview"), ids);
+        m_settings->setValue(QStringLiteral("driverpack/pendingVersions"), versions);
         m_settings->setValue(QStringLiteral("driverpack/pendingSoftwareReview"),
                              QStringList(m_programSelection.toList()));
         m_settings->sync();
-        if (confirm(t("Administrator access", "صلاحيات المسؤول"),
-                    t("Reopen as Administrator? The selected items will be reviewed again; installation will "
-                      "not start automatically.",
-                      "إعادة الفتح كمسؤول؟ ستتم مراجعة العناصر مجددًا ولن يبدأ التثبيت تلقائيًا.")))
+        if (!administratorReady(t("The selected items will be reviewed again; installation will not start "
+                                  "automatically.",
+                                  "ستتم مراجعة العناصر مجددًا ولن يبدأ التثبيت تلقائيًا.")))
         {
-            const QString error = UiScale::restartElevated();
-            if (error.isEmpty())
-                QCoreApplication::quit();
-            else
-                showMessage(t("Administrator restart", "إعادة الفتح كمسؤول"), error);
+            // Still here: the request was declined, so nothing may resume next time.
+            if (!m_restartingElevated)
+                clearPendingReview();
         }
         return;
     }
@@ -5674,7 +5831,7 @@ bool DriverPackShell::confirmWithoutRestore(const QString &captureFile)
     RoundedDialog dialog(this);dialog.setObjectName(QStringLiteral("disabledRestoreConfirmation"));
     dialog.resize(qMin(620,width()-40),330);
     auto frame=new QVBoxLayout(&dialog);frame->setContentsMargins(0,0,0,0);frame->setSpacing(0);
-    frame->addWidget(new DialogHeader(t("Restore point unavailable","نقطة الاستعادة غير متاحة"),QStringLiteral("shield"),&dialog,m_arabic));
+    frame->addWidget(new DialogHeader(t("Restore point unavailable","نقطة الاستعادة غير متاحة"),QStringLiteral("shield"),&dialog,UiLanguage::isRtl()));
     auto content=new QWidget(&dialog);auto box=new QVBoxLayout(content);box->setContentsMargins(22,20,22,22);box->setSpacing(18);frame->addWidget(content);
     auto notice=copy(t("System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.","استعادة النظام معطّلة في إعدادات ويندوز، لذلك لم تُنشأ نقطة استعادة. لم يبدأ تثبيت أي تعريف بعد.\n\nهل تريد متابعة تثبيت التعريفات المحددة بدون نقطة استعادة؟ يمكنك الإلغاء وتفعيل حماية النظام أولًا."),content);
     notice->setObjectName(QStringLiteral("restoreWarningNotice"));notice->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:16px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff7e4"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#775117")));box->addWidget(notice);
@@ -5729,9 +5886,27 @@ void DriverPackShell::nativeFinished(const sdiomodern::InstallReport &r)
         if (m_resultRows.contains(id))
             m_installItemMap.value(id)->setText(1, state);
     }
-    if (!m_resultFailed && m_pendingSoftware)
+    bool continueSoftware = !m_resultFailed && m_pendingSoftware;
+    if (!continueSoftware && m_pendingSoftware && !m_cancelSoftware && !m_capture && !m_demo &&
+        !r.restoreFailed && !r.cancelled && r.error.empty() && !r.items.empty())
+        continueSoftware = confirm(t("Some drivers were not installed", "لم تُثبّت بعض التعريفات"),
+                                   t("Continue with the selected software setups? The driver results will "
+                                     "still be listed at the end.",
+                                     "هل تريد متابعة تثبيت البرامج المحددة؟ ستظهر نتيجة التعريفات في النهاية."));
+    if (continueSoftware)
     {
-        QTimer::singleShot(0, this, [this]() { beginSoftware(); });
+        QTimer::singleShot(0, this,
+                           [this]()
+                           {
+                               if (!m_cancelSoftware)
+                               {
+                                   beginSoftware();
+                                   return;
+                               }
+                               m_clock->stop();
+                               m_catalog->invalidateNative();
+                               presentInstallationResult();
+                           });
         return;
     }
     m_pendingSoftware = false;
@@ -5788,6 +5963,8 @@ void DriverPackShell::beginSoftware()
 }
 void DriverPackShell::nextSoftware()
 {
+    if (!m_softwareActive)
+        return; // A queued step arrived after the operation had already closed.
     if (m_cancelSoftware && !m_setup && !(m_fetch && m_fetch->isRunning()))
         m_softwareQueue.clear();
     if (m_softwarePosition >= m_softwareQueue.size())
@@ -5931,8 +6108,11 @@ void DriverPackShell::pollSoftware()
         m_setup = 0;
         const auto program = m_programs[m_currentProgram];
         const QString id = QStringLiteral("software:") + program.id;
-        const bool success = SoftwareSetupStatus::success(code),cancelled=SoftwareSetupStatus::cancelled(code);
-        QString state = success ? t("Setup finished", "انتهى المثبت")
+        const bool existing = SoftwareSetupStatus::alreadyInstalled(code);
+        const bool success = SoftwareSetupStatus::success(code) || existing,
+                   cancelled = SoftwareSetupStatus::cancelled(code);
+        QString state = existing ? t("Another version is already installed", "نسخة أخرى مثبتة بالفعل")
+                                 : success ? t("Setup finished", "انتهى المثبت")
                                 : cancelled?t("Cancelled","أُلغي"):t("Setup stopped (code %1)","توقف المثبت (رمز %1)").arg(code);
         CrashDiagnostics::checkpoint(QStringLiteral("software-exit name=%1 code=%2 confirmedCancellation=%3").arg(program.name).arg(code).arg(cancelled));
         m_resultStates.insert(id, state);
@@ -5940,6 +6120,18 @@ void DriverPackShell::pollSoftware()
             m_installItemMap.value(id)->setText(1, state);
         if (!success)
         {
+            if (!cancelled && m_softwarePosition + 1 < m_softwareQueue.size() &&
+                confirm(t("A setup did not complete", "لم يكتمل أحد المثبتات"),
+                        t("%1 closed with exit code %2. Continue with the remaining setups?",
+                          "أُغلق مثبت %1 برمز الخروج %2. هل تريد متابعة باقي المثبتات؟")
+                            .arg(program.name)
+                            .arg(code)))
+            {
+                m_resultFailed = true;
+                ++m_softwarePosition;
+                nextSoftware();
+                return;
+            }
             m_setupStopped=true;if(cancelled)m_cancelSoftware=true;else m_resultFailed=true;
             m_error=cancelled?t("Software setup was cancelled. Remaining setups were stopped.","أُلغي تثبيت البرنامج. تم إيقاف باقي المثبتات."):
                 t("The installer closed without confirming completion (exit code %1). This can happen after cancellation; remaining setups were stopped.","أُغلق المثبت دون تأكيد اكتماله (رمز الخروج %1). قد يحدث ذلك عند الإلغاء؛ تم إيقاف باقي المثبتات.").arg(code);
@@ -5947,9 +6139,17 @@ void DriverPackShell::pollSoftware()
         }
         else
         {
-            if (code == 3010)
+            if (SoftwareSetupStatus::restartRequired(code))
                 m_lastReboot = true;
             ++m_softwarePosition;
+            if (SoftwareSetupStatus::restarting(code) && m_softwarePosition < m_softwareQueue.size())
+            {
+                m_setupStopped = true;
+                m_error = t("%1 asked Windows to restart now. Remaining setups were not started.",
+                            "طلب %1 إعادة تشغيل ويندوز الآن. لم تبدأ باقي المثبتات.")
+                              .arg(program.name);
+                m_softwareQueue.clear();
+            }
         }
         nextSoftware();
     }
@@ -6002,6 +6202,19 @@ void DriverPackShell::finalPage()
         auto details=copy(m_error,notice);details->setTextInteractionFlags(Qt::TextSelectableByMouse);
         details->setStyleSheet(QStringLiteral("font-size:14px;"));textBox->addWidget(details);box->addWidget(notice);
     }
+    if (m_lastReboot)
+    {
+        auto notice = new SurfaceCard(m_final);
+        auto textBox = new QVBoxLayout(notice);
+        textBox->setContentsMargins(18, 14, 18, 14);
+        auto details = copy(t("Windows needs a restart to finish these changes.",
+                              "يحتاج ويندوز إلى إعادة التشغيل لإكمال هذه التغييرات."),
+                            notice);
+        details->setObjectName(QStringLiteral("resultRestartNotice"));
+        details->setStyleSheet(QStringLiteral("font-size:14px;font-weight:600;"));
+        textBox->addWidget(details);
+        box->addWidget(notice);
+    }
     auto results = new ProjectTable(m_final);
     results->setObjectName(QStringLiteral("operationResults"));
     results->setMinimumHeight(160);
@@ -6049,7 +6262,7 @@ void DriverPackShell::finalPage()
         protection->setIcon(VectorIcons::icon(QStringLiteral("shield"),QColor("#00aaa9"),20));
         commands->addWidget(protection);
     }
-    if (m_lastReboot && m_settings->value(QStringLiteral("installation/rebootAfter"), false).toBool())
+    if (m_lastReboot && m_settings->value(QStringLiteral("installation/rebootAfter"), true).toBool())
     {
         auto restart = action(t("Restart computer…", "إعادة تشغيل الكمبيوتر…"), m_final);
         restart->setObjectName(QStringLiteral("resultRestartAction"));
@@ -6123,6 +6336,14 @@ int DriverPackShell::capture(const QString &folder)
         probe->hide();probe->setValue(400);if(qAbs(probe->visualProgress()-.4)>.001 || probe->remainingAnimationMs())return 168;
         probe->show();events(40);if(probe->remainingAnimationMs())return 169;
         qApp->setProperty("reduceMotion",true);probe->setValue(1000);if(probe->visualProgress()!=1 || probe->remainingAnimationMs())return 170;qApp->setProperty("reduceMotion",false);
+        {
+            const Motion::Environment idle = {false, false, false, false}, battery = {false, true, false, false},
+                                      xp = {true, false, false, false};
+            const QString calm = QStringLiteral("calm"), full = QStringLiteral("full"), none = QStringLiteral("none");
+            if (Motion::reduced(calm, idle) || !Motion::reduced(calm, battery) || !Motion::reduced(calm, xp) ||
+                Motion::reduced(full, battery) || !Motion::reduced(none, idle))
+                return 178;
+        }
         QJsonObject progressProof;progressProof.insert(QStringLiteral("realValueImmediately"),1000);progressProof.insert(QStringLiteral("firstVisualSample"),first);progressProof.insert(QStringLiteral("secondVisualSample"),second);progressProof.insert(QStringLiteral("retargetContinuous"),true);progressProof.insert(QStringLiteral("hiddenAndReducedMotionSnap"),true);QFile proof(QDir(folder).filePath(QStringLiteral("progress-animation-checks.json")));if(proof.open(QIODevice::WriteOnly))proof.write(QJsonDocument(progressProof).toJson());delete probe;
         for(const QString &locale:{QStringLiteral("english"),QStringLiteral("arabic")})for(bool dark:{false,true}) {
             applyLanguage(locale);m_themeMode=dark?QStringLiteral("dark"):QStringLiteral("light");appearance();m_restoreFailed=true;m_resultFailed=true;m_lastReboot=false;
@@ -6150,7 +6371,8 @@ int DriverPackShell::capture(const QString &folder)
     m_lastReboot = true;
     m_settings->setValue(QStringLiteral("installation/rebootAfter"), false);
     finalPage();
-    if (m_final->findChild<QPushButton *>(QStringLiteral("resultRestartAction")))
+    if (m_final->findChild<QPushButton *>(QStringLiteral("resultRestartAction")) ||
+        !m_final->findChild<QLabel *>(QStringLiteral("resultRestartNotice")))
         return 154;
     m_settings->setValue(QStringLiteral("installation/rebootAfter"), true);
     finalPage();

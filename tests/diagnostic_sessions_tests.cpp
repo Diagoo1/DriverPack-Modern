@@ -43,6 +43,8 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);int checks=0;auto
     check(!QDir(extra).exists()&&QDir(onlyCrash).exists()&&QDir(active2).exists(),"manual clear preserves current and latest crash");
     check(SoftwareSetupStatus::success(0)&&SoftwareSetupStatus::success(3010),"success and reboot codes");
     check(SoftwareSetupStatus::cancelled(1602)&&SoftwareSetupStatus::cancelled(1223),"documented cancellation codes");
+    check(SoftwareSetupStatus::success(1641)&&SoftwareSetupStatus::restartRequired(1641)&&SoftwareSetupStatus::restartRequired(3010)&&!SoftwareSetupStatus::restartRequired(0),"restart codes");
+    check(SoftwareSetupStatus::alreadyInstalled(1638)&&!SoftwareSetupStatus::success(1638)&&!SoftwareSetupStatus::cancelled(1638),"existing version is neither success nor cancellation");
     check(!SoftwareSetupStatus::cancelled(2)&&!SoftwareSetupStatus::success(2),"code 2 cannot prove cancellation or success");
     QTemporaryDir library;const QString cache=QDir(library.path()).filePath(QStringLiteral("drivers/.driverpack-modern-downloads"));const QString hash=QDir(cache).filePath(QString(40,QLatin1Char('a')));QDir().mkpath(hash);
     write(QDir(cache).filePath(QStringLiteral("catalog.torrent")),QByteArray("catalog"));write(QDir(hash).filePath(QStringLiteral("0.block")),QByteArray("cached piece"));

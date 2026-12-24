@@ -345,14 +345,15 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
     markers << QStringLiteral("hooks") << QStringLiteral("dependencies");
     QSettings bios(QStringLiteral("HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\BIOS"),
                    QSettings::NativeFormat);
-    const QString maker = bios.value(QStringLiteral("SystemManufacturer")).toString().toLower();
-    for (const QString &vendor :
-         {QStringLiteral("asus"), QStringLiteral("acer"), QStringLiteral("dell"), QStringLiteral("hp"),
-          QStringLiteral("lenovo"), QStringLiteral("msi"), QStringLiteral("samsung"),
-          QStringLiteral("toshiba"), QStringLiteral("fujitsu")})
-        if (maker.contains(vendor) ||
-            (vendor == QStringLiteral("hp") && maker.contains(QStringLiteral("hewlett"))))
-            markers << vendor;
+    QString maker = bios.value(QStringLiteral("SystemManufacturer")).toString();
+    if (maker.isEmpty())
+    {
+        QSettings tables(
+            QStringLiteral("HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\mssmbios\\Data"),
+            QSettings::NativeFormat);
+        maker = driverpack::smbiosManufacturer(tables.value(QStringLiteral("SMBiosData")).toByteArray());
+    }
+    markers << driverpack::vendorMarkers(maker);
     SYSTEM_POWER_STATUS power = {};
     if (GetSystemPowerStatus(&power) && power.BatteryFlag != 255)
         markers << (power.BatteryFlag == 128 ? QStringLiteral("desktop") : QStringLiteral("notebook"));

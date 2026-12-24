@@ -46,6 +46,11 @@ unsigned driverState(bool installed, const QString &currentVersion, const QStrin
                      const QString &availableVersion, const QString &availableDate);
 QString mainHardwareId(const QString &id);
 bool platformApplicable(const Match &match, const QStringList &markers);
+// Catalog vendor names that this computer's manufacturer text satisfies.
+QStringList vendorMarkers(const QString &manufacturer);
+// Manufacturer from raw SMBIOS tables (mssmbios\Data\SMBiosData, 8-byte header included).
+// Windows XP has no HARDWARE\DESCRIPTION\System\BIOS key. Empty when unreadable.
+QString smbiosManufacturer(const QByteArray &data);
 bool hasInstallerRules(const Match &match);
 bool originalDriverClassVisible(const Match &match);
 QString originalGroupKey(const QByteArray &deviceId, const QByteArray &sectionId);

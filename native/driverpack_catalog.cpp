@@ -299,6 +299,52 @@ static bool emptyData(QString value)
            ((doc.isArray() && doc.array().isEmpty()) || (doc.isObject() && doc.object().isEmpty()));
 }
 bool hasInstallerRules(const Match &m) { return !emptyData(m.hooks) || !emptyData(m.dependencies); }
+QStringList vendorMarkers(const QString &manufacturer)
+{
+    // Whole words only: "lg" or "nec" inside another company's name is not a match.
+    static const char *const names[][2] = {
+        {"asus", "asus"}, {"asustek", "asus"}, {"acer", "acer"}, {"dell", "dell"}, {"hp", "hp"},
+        {"hewlett", "hp"}, {"lenovo", "lenovo"}, {"msi", "msi"}, {"micro-star", "msi"},
+        {"samsung", "samsung"}, {"toshiba", "toshiba"}, {"fujitsu", "fujitsu"}, {"gigabyte", "gigabyte"},
+        {"giga-byte", "gigabyte"}, {"sony", "sony"}, {"lg", "lg"}, {"nec", "nec"},
+        {"panasonic", "panasonic"}, {"matsushita", "panasonic"}};
+    const QString text = manufacturer.toLower();
+    // Both readings of a hyphen: "micro-star" is one name, "hewlett-packard" starts with one.
+    const QStringList words =
+        text.split(QRegularExpression(QStringLiteral("[^a-z0-9-]+")), QString::SkipEmptyParts) +
+        text.split(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QString::SkipEmptyParts);
+    QStringList result;
+    for (const auto &name : names)
+        if (words.contains(QLatin1String(name[0])) && !result.contains(QLatin1String(name[1])))
+            result << QLatin1String(name[1]);
+    return result;
+}
+QString smbiosManufacturer(const QByteArray &data)
+{
+    int at = 8;
+    while (at + 4 <= data.size())
+    {
+        const int type = quint8(data[at]), length = quint8(data[at + 1]);
+        if (length < 4 || at + length > data.size() || type == 127)
+            return QString();
+        const int wanted = type == 1 && length > 4 ? quint8(data[at + 4]) : 0;
+        int text = at + length;
+        for (int index = 1; text < data.size() && data[text]; ++index)
+        {
+            const int end = data.indexOf('\0', text);
+            if (end < 0)
+                return QString();
+            if (index == wanted)
+                return QString::fromLatin1(data.constData() + text, end - text).trimmed();
+            text = end + 1;
+        }
+        if (type == 1)
+            return QString();
+        // A structure without strings still ends with two zero bytes.
+        at = text + (text == at + length ? 2 : 1);
+    }
+    return QString();
+}
 bool platformApplicable(const Match &m, const QStringList &markers)
 {
     auto list = [](const QString &raw, QStringList *values)

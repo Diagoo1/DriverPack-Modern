@@ -116,6 +116,7 @@ RoundedActivityBar::RoundedActivityBar(QWidget *parent)
     m_tick.setInterval(40);m_fill.setEasingCurve(QEasingCurve::InOutCubic);
     connect(&m_tick,&QTimer::timeout,this,[this](){
         if(!isVisible() || minimum()!=0 || maximum()!=0 || qApp->property("reduceMotion").toBool()){m_tick.stop();return;}
+        if(window()->isMinimized())return;
         m_phase=(m_phase+1)%80;update();
     });
     connect(this,&QProgressBar::valueChanged,this,[this](int){animateValue();});

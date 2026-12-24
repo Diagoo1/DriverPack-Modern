@@ -1,4 +1,5 @@
 #include "tools_drawer.h"
+#include "motion.h"
 #include "appearance.h"
 #include "vector_icons.h"
 #include <QPainter>
@@ -118,7 +119,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     scroll->setWidget(contents);
     panel->addWidget(scroll, 1);
 
-    m_animation->setDuration(260);
+    m_animation->setDuration(180);
     m_animation->setEasingCurve(QEasingCurve::OutCubic);
     connect(m_animation, &QPropertyAnimation::finished, this,
             [this]()
@@ -278,7 +279,7 @@ void ToolsDrawer::openDrawer()
     raise();
     setFocus(Qt::OtherFocusReason);
     m_animation->stop();
-    if (m_motion)
+    if (m_motion && Motion::allowed())
     {
         m_animation->setStartValue(m_amount);
         m_animation->setEndValue(1.0);
@@ -293,7 +294,7 @@ void ToolsDrawer::closeDrawer()
         return;
     m_open = false;
     m_animation->stop();
-    if (m_motion)
+    if (m_motion && Motion::allowed())
     {
         m_animation->setStartValue(m_amount);
         m_animation->setEndValue(0.0);

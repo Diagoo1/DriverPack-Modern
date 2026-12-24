@@ -34,6 +34,8 @@ signals:
     void engineError(const QString& error);
     void snapshotSaved(const QString& path);
     void toolFinished(const QString &message);
+    // Restore point, backup, extraction or report failure. The scanned library stays valid.
+    void toolFailed(const QString &error);
 private slots:
     void completed();
 private:

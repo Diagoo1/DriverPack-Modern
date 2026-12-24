@@ -1,4 +1,5 @@
 #include "about_page.h"
+#include "motion.h"
 #include "appearance.h"
 #include "vector_icons.h"
 #include "theme.h"
@@ -40,11 +41,11 @@ qreal AboutMotion::heartbeatScale(qint64 elapsedMs){
     return 1;
 }
 class Heartbeat : public QWidget {
-public:explicit Heartbeat(QWidget *parent):QWidget(parent){setObjectName(QStringLiteral("signatureHeart"));setFixedSize(32,32);setAccessibleName(UiLanguage::text(QStringLiteral("Love"),QString::fromUtf8("حب")));m_clock.start();m_timer.setSingleShot(true);m_timer.setInterval(33);connect(&m_timer,&QTimer::timeout,this,[this](){if(qApp->property("reduceMotion").toBool()){update();return;}const int phase=int(m_clock.elapsed()%1800);if(phase<550){update();m_timer.start(33);}else m_timer.start(1800-phase);});}
+public:explicit Heartbeat(QWidget *parent):QWidget(parent){setObjectName(QStringLiteral("signatureHeart"));setFixedSize(32,32);setAccessibleName(UiLanguage::text(QStringLiteral("Love"),QString::fromUtf8("حب")));m_clock.start();m_timer.setSingleShot(true);m_timer.setInterval(33);connect(&m_timer,&QTimer::timeout,this,[this](){if(!Motion::idleAllowed()){update();return;}if(!Motion::onScreen(this)){m_timer.start(1800);return;}const int phase=int(m_clock.elapsed()%1800);if(phase<550){update();m_timer.start(33);}else m_timer.start(1800-phase);});}
 protected:
 void showEvent(QShowEvent *e) Q_DECL_OVERRIDE {QWidget::showEvent(e);m_clock.restart();m_timer.start(33);}
 void hideEvent(QHideEvent *e) Q_DECL_OVERRIDE {m_timer.stop();QWidget::hideEvent(e);}
-void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.translate(16,17);const qreal scale=qApp->property("reduceMotion").toBool()?1:AboutMotion::heartbeatScale(m_clock.elapsed());p.scale(scale,scale);QPainterPath heart;heart.moveTo(0,8);heart.cubicTo(-5,4,-11,0,-11,-6);heart.cubicTo(-11,-13,-3,-14,0,-7);heart.cubicTo(3,-14,11,-13,11,-6);heart.cubicTo(11,0,5,4,0,8);QLinearGradient rose(-7,-12,7,9);rose.setColorAt(0,QColor("#FFB1BA"));rose.setColorAt(.45,QColor("#F47C96"));rose.setColorAt(1,QColor("#D94F79"));p.setPen(Qt::NoPen);p.setBrush(rose);p.drawPath(heart);}
+void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.translate(16,17);const qreal scale=!Motion::idleAllowed()?1:AboutMotion::heartbeatScale(m_clock.elapsed());p.scale(scale,scale);QPainterPath heart;heart.moveTo(0,8);heart.cubicTo(-5,4,-11,0,-11,-6);heart.cubicTo(-11,-13,-3,-14,0,-7);heart.cubicTo(3,-14,11,-13,11,-6);heart.cubicTo(11,0,5,4,0,8);QLinearGradient rose(-7,-12,7,9);rose.setColorAt(0,QColor("#FFB1BA"));rose.setColorAt(.45,QColor("#F47C96"));rose.setColorAt(1,QColor("#D94F79"));p.setPen(Qt::NoPen);p.setBrush(rose);p.drawPath(heart);}
 private:QElapsedTimer m_clock;QTimer m_timer;
 };
 QWidget *createSignatureHeart(QWidget *parent){return new Heartbeat(parent);}

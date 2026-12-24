@@ -30,6 +30,7 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wininet.h>
+#include "windows_tls.h"
 #endif
 namespace AppUpdate {
 QString projectRepository(){return QStringLiteral("Diagoo1/DriverPack-Modern");}
@@ -60,7 +61,8 @@ void replaceVerified(const QString &target,const QString &source,const QByteArra
 #ifdef Q_OS_WIN
 struct Internet {HINTERNET handle;explicit Internet(HINTERNET value):handle(value){}~Internet(){if(handle)InternetCloseHandle(handle);}};
 static QByteArray fetch(QUrl url,const std::atomic<bool> &stop,QSaveFile *file=0,qint64 expected=0,const QByteArray &digest=QByteArray()){
-    Internet session(InternetOpenW(L"DriverPack Modern / project updates",INTERNET_OPEN_TYPE_PRECONFIG,0,0,0));if(!session.handle)fail("Cannot open the Windows Internet session.");DWORD timeout=15000;for(DWORD option:{INTERNET_OPTION_CONNECT_TIMEOUT,INTERNET_OPTION_RECEIVE_TIMEOUT,INTERNET_OPTION_SEND_TIMEOUT})InternetSetOptionW(session.handle,option,&timeout,sizeof(timeout));
+    Internet session(InternetOpenW(L"DriverPack Modern / project updates",INTERNET_OPEN_TYPE_PRECONFIG,0,0,0));if(!session.handle)fail("Cannot open the Windows Internet session.");
+    enableModernTls(session.handle);DWORD timeout=15000;for(DWORD option:{INTERNET_OPTION_CONNECT_TIMEOUT,INTERNET_OPTION_RECEIVE_TIMEOUT,INTERNET_OPTION_SEND_TIMEOUT})InternetSetOptionW(session.handle,option,&timeout,sizeof(timeout));
     for(int redirects=0;redirects<6;++redirects){
         if(stop.load())fail("Update cancelled.");const QString host=url.host().toLower();if(url.scheme()!=QStringLiteral("https") || !url.userInfo().isEmpty() || (host!=QStringLiteral("api.github.com") && host!=QStringLiteral("github.com") && host!=QStringLiteral("release-assets.githubusercontent.com") && host!=QStringLiteral("objects.githubusercontent.com")))fail("The update redirected outside GitHub HTTPS hosts.");
         const QString encoded=QString::fromLatin1(url.toEncoded());const wchar_t *headers=L"Accept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\nAccept-Encoding: identity\r\n";

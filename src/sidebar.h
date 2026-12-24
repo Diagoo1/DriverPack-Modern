@@ -17,6 +17,7 @@ public:
     SidebarItem(const QString &iconName, QWidget *parent=0);
     void setCompact(bool compact);
     void setMotionEnabled(bool enabled);
+    void setLabelFade(qreal value) { m_labelFade=value; update(); }
     qreal hoverAmount() const { return m_hover; }
     void setHoverAmount(qreal value);
 protected:
@@ -29,19 +30,21 @@ private:
     bool m_compact;
     bool m_motion;
     qreal m_hover;
+    qreal m_labelFade=1;
     QPropertyAnimation *m_animation;
 };
 
 class Sidebar : public QWidget
 {
     Q_OBJECT
-    Q_PROPERTY(int menuWidth READ menuWidth WRITE setMenuWidth)
+    Q_PROPERTY(qreal labelFade READ labelFade WRITE setLabelFade)
     Q_PROPERTY(qreal activeY READ activeY WRITE setActiveY)
     Q_PROPERTY(qreal hoverY READ hoverY WRITE setHoverY)
     Q_PROPERTY(qreal hoverOpacity READ hoverOpacity WRITE setHoverOpacity)
 public:
     explicit Sidebar(QWidget *parent=0);
-    int menuWidth() const;
+    qreal labelFade() const {return m_labelFade;}
+    void setLabelFade(qreal value);
     void setMenuWidth(int width);
     void setCurrentPage(int page);
     void setArabic(bool arabic);
@@ -87,6 +90,7 @@ private:
     bool m_animationsEnabled;
     bool m_labelsHidden;
     int m_current;
+    qreal m_labelFade=1;
     qreal m_activeY,m_hoverY,m_hoverOpacity;
     SidebarItem *m_hoverButton;
     QPropertyAnimation *m_activeMove,*m_hoverMove,*m_hoverFade;

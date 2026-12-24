@@ -59,7 +59,11 @@ void EngineBridge::requestSnapshot(const QString& path){
 void EngineBridge::completed(){
     m_pending=false;
     m_worker->paths.forceReindex=false;m_worker->paths.indexTextDirectory.clear();
-    if(!m_worker->error.isEmpty()){emit engineError(m_worker->error);return;}
+    if(!m_worker->error.isEmpty()){
+        if(m_worker->job==OriginWorker::Scan || m_worker->job==OriginWorker::Install)emit engineError(m_worker->error);
+        else emit toolFailed(m_worker->error);
+        return;
+    }
     if(m_worker->job==OriginWorker::Scan)emit nativeSnapshotReady(m_worker->output);
     else if(m_worker->job==OriginWorker::Install){
         // A receiver may start another request (and reset worker-owned output).

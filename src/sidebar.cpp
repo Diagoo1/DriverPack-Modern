@@ -2,6 +2,7 @@
 #include "sidebar.h"
 #include "appearance.h"
 #include "theme.h"
+#include "motion.h"
 #include "vector_icons.h"
 #include "origin_languages.h"
 #include <QCoreApplication>
@@ -43,14 +44,14 @@ void SidebarItem::setHoverAmount(qreal h) { m_hover=h; update(); }
 void SidebarItem::enterEvent(QEvent *e)
 {
     m_animation->stop();
-    if (m_motion) {m_animation->setStartValue(m_hover);m_animation->setEndValue(1.0);m_animation->start();}
+    if (m_motion && Motion::allowed()) {m_animation->setStartValue(m_hover);m_animation->setEndValue(1.0);m_animation->start();}
     else setHoverAmount(1.0);
     QAbstractButton::enterEvent(e);
 }
 void SidebarItem::leaveEvent(QEvent *e)
 {
     m_animation->stop();
-    if (m_motion) {m_animation->setStartValue(m_hover);m_animation->setEndValue(0.0);m_animation->start();}
+    if (m_motion && Motion::allowed()) {m_animation->setStartValue(m_hover);m_animation->setEndValue(0.0);m_animation->start();}
     else setHoverAmount(0.0);
     QAbstractButton::leaveEvent(e);
 }
@@ -77,7 +78,7 @@ void SidebarItem::paintEvent(QPaintEvent *)
     const int iy=(height()-iconSize)/2;
     const QColor ink=active ? QColor("#FFFFFF") : QColor("#B2D1E2");
     VectorIcons::paint(&p,m_iconName,QRectF(ix,iy,iconSize,iconSize),ink);
-    const qreal labelOpacity=qBound(0.0,(width()-100)/100.0,1.0);
+    const qreal labelOpacity=qBound(0.0,(width()-100)/100.0,1.0)*m_labelFade;
     if (labelOpacity>.001) {
         p.setOpacity(labelOpacity);
         QFont f=font(); f.setFamily(UiFont::family()); f.setPointSize(10);
@@ -92,7 +93,7 @@ void SidebarItem::paintEvent(QPaintEvent *)
 }
 
 Sidebar::Sidebar(QWidget *parent)
-  : QWidget(parent),m_slide(new QPropertyAnimation(this,"menuWidth",this)),
+  : QWidget(parent),m_slide(new QPropertyAnimation(this,"labelFade",this)),
     m_layout(new QVBoxLayout(this)),m_footer(0),m_collapsed(false),m_arabicEnabled(false),
     m_animationsEnabled(true),m_labelsHidden(false),m_current(0),
     m_activeY(-1),m_hoverY(-1),m_hoverOpacity(0),m_hoverButton(0),
@@ -123,7 +124,7 @@ Sidebar::Sidebar(QWidget *parent)
     m_footer->setAlignment(Qt::AlignCenter);
     m_footer->setFixedHeight(31);
     m_layout->addWidget(m_footer);
-    m_slide->setDuration(270);
+    m_slide->setDuration(160);
     m_slide->setEasingCurve(QEasingCurve::OutCubic);
     updateActive();
 }
@@ -196,7 +197,11 @@ void Sidebar::syncHighlights(){
 void Sidebar::resizeEvent(QResizeEvent *event){QWidget::resizeEvent(event);m_layout->activate();syncHighlights();}
 void Sidebar::showEvent(QShowEvent *event){QWidget::showEvent(event);m_layout->activate();syncHighlights();}
 void Sidebar::hideEvent(QHideEvent *event){m_activeMove->stop();m_hoverMove->stop();m_hoverFade->stop();m_hoverButton=0;setHoverOpacity(0);QWidget::hideEvent(event);}
-int Sidebar::menuWidth() const {return width();}
+void Sidebar::setLabelFade(qreal value)
+{
+    m_labelFade=value;
+    for(SidebarItem *button:m_buttons)button->setLabelFade(value);
+}
 void Sidebar::setMenuWidth(int value)
 {
     setFixedWidth(value);
@@ -213,17 +218,21 @@ void Sidebar::toggleCollapsed()
 {
     m_collapsed=!m_collapsed;
     m_slide->stop();
-    if (m_animationsEnabled) {
-        m_slide->setStartValue(width());
-        m_slide->setEndValue(m_collapsed ? 84 : 250);
+    // The page beside the menu is laid out once. Animating the width would lay
+    // out every driver row again on each frame.
+    setMenuWidth(m_collapsed ? 84 : 250);
+    if (motionEnabled() && !m_collapsed) {
+        m_slide->setStartValue(0.0);
+        m_slide->setEndValue(1.0);
         m_slide->start();
-    } else setMenuWidth(m_collapsed ? 84 : 250);
+    } else setLabelFade(1);
 }
 void Sidebar::setAnimations(bool enabled)
 {
     m_animationsEnabled=enabled;
     if(!enabled){
         m_slide->stop();
+        setLabelFade(1);
         setMenuWidth(m_collapsed?84:250);
         m_hoverFade->stop();syncHighlights();setHoverOpacity(m_hoverButton?1:0);
     }

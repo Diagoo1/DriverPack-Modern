@@ -75,6 +75,8 @@ class DriverPackShell : public QWidget
     void cleanupStorage(bool cache);
     void updateCounts();
     void startInstall();
+    bool administratorReady(const QString &note);
+    void clearPendingReview();
     void beginSoftware();
     void downloadSoftwareOnly();
     void nextSoftware();
@@ -90,7 +92,9 @@ class DriverPackShell : public QWidget
     void setLanguage(bool);
     void applyLanguage(const QString &);
     void toolAction(const QString &);
+    void applyMotion();
     void setDark(const QString &);
+    void refreshThemedPages();
     void refreshHardware();
     void showMessage(const QString &, const QString &);
     void refreshChrome();
@@ -134,6 +138,8 @@ class DriverPackShell : public QWidget
     HardwareWorker *m_hardware;
     QJsonObject m_hardwareData;
     QVector<DriverPackSoftware::Program> m_programs;
+    QMap<QString, QString> m_wantedVersions;
+    bool m_resumeReview = false, m_restartingElevated = false;
     QSet<QString> m_programSelection, m_expanded, m_remote, m_wanted;
     QVector<int> m_softwareQueue;
     void *m_setup = 0;
