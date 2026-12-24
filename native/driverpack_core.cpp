@@ -474,9 +474,12 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             candidate.statusBits =
                 driverpack::driverState(device.hasInstalledDriver, q(device.installed.version),
                                         q(device.installed.date), row.version, row.date);
+            candidate.unsignedDriver = row.signature == 0;
+            const bool signature =
+                row.signature > 0 || (row.signature == 0 && driverpack::allowsUnsigned(target.major));
             candidate.valid = candidateVersion && driverpack::safeRelative(q(candidate.packageName), true) &&
                               safeRelativeInfPath(candidate.inf) && !driverpack::hasInstallerRules(row) &&
-                              !row.fallback && (candidate.statusBits & 0x8) == 0 && row.signature > 0 &&
+                              !row.fallback && (candidate.statusBits & 0x8) == 0 && signature &&
                               std::isfinite(row.rank) && row.rank > 0 &&
                               (!device.hasInstalledDriver || versions);
             QString reason;
@@ -492,6 +495,9 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             else if (!candidate.valid)
                 reason =
                     QStringLiteral("Catalog metadata or signature applicability could not be validated.");
+            else if (candidate.unsignedDriver)
+                reason = QStringLiteral("This driver has no digital signature. Windows XP asks before it "
+                                        "accepts one.");
             if (candidate.local)
             {
                 const QString canonical = QFileInfo(q(candidate.packagePath)).canonicalFilePath();
@@ -512,7 +518,8 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             }
             if (!candidate.valid)
                 candidate.statusBits |= 0x8;
-            candidate.recommended = !recommended && candidate.valid;
+            // An unsigned driver is offered for a manual choice and never recommended.
+            candidate.recommended = !recommended && candidate.valid && !candidate.unsignedDriver;
             if (candidate.recommended)
                 recommended = true;
             candidate.reason = reason.toStdWString();

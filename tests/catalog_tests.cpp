@@ -174,6 +174,9 @@ int main(int argc, char **argv)
         check(driverpack::driverState(true, QStringLiteral("1"), QStringLiteral("invalid"),
                                       QStringLiteral("2"), QStringLiteral("2024-01-01")) == 0x8,
               "invalid dates do not invent updates");
+        check(driverpack::allowsUnsigned(5) && !driverpack::allowsUnsigned(6) &&
+                  !driverpack::allowsUnsigned(10),
+              "unsigned drivers are offered on Windows XP generation only");
         check(driverpack::mainHardwareId(QStringLiteral("PCI\\VEN_8086&DEV_1234&SUBSYS_5678")) ==
                   QStringLiteral("PCI\\VEN_8086&DEV_1234"),
               "main ID strips subsystem");
@@ -325,6 +328,15 @@ int main(int argc, char **argv)
         snapshot.devices[0].candidates[0].valid = false;
         check(rejected([&] { sdiomodern::validatePlan(snapshot, plan); }),
               "ineligible catalog entries rejected");
+        snapshot.devices[0].candidates[0].valid = true;
+        snapshot.devices[0].candidates[0].recommended = false;
+        snapshot.devices[0].candidates[0].unsignedDriver = true;
+        plan.allowAlternatives = true;
+        check(rejected([&] { sdiomodern::validatePlan(snapshot, plan); }),
+              "an unsigned driver is rejected without its own consent");
+        plan.allowUnsigned = true;
+        check(sdiomodern::validatePlan(snapshot, plan).size() == 1,
+              "an unsigned driver is accepted after its own consent");
         printf("%d DriverPack catalog and selection checks passed; no installation executed.\n", checks);
         return 0;
     }

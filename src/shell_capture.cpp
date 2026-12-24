@@ -1,0 +1,1164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// DriverPackShell: the automatic interface checks and screenshots.
+#include "shell_transfer.h"
+
+int DriverPackShell::capture(const QString &folder)
+{
+    if (!m_capture || qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty())
+        return 50;
+    setAttribute(Qt::WA_DontShowOnScreen);
+    show();
+    if(QCoreApplication::arguments().contains(QStringLiteral("--capture-storage-settings"))) {
+        QDir().mkpath(folder);
+        for(bool arabic:{false,true})for(bool dark:{false,true}) {
+            m_arabic=arabic;m_language=arabic?QStringLiteral("arabic"):QStringLiteral("english");UiLanguage::setLanguage(m_language);setLayoutDirection(arabic?Qt::RightToLeft:Qt::LeftToRight);m_themeMode=dark?QStringLiteral("dark"):QStringLiteral("light");appearance();expert(5);events(80);
+            auto logs=findChild<QPushButton*>(QStringLiteral("clearDiagnosticLogs"));auto cache=findChild<QPushButton*>(QStringLiteral("clearDownloadCache"));
+            if(!logs||!cache||logs->height()<44||qAbs(logs->width()-cache->width())>2)return 182;
+            // Capture shows the real enabled appearance; slots remain no-op in capture mode.
+            logs->setEnabled(true);cache->setEnabled(true);for(auto area:m_pages->currentWidget()->findChildren<QScrollArea*>())area->ensureWidgetVisible(logs,0,20);events(20);
+            grab().save(QDir(folder).filePath((arabic?QStringLiteral("ar"):QStringLiteral("en"))+(dark?QStringLiteral("-dark.png"):QStringLiteral("-light.png"))));
+        }
+        return 0;
+    }
+    if(QCoreApplication::arguments().contains(QStringLiteral("--capture-tooltip-regression"))) {
+        QDir().mkpath(folder);int sent=0;
+        for(bool arabic:{false,true})for(bool dark:{false,true}) {
+            m_arabic=arabic;m_language=arabic?QStringLiteral("arabic"):QStringLiteral("english");UiLanguage::setLanguage(m_language);setLayoutDirection(arabic?Qt::RightToLeft:Qt::LeftToRight);m_themeMode=dark?QStringLiteral("dark"):QStringLiteral("light");appearance();
+            ProjectTable table(this);table.setGeometry(10,80,650,220);table.setColumnCount(3);
+            table.setHeaderLabels(QStringList()<<QStringLiteral("Driver")<<QStringLiteral("State")<<QStringLiteral("Time"));
+            auto row=new QTreeWidgetItem(&table);row->setText(0,QStringLiteral("Fixture driver"));row->setText(1,QStringLiteral("Extracting"));row->setText(2,QString());row->setSizeHint(0,QSize(0,50));
+            table.setRootIsDecorated(false);for(int i=0;i<3;++i)table.setColumnWidth(i,190);table.show();events(20);
+            PillTabBar tabs(this);tabs.setGeometry(10,310,650,54);tabs.addTab(QStringLiteral("General"));tabs.addTab(QString());tabs.show();events(20);
+            for(int repeat=0;repeat<250;++repeat) {
+                for(int column=0;column<3;++column){const auto index=table.model()->index(0,column);const QPoint pos=table.visualRect(index).center();if(table.indexAt(pos)!=index)return 181;QHelpEvent help(QEvent::ToolTip,pos,table.viewport()->mapToGlobal(pos));QApplication::sendEvent(table.viewport(),&help);++sent;}
+                const QPoint pos=tabs.tabArea(1).center();QHelpEvent help(QEvent::ToolTip,pos,tabs.mapToGlobal(pos));QApplication::sendEvent(&tabs,&help);++sent;
+            }
+        }
+        QJsonObject result;result.insert(QStringLiteral("tooltipEvents"),sent);result.insert(QStringLiteral("emptyCellsAndTabs"),true);result.insert(QStringLiteral("installationRequested"),false);
+        QFile output(QDir(folder).filePath(QStringLiteral("tooltip-regression.json")));if(!output.open(QIODevice::WriteOnly))return 180;output.write(QJsonDocument(result).toJson());return 0;
+    }
+    if(QCoreApplication::arguments().contains(QStringLiteral("--capture-result-states"))) {
+        QDir().mkpath(folder);
+        auto probe=new RoundedActivityBar(this);probe->setGeometry(20,70,300,20);probe->setRange(0,1000);probe->setValue(0);probe->show();events(40);
+        probe->setValue(1000);if(probe->value()!=1000 || probe->visualProgress()>.1)return 162;
+        events(180);const qreal first=probe->visualProgress();if(first<=0 || first>=1)return 163;
+        events(180);const qreal second=probe->visualProgress();if(second<=first || second>=1)return 164;
+        events(550);if(qAbs(probe->visualProgress()-1)>.001)return 165;
+        probe->setValue(0);if(probe->visualProgress()!=0)return 166;
+        probe->setValue(900);events(90);const qreal beforeRetarget=probe->visualProgress();probe->setValue(1000);if(probe->visualProgress()!=beforeRetarget)return 167;
+        probe->hide();probe->setValue(400);if(qAbs(probe->visualProgress()-.4)>.001 || probe->remainingAnimationMs())return 168;
+        probe->show();events(40);if(probe->remainingAnimationMs())return 169;
+        qApp->setProperty("reduceMotion",true);probe->setValue(1000);if(probe->visualProgress()!=1 || probe->remainingAnimationMs())return 170;qApp->setProperty("reduceMotion",false);
+        {
+            const Motion::Environment idle = {false, false, false, false}, battery = {false, true, false, false},
+                                      xp = {true, false, false, false};
+            const QString calm = QStringLiteral("calm"), full = QStringLiteral("full"), none = QStringLiteral("none");
+            if (Motion::reduced(calm, idle) || !Motion::reduced(calm, battery) || !Motion::reduced(calm, xp) ||
+                Motion::reduced(full, battery) || !Motion::reduced(none, idle))
+                return 178;
+        }
+        QJsonObject progressProof;progressProof.insert(QStringLiteral("realValueImmediately"),1000);progressProof.insert(QStringLiteral("firstVisualSample"),first);progressProof.insert(QStringLiteral("secondVisualSample"),second);progressProof.insert(QStringLiteral("retargetContinuous"),true);progressProof.insert(QStringLiteral("hiddenAndReducedMotionSnap"),true);QFile proof(QDir(folder).filePath(QStringLiteral("progress-animation-checks.json")));if(proof.open(QIODevice::WriteOnly))proof.write(QJsonDocument(progressProof).toJson());delete probe;
+        for(const QString &locale:{QStringLiteral("english"),QStringLiteral("arabic")})for(bool dark:{false,true}) {
+            applyLanguage(locale);m_themeMode=dark?QStringLiteral("dark"):QStringLiteral("light");appearance();m_restoreFailed=true;m_resultFailed=true;m_lastReboot=false;
+            m_error=t("Preview: System Restore is disabled. No driver was installed. (Windows 1058)","معاينة: استعادة النظام معطّلة. لم يُثبّت أي تعريف. (ويندوز 1058)");
+            m_resultRows.clear();m_resultNames.clear();m_resultStates.clear();
+            m_resultRows.insert(QStringLiteral("preview"),0);m_resultNames.insert(0,t("Layout preview — no installation started","معاينة التنسيق — لم يبدأ التثبيت"));
+            finalPage();events(100);
+            {
+                const QString prefix = locale + (dark ? QStringLiteral("-dark-") : QStringLiteral("-light-"));
+                QVector<DriverHistory::Entry> sample(2);
+                sample[0].name = QStringLiteral("Sample graphics adapter");
+                sample[1].name = QStringLiteral("Sample network adapter");
+                for (auto &e : sample)
+                {
+                    e.previousVersion = QStringLiteral("31.0.15.4601");
+                    e.time = QDateTime(QDate(2026, 1, 2), QTime(3, 4));
+                }
+                DriverHistory::Entry none;
+                DriverHistory::choose(this, sample, &none, QDir(folder).filePath(prefix + QStringLiteral("history.png")));
+                DriverHistory::choose(this, QVector<DriverHistory::Entry>(), &none,
+                                      QDir(folder).filePath(prefix + QStringLiteral("history-empty.png")));
+                showToolProgress(t("Backing up installed drivers…", "جارٍ نسخ التعريفات المثبتة…"), true);
+                m_toolBar->setRange(0, 60);
+                m_toolBar->setValue(24);
+                m_toolText->setText(t("%1 of %2", "%1 من %2").arg(24).arg(60));
+                events(700);
+                m_toolDialog->grab().save(QDir(folder).filePath(prefix + QStringLiteral("tool-progress.png")));
+                closeToolProgress();
+                if (m_toolDialog)
+                    return 179;
+            }
+            QList<QPushButton*> buttons;for(auto b:m_final->findChildren<QPushButton*>())if(b->property("resultAction").toBool())buttons.append(b);
+            if(buttons.size()!=2 || buttons[0]->height()!=52 || buttons[1]->height()!=52 || qAbs(buttons[0]->width()-buttons[1]->width())>1)return 160;
+            grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-dark.png"):QStringLiteral("-light.png"))));
+            if(confirmWithoutRestore(QDir(folder).filePath(locale+(dark?QStringLiteral("-warning-dark.png"):QStringLiteral("-warning-light.png")))))return 161;
+            m_restoreFailed=false;m_restoreSkipped=false;installationPage();m_clock->stop();m_installing=true;
+            sdiomodern::Event stage;stage.stage=sdiomodern::Stage::RestorePoint;stage.outcome=sdiomodern::Outcome::Success;nativeProgress(stage);
+            stage.stage=sdiomodern::Stage::Install;stage.outcome=sdiomodern::Outcome::Running;stage.deviceId=L"preview";nativeProgress(stage);m_installing=false;
+            m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));m_elapsedText->setText(t("Elapsed: 00:15","الوقت المنقضي: 00:15"));events(800);
+            grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-installation-busy-dark.png"):QStringLiteral("-installation-busy-light.png"))));
+            m_installBar->setRange(0,100);m_installBar->setValue(50);events(700);
+            grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-installation-progress-dark.png"):QStringLiteral("-installation-progress-light.png"))));
+
+        }
+        return 0;
+    }
+    const bool restartPreference =
+        m_settings->value(QStringLiteral("installation/rebootAfter"), true).toBool();
+    m_lastReboot = true;
+    m_settings->setValue(QStringLiteral("installation/rebootAfter"), false);
+    finalPage();
+    if (m_final->findChild<QPushButton *>(QStringLiteral("resultRestartAction")) ||
+        !m_final->findChild<QLabel *>(QStringLiteral("resultRestartNotice")))
+        return 154;
+    m_settings->setValue(QStringLiteral("installation/rebootAfter"), true);
+    finalPage();
+    if (!m_final->findChild<QPushButton *>(QStringLiteral("resultRestartAction")))
+        return 155;
+    m_lastReboot = false;
+    finalPage();
+    if (m_final->findChild<QPushButton *>(QStringLiteral("resultRestartAction")))
+        return 156;
+    m_settings->setValue(QStringLiteral("installation/rebootAfter"), restartPreference);
+    int dragChecks = 0, cellChecks = 0, expansionChecks = 0;
+    int nativeFrameChecks = 0;
+#ifdef Q_OS_WIN
+    for (int cycle = 0; cycle < 3; ++cycle)
+    {
+        showMaximized();
+        events(40);
+        showNormal();
+        events(40);
+        showMinimized();
+        events(40);
+        showNormal();
+        events(40);
+        HWND handle = reinterpret_cast<HWND>(winId());
+        if (SendMessageW(handle, WM_NCACTIVATE, FALSE, 0) != TRUE ||
+            SendMessageW(handle, WM_NCACTIVATE, TRUE, 0) != TRUE)
+            return 126;
+        SendMessageW(handle, WM_NCPAINT, 1, 0);
+        RECT windowRect = {}, client = {};
+        POINT origin = {};
+        GetWindowRect(handle, &windowRect);
+        GetClientRect(handle, &client);
+        ClientToScreen(handle, &origin);
+        if ((GetWindowLongW(handle, GWL_STYLE) & WS_CAPTION) != 0 || origin.x != windowRect.left ||
+            origin.y != windowRect.top || client.right != windowRect.right - windowRect.left ||
+            client.bottom != windowRect.bottom - windowRect.top)
+            return 127;
+        ++nativeFrameChecks;
+    }
+#endif
+    int toggles = 0;
+    bool opened = false;
+    auto interaction = new ClickRow(this);
+    interaction->resize(80, 40);
+    interaction->clicked = [&toggles]() { toggles = 1 - toggles; };
+    interaction->doubled = [&opened]() { opened = true; };
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(10, 10), Qt::LeftButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QApplication::sendEvent(interaction, &release);
+    if (toggles != 1)
+        return 62;
+    QMouseEvent doubleClick(QEvent::MouseButtonDblClick, QPointF(10, 10), Qt::LeftButton, Qt::LeftButton,
+                            Qt::NoModifier);
+    QApplication::sendEvent(interaction, &doubleClick);
+    QApplication::sendEvent(interaction, &release);
+    if (toggles != 0 || !opened)
+        return 63;
+    delete interaction;
+    QDir().mkpath(folder);
+    events(80);
+    Splash splash;
+    splash.setProgress(38);
+    splash.grab().save(QDir(folder).filePath(QStringLiteral("startup-loading.png")));
+    m_root->setCurrentWidget(m_loading);events(80);
+    grab().save(QDir(folder).filePath(QStringLiteral("library-reading.png")));
+    const QString errorFixture = QStringLiteral("Read-only media diagnostic preview. No operation was performed.");
+    QMetaObject::invokeMethod(m_engine,"engineError",Qt::DirectConnection,Q_ARG(QString,errorFixture));events(100);
+    if (!m_loadBar->isHidden() || m_loadDetail->toPlainText()!=errorFixture) return 157;
+    grab().save(QDir(folder).filePath(QStringLiteral("library-error.png")));
+    if(QCoreApplication::arguments().contains(QStringLiteral("--capture-library-states")))return 0;
+    beginScan();
+    for (int i = 0; i < 500 && m_engine->isBusy(); ++i)
+        events(40);
+    if (!m_catalog->nativeSnapshot().generation)
+        return 51;
+    m_catalog->selectAll(false);
+    // Regression: Select recommended must also replace a prior manual remote
+    // downgrade, rather than retaining it alongside newly recommended items.
+    for (const auto &entry : m_catalog->entries())
+    {
+        bool seeded = false;
+        for (int index = 1; index < entry.candidates.size(); ++index)
+            if (entry.candidates[index].statusBits & 0x80u)
+            {
+                m_remote.insert(entry.device.instanceId);
+                m_remoteChoices[entry.device.instanceId] = index;
+                seeded = true;
+                break;
+            }
+        if (seeded)
+            break;
+    }
+    selectRecommended();
+    for (const auto &entry : m_catalog->entries())
+        if (entry.checked && entry.chosenCandidate > 0 &&
+            !(entry.candidates[entry.chosenCandidate].statusBits & (0x10u | 0x20u)))
+            return 128;
+    for (const auto &entry : m_catalog->entries())
+        if (m_remote.contains(entry.device.instanceId))
+        {
+            const int selected = m_remoteChoices.value(entry.device.instanceId, -1);
+            if (selected < 1 || !(entry.candidates[selected].statusBits & (0x10u | 0x20u)))
+                return 129;
+        }
+    m_remote.clear();
+    m_remoteChoices.clear();
+    m_catalog->selectAll(false);
+    DriverEntry sameVersion;
+    sameVersion.installedDriverPresent = true;
+    sameVersion.device.driverVersion = QStringLiteral("1.2.3.4");
+    sameVersion.candidates.resize(2);
+    sameVersion.candidates[1].version = QStringLiteral("1.2.3.4");
+    sameVersion.candidates[1].valid = sameVersion.candidates[1].local = true;
+    if (reinstallCandidateIndex(sameVersion) != 1)
+        return 130;
+    sameVersion.candidates[1].version = QStringLiteral("1.2.3.3");
+    if (isReinstallCandidate(sameVersion, 1))
+        return 131;
+    if (qgetenv("DRIVERPACK_MODERN_SELECTION_PROBE") == QByteArray("1"))
+    {
+        QJsonObject report;
+        report.insert(QStringLiteral("automaticMissingUpgradeOnly"), true);
+        report.insert(QStringLiteral("manualRemoteDowngradeReplaced"), true);
+        report.insert(QStringLiteral("exactVersionReinstallVerified"), true);
+        report.insert(QStringLiteral("installationRequested"), false);
+        QFile proof(QDir(folder).filePath(QStringLiteral("selection-checks.json")));
+        if (!proof.open(QIODevice::WriteOnly))
+            return 134;
+        proof.write(QJsonDocument(report).toJson());
+        return 0;
+    }
+    for (int row = 0; row < m_catalog->size(); ++row)
+        if (m_catalog->canQueue(row))
+        {
+            setDriver(row, true);
+            if (m_catalog->selectedDrivers() != 1)
+                return 55;
+            auto plan = m_catalog->buildPlan(false, true, true);
+            try
+            {
+                sdiomodern::validatePlan(m_catalog->nativeSnapshot(), plan);
+            }
+            catch (...)
+            {
+                return 56;
+            }
+            QElapsedTimer selectionClock;
+            selectionClock.start();
+            for (int n = 0; n < 30; ++n)
+            {
+                setDriver(row, false);
+                setDriver(row, true);
+            }
+            const double selectionAverageMs = selectionClock.nsecsElapsed() / 60000000.0;
+            expert(1);
+            expert(0);
+            const bool wasCompact = m_side->width() < 100;
+            toggleSidebar();
+            for(int wait=0;wait<100 && ((m_side->width()<100)==wasCompact);++wait)events(20);
+            if ((m_side->width() < 100) == wasCompact) {
+                QFile debug(QDir(folder).filePath(QStringLiteral("sidebar-failure.json")));if(debug.open(QIODevice::WriteOnly)){QJsonObject row;row.insert(QStringLiteral("width"),m_side->width());row.insert(QStringLiteral("minimum"),m_side->minimumWidth());row.insert(QStringLiteral("maximum"),m_side->maximumWidth());row.insert(QStringLiteral("wasCompact"),wasCompact);row.insert(QStringLiteral("windowWidth"),width());debug.write(QJsonDocument(row).toJson());}
+                return 58;
+            }
+            toggleSidebar();
+            for(int wait=0;wait<100 && ((m_side->width()<100)!=wasCompact);++wait)events(20);
+            if ((m_side->width() < 100) != wasCompact || !m_nav.value(0)->isChecked())
+                return 59;
+            QFile timing(QDir(folder).filePath(QStringLiteral("interaction-check.json")));
+            if (timing.open(QIODevice::WriteOnly))
+            {
+                QJsonObject report;
+                report.insert(QStringLiteral("selectionAverageMs"), selectionAverageMs);
+                report.insert(QStringLiteral("sidebarRoundTrip"), true);
+                report.insert(QStringLiteral("installationRequested"), false);
+                timing.write(QJsonDocument(report).toJson());
+            }
+            if (m_catalog->selectedDrivers() != 1)
+                return 57;
+            setDriver(row, false);
+            break;
+        }
+    expert(0);
+    beginScan();
+    events(20);
+    if (m_engine->isBusy())
+    {
+        auto overlay =
+            m_pages->findChild<QWidget *>(QStringLiteral("contentLoader"), Qt::FindDirectChildrenOnly);
+        if (!overlay)
+            return 76;
+        grab().save(QDir(folder).filePath(QStringLiteral("matching-loading.png")));
+    }
+    for (int n = 0; n < 500 && m_engine->isBusy(); ++n)
+        events(40);
+    if (m_engine->isBusy() || !m_catalog->nativeSnapshot().generation)
+        return 77;
+    if (UiLanguage::available().size() < 40)
+        return 64;
+    QJsonArray localeChecks;
+    expert(5);
+    for (const auto &locale : UiLanguage::available())
+    {
+        auto selector = findChild<QComboBox *>(QStringLiteral("applicationLanguage"));
+        if (!selector)
+            return 116;
+        auto popup = selector->findChild<QWidget *>(QStringLiteral("languagePopup"));
+        auto choices = selector->findChild<QListWidget *>(QStringLiteral("languageChoices"));
+        if (!popup || !choices)
+            return 117;
+        popup->setAttribute(Qt::WA_DontShowOnScreen);
+        selector->showPopup();
+        const int index = selector->findData(locale.first);
+        if (index < 0 || index >= choices->count())
+            return 118;
+        choices->scrollToItem(choices->item(index));
+        events(30);
+        const QPoint point = choices->visualItemRect(choices->item(index)).center();
+        QMouseEvent press(QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(choices->viewport(), &press);
+        QMouseEvent release(QEvent::MouseButtonRelease, point, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(choices->viewport(), &release);
+        events(60);
+        if (m_language != locale.first || UiLanguage::language() != locale.first ||
+            m_settings->value(QStringLiteral("language")).toString() != locale.first ||
+            !UiFont::embeddedFontsAvailable() || QFontInfo(qApp->font()).family() != UiFont::family() ||
+            layoutDirection() != (UiLanguage::isRtl() ? Qt::RightToLeft : Qt::LeftToRight))
+            return 119;
+        if (locale.first == QStringLiteral("arabic") &&
+            (UiLanguage::text(QStringLiteral("Settings")) != QString::fromUtf8("الإعدادات") ||
+             UiLanguage::text(QStringLiteral("Diagnostics")) != QString::fromUtf8("تشخيص الجهاز")))
+            return 123;
+        QJsonObject proof;
+        proof.insert(QStringLiteral("locale"), locale.first);
+        proof.insert(QStringLiteral("font"), QFontInfo(qApp->font()).family());
+        proof.insert(QStringLiteral("settingsLabel"), UiLanguage::text(QStringLiteral("Settings")));
+        proof.insert(QStringLiteral("popupMouseSelection"), true);
+        localeChecks.append(proof);
+    }
+    QFile localeProof(QDir(folder).filePath(QStringLiteral("language-selection-checks.json")));
+    if (!localeProof.open(QIODevice::WriteOnly))
+        return 120;
+    localeProof.write(QJsonDocument(localeChecks).toJson());
+    // Picking an accent or a density rebuilds the page that holds the selector.
+    for (const auto &pick : QList<QPair<QString, QString>>{{QStringLiteral("accentSelector"), QStringLiteral("violet")},
+                                                           {QStringLiteral("densitySelector"), QStringLiteral("compact")},
+                                                           {QStringLiteral("densitySelector"), QStringLiteral("comfortable")},
+                                                           {QStringLiteral("accentSelector"), QStringLiteral("teal")}})
+    {
+        auto selector = findChild<QComboBox *>(pick.first);
+        if (!selector || selector->findData(pick.second) < 0)
+            return 201;
+        const int index = selector->findData(pick.second);
+        selector->setCurrentIndex(index);
+        QMetaObject::invokeMethod(selector, "activated", Q_ARG(int, index));
+        events(150);
+        selector = findChild<QComboBox *>(pick.first);
+        if (!selector || selector->currentData().toString() != pick.second || m_page != 5 ||
+            (pick.first == QStringLiteral("accentSelector") ? Theme::accent() != pick.second
+                                                            : compact() != (pick.second == QStringLiteral("compact"))))
+            return 202;
+    }
+    applyLanguage(QStringLiteral("german"));
+    expert(5);
+    events(120);
+    auto languages = findChild<QComboBox *>(QStringLiteral("applicationLanguage"));
+    if (!languages || languages->count() != UiLanguage::available().size() ||
+        languages->currentData().toString() != QStringLiteral("german") ||
+        m_settings->value(QStringLiteral("language")).toString() != QStringLiteral("german"))
+        return 65;
+    if (UiLanguage::text(QStringLiteral("Settings")) == QStringLiteral("Settings"))
+        return 66;
+    grab().save(QDir(folder).filePath(QStringLiteral("german-settings.png")));
+    if (auto popup = languages->findChild<QWidget *>(QStringLiteral("languagePopup")))
+    {
+        popup->setAttribute(Qt::WA_DontShowOnScreen);
+        languages->showPopup();
+        events(100);
+        popup->grab().save(QDir(folder).filePath(QStringLiteral("language-selector.png")));
+        languages->hidePopup();
+    }
+    applyLanguage(QStringLiteral("farsi"));
+    if (layoutDirection() != Qt::RightToLeft)
+        return 67;
+    applyLanguage(QStringLiteral("english"));
+    int first = -1;
+    for (int i = 0; i < m_catalog->size(); ++i)
+        if (m_catalog->entryRef(i).candidates.size() > 1)
+        {
+            first = i;
+            break;
+        }
+    for (int locale = 0; locale < 2; ++locale)
+    {
+        setLanguage(locale == 1);
+        for (int dark = 0; dark < 2; ++dark)
+        {
+            setDark(dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            const QString root =
+                QDir(folder).filePath(QString(locale ? QStringLiteral("ar") : QStringLiteral("en")) +
+                                      (dark ? QStringLiteral("-dark") : QStringLiteral("-light")));
+            QDir().mkpath(root);
+            startPage();
+            if (!m_start->findChildren<QSlider *>().isEmpty())
+                return 60;
+            m_root->setCurrentWidget(m_start);
+            events(100);
+            if (!grab().save(QDir(root).filePath(QStringLiteral("start.png"))))
+                return 52;
+            auto signature = m_start->findChild<QWidget *>(QStringLiteral("designerCapsule"));
+            if (!signature || !signature->findChild<QWidget *>(QStringLiteral("signatureHeart")) ||
+                AboutMotion::heartbeatScale(100) <= 1 || AboutMotion::heartbeatScale(400) <= 1 ||
+                AboutMotion::heartbeatScale(1000) != 1)
+                return 115;
+            signature->grab().save(QDir(root).filePath(QStringLiteral("start-signature.png")));
+
+            const char *names[] = {"drivers", "software", "protection", "diagnostics",
+                                   "offline", "settings", "about"};
+            for (int page = 0; page < 7; ++page)
+            {
+                expert(page);
+                if (page == 0)
+                {
+                    if (!findChildren<QWidget *>(QStringLiteral("referenceDriverPlaceholder")).isEmpty())
+                        return 124;
+                    for (const QString name :
+                         {QStringLiteral("showInstalledToggle"), QStringLiteral("showAdditionalToggle")})
+                    {
+                        for (int direction = 0; direction < 2; ++direction)
+                        {
+                            auto toggle = dynamic_cast<DrpSwitch *>(
+                                m_pages->currentWidget()->findChild<QCheckBox *>(name));
+                            if (!toggle)
+                                return 104;
+                            if (toggle->isAnimating() || !toggle->findChild<ToggleSwitch *>())
+                                return 140;
+                            const bool before = toggle->isChecked();
+                            QPointer<DrpSwitch> alive(toggle);
+                            QElapsedTimer gestureClock;
+                            gestureClock.start();
+                            toggle->click();
+                            if (toggle->isChecked() == before ||
+                                (!qApp->property("reduceMotion").toBool() && !toggle->isAnimating()))
+                                return 105;
+                            events(60);
+                            if (!alive && gestureClock.elapsed() < 175)
+                                return 106;
+                            events(240);
+                        }
+                    }
+                }
+                if (page == 5)
+                {
+                    auto tabs =
+                        m_pages->currentWidget()->findChild<QTabWidget *>(QStringLiteral("settingsTabs"));
+                    if (!tabs || tabs->count() != 4)
+                        return 74;
+                    for (auto button : m_pages->currentWidget()->findChildren<QPushButton *>())
+                        if (dynamic_cast<HeroButton *>(button))
+                        {
+                            QEvent leave(QEvent::Leave);
+                            QApplication::sendEvent(button, &leave);
+                            events(180);
+                            const QImage before = button->grab().toImage();
+                            QEvent enter(QEvent::Enter);
+                            QApplication::sendEvent(button, &enter);
+                            events(180);
+                            if (button->grab().toImage() == before)
+                                return 107;
+                            grab().save(QDir(root).filePath(QStringLiteral("settings-hero-hover.png")));
+                            QApplication::sendEvent(button, &leave);
+                            break;
+                        }
+
+                    events(100);
+                    auto fullBar = static_cast<SettingsTabs *>(tabs)->navigation();
+                    if (qAbs(fullBar->width() - tabs->width()) > 2 ||
+                        fullBar->tabArea(0).united(fullBar->tabArea(tabs->count() - 1)).width() <
+                            tabs->width() - 3)
+                        return 92;
+                    const QPoint tabPoint = fullBar->tabArea(1).center();
+                    QMouseEvent tabPress(QEvent::MouseButtonPress, tabPoint, Qt::LeftButton, Qt::LeftButton,
+                                         Qt::NoModifier);
+                    QApplication::sendEvent(fullBar, &tabPress);
+                    if (tabs->currentIndex() != 1 ||
+                        (!qApp->property("reduceMotion").toBool() && !fullBar->isTransitioning()))
+                        return 99;
+                    QMouseEvent tabRelease(QEvent::MouseButtonRelease, tabPoint, Qt::LeftButton, Qt::NoButton,
+                                           Qt::NoModifier);
+                    QApplication::sendEvent(fullBar, &tabRelease);
+                    events(240);
+                    tabs->setCurrentIndex(0);
+                    events(240);
+                    for (int index = 0; index < tabs->count(); ++index)
+                    {
+                        tabs->setCurrentIndex(index);
+                        if (index == 1)
+                        {
+                            events(60);
+                            grab().save(QDir(root).filePath(QStringLiteral("settings-tab-transition.png")));
+                        }
+                        events(240);
+                        grab().save(
+                            QDir(root).filePath(QStringLiteral("settings-category-%1.png").arg(index)));
+                    }
+                    tabs->setCurrentIndex(0);
+                }
+                if (page == 1)
+                {
+                    auto group = m_pages->currentWidget()->findChild<QCheckBox *>(
+                        QStringLiteral("softwareGroupToggle"));
+                    if (!group || group->property("softwareIds").toStringList().isEmpty())
+                        return 135;
+                    const auto ids = group->property("softwareIds").toStringList();
+                    for (int cycle = 0; cycle < 3; ++cycle)
+                    {
+                        group->click();
+                        for (const auto &id : ids)
+                            if (!m_programSelection.contains(id))
+                                return 136;
+                        group->click();
+                        for (const auto &id : ids)
+                            if (m_programSelection.contains(id))
+                                return 137;
+                    }
+                    for (auto tick : m_pages->currentWidget()->findChildren<QCheckBox *>())
+                        if (!tick->property("softwareId").toString().isEmpty() && tick->isEnabled())
+                        {
+                            auto row = tick->parentWidget();
+                            row->setAttribute(Qt::WA_UnderMouse, false);
+                            const QImage before = row->grab().toImage();
+                            row->setAttribute(Qt::WA_UnderMouse, true);
+                            QHoverEvent hover(QEvent::HoverEnter, QPointF(20, 20), QPointF(-1, -1));
+                            QApplication::sendEvent(row, &hover);
+                            events(60);
+                            if (row->grab().toImage() == before)
+                                return 138;
+                            grab().save(QDir(root).filePath(QStringLiteral("software-row-hover.png")));
+                            row->setAttribute(Qt::WA_UnderMouse, false);
+                            QHoverEvent leave(QEvent::HoverLeave, QPointF(-1, -1), QPointF(20, 20));
+                            QApplication::sendEvent(row, &leave);
+                            break;
+                        }
+                    const auto icons =
+                        m_pages->currentWidget()->findChildren<QLabel *>(QStringLiteral("programIcon"));
+                    if (icons.isEmpty())
+                        return 132;
+                    for (auto icon : icons)
+                        if (!icon->pixmap() || icon->pixmap()->isNull())
+                            return 133;
+                    if (!m_softwarePrimary || !m_softwarePrimary->isEnabled())
+                        return 80;
+                    auto add =
+                        m_pages->currentWidget()->findChild<QPushButton *>(QStringLiteral("addSoftware"));
+                    if (!add)
+                        return 81;
+                    QTimer::singleShot(100, this,
+                                       [root]()
+                                       {
+                                           for (auto popup : QApplication::topLevelWidgets())
+                                               if (popup->objectName() == QStringLiteral("addProgramDialog"))
+                                               {
+                                                   popup->grab().save(QDir(root).filePath(
+                                                       QStringLiteral("add-program.png")));
+                                                   if (auto dialog = qobject_cast<QDialog *>(popup))
+                                                       dialog->reject();
+                                               }
+                                       });
+                    add->click();
+                    QPushButton *editor = 0;
+                    for (auto candidate : m_pages->currentWidget()->findChildren<QPushButton *>())
+                        if (!candidate->property("editSoftwareId").toString().isEmpty())
+                        {
+                            editor = candidate;
+                            break;
+                        }
+                    if (!editor)
+                        return 149;
+                    QTimer::singleShot(
+                        130, this,
+                        [root]()
+                        {
+                            for (auto popup : QApplication::topLevelWidgets())
+                                if (popup->objectName() == QStringLiteral("addProgramDialog"))
+                                {
+                                    auto name =
+                                        popup->findChild<QLineEdit *>(QStringLiteral("customProgramName"));
+                                    if (!name || name->text().isEmpty())
+                                        qFatal("Editor did not populate existing software metadata");
+                                    popup->grab().save(
+                                        QDir(root).filePath(QStringLiteral("edit-program.png")));
+                                    if (auto dialog = qobject_cast<QDialog *>(popup))
+                                        dialog->reject();
+                                }
+                        });
+                    const QImage beforeEditor = editor->grab().toImage();
+                    editor->setAttribute(Qt::WA_UnderMouse, true);
+                    QEvent editorEnter(QEvent::Enter);
+                    QApplication::sendEvent(editor, &editorEnter);
+                    events(70);
+                    if (editor->grab().toImage() == beforeEditor)
+                        return 150;
+                    grab().save(QDir(root).filePath(QStringLiteral("software-pencil-hover.png")));
+                    editor->setAttribute(Qt::WA_UnderMouse, false);
+                    QEvent editorLeave(QEvent::Leave);
+                    QApplication::sendEvent(editor, &editorLeave);
+                    editor->click();
+                }
+                if (page == 3)
+                {
+                    if (m_hardwareData.isEmpty() && !m_hardware->isRunning())
+                        refreshHardware();
+                    if (m_hardware->isRunning())
+                    {
+                        expert(3);
+                        events(40);
+                        if (m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("contentLoader")))
+                            grab().save(QDir(root).filePath(QStringLiteral("diagnostics-loading.png")));
+                    }
+                    for (int i = 0; i < 230 && m_hardware->isRunning(); ++i)
+                        events(100);
+                    expert(3);
+                    events(100);
+                    QWidget *board = 0, *bios = 0, *network = 0, *display = 0;
+                    for (auto card : m_pages->currentWidget()->findChildren<QWidget *>())
+                    {
+                        const QString klass = card->property("diagnosticClass").toString();
+                        if (!klass.isEmpty() && card->isVisible() && card->width() <= 100)
+                            return 70;
+                        if (klass == QStringLiteral("Win32_BaseBoard"))
+                            board = card;
+                        if (klass == QStringLiteral("Win32_BIOS"))
+                            bios = card;
+                        if (klass == QStringLiteral("Win32_VideoController"))
+                            display = card;
+                        if (klass == QStringLiteral("Win32_NetworkAdapter"))
+                            network = card;
+                    }
+                    auto navigation = m_pages->currentWidget()->findChild<SettingsTabs *>(
+                        QStringLiteral("diagnosticNavigation"));
+                    auto sections = navigation;
+                    if (!navigation || !sections || navigation->count() != 6)
+                        return 78;
+                    if (qAbs(navigation->navigation()->width() - navigation->width()) > 2 ||
+                        navigation->navigation()
+                                ->tabArea(0)
+                                .united(navigation->navigation()->tabArea(5))
+                                .width() < navigation->width() - 3)
+                        return 93;
+                    navigation->setCurrentIndex(0);
+                    events(240);
+                    auto scroller = sections->currentWidget()->findChild<QScrollArea *>();
+                    if (board && bios && scroller)
+                    {
+                        if (board->parentWidget()->width() >= 860 &&
+                            board->geometry().top() != bios->geometry().top())
+                            return 68;
+                        scroller->ensureWidgetVisible(board, 0, 30);
+                        events(80);
+                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-board-bios.png")));
+                    }
+                    if (display && scroller)
+                    {
+                        if (!display->findChild<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
+                            return 75;
+                        navigation->setCurrentIndex(1);
+                        events(80);
+                        auto displayScroll = sections->currentWidget()->findChild<QScrollArea *>();
+                        displayScroll->ensureWidgetVisible(display, 0, 30);
+                        events(80);
+                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-display.png")));
+                    }
+                    navigation->setCurrentIndex(0);
+                    events(80);
+                    if (network && scroller)
+                    {
+                        if (!network->findChild<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
+                            return 69;
+                        scroller->ensureWidgetVisible(network, 0, 30);
+                        events(80);
+                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-network.png")));
+                    }
+                    if (scroller)
+                    {
+                        scroller->verticalScrollBar()->setValue(0);
+                        events(100);
+                        auto bar = scroller->verticalScrollBar();
+                        const QRect thumb = bar->property("paintedThumb").toRect();
+                        if (bar->maximum() > 0 && !thumb.isEmpty())
+                        {
+                            const int before = bar->value();
+                            const QPoint start = thumb.center(), end = start + QPoint(0, 45);
+                            QMouseEvent press(QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton,
+                                              Qt::NoModifier);
+                            QApplication::sendEvent(bar, &press);
+                            QMouseEvent move(QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton,
+                                             Qt::NoModifier);
+                            QApplication::sendEvent(bar, &move);
+                            QMouseEvent release(QEvent::MouseButtonRelease, end, Qt::LeftButton, Qt::NoButton,
+                                                Qt::NoModifier);
+                            QApplication::sendEvent(bar, &release);
+                            if (bar->value() <= before)
+                                return 79;
+                            ++dragChecks;
+                            bar->setValue(0);
+                        }
+                    }
+                    for (int n = 0; n < navigation->count(); ++n)
+                    {
+                        navigation->setCurrentIndex(n);
+                        events(240);
+                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-section-%1.png").arg(n)));
+                    }
+                    navigation->setCurrentIndex(0);
+                    events(240);
+                    auto tabBar = navigation->navigation();
+                    const QPoint point = tabBar->tabArea(2).center();
+                    QHelpEvent help(QEvent::ToolTip, point, tabBar->mapToGlobal(point));
+                    QApplication::sendEvent(tabBar, &help);
+                    events(60);
+                    bool customTip = false;
+                    for (auto popup : QApplication::topLevelWidgets())
+                        if (popup->objectName() == QStringLiteral("projectTooltip") && popup->isVisible())
+                        {
+                            customTip = true;
+                            popup->grab().save(
+                                QDir(root).filePath(QStringLiteral("diagnostics-tab-tooltip.png")));
+                            popup->hide();
+                        }
+                    if (!customTip)
+                        return 103;
+                }
+                if (page == 2 || page == 3)
+                {
+                    for (auto table : m_pages->currentWidget()->findChildren<QTreeWidget *>())
+                        if (table->topLevelItemCount())
+                        {
+                            table->topLevelItem(0)->setSelected(true);
+                            break;
+                        }
+                }
+                if (page == 2)
+                {
+                    for (auto table : m_pages->currentWidget()->findChildren<QTreeWidget *>())
+                        if (table->topLevelItemCount())
+                        {
+                            auto item = table->topLevelItem(0);
+                            table->scrollToItem(item);
+                            events(40);
+                            const QPoint point(table->visualItemRect(item).left() + 40,
+                                               table->visualItemRect(item).center().y());
+                            const QString before = table->indexAt(point).data().toString();
+                            QMouseEvent press(QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton,
+                                              Qt::NoModifier);
+                            QApplication::sendEvent(table->viewport(), &press);
+                            QMouseEvent release(QEvent::MouseButtonRelease, point, Qt::LeftButton,
+                                                Qt::NoButton, Qt::NoModifier);
+                            QApplication::sendEvent(table->viewport(), &release);
+                            QMouseEvent doubleClick(QEvent::MouseButtonDblClick, point, Qt::LeftButton,
+                                                    Qt::LeftButton, Qt::NoModifier);
+                            QApplication::sendEvent(table->viewport(), &doubleClick);
+                            events(60);
+                            for (auto editor : table->findChildren<QLineEdit *>())
+                                if (editor->isVisible())
+                                    return 82;
+                            if (QApplication::clipboard()->text() != before)
+                                return 83;
+                            QKeyEvent copyEvent(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+                            QApplication::sendEvent(table, &copyEvent);
+                            if (QApplication::clipboard()->text() != before)
+                                return 88;
+                            ++cellChecks;
+                            break;
+                        }
+                }
+                for (auto box : m_pages->currentWidget()->findChildren<QCheckBox *>())
+                    if (auto toggle = dynamic_cast<DrpSwitch *>(box))
+                    {
+                        if (toggle->isAnimating())
+                            return 101;
+                    }
+                events(340);
+                if (!grab().save(
+                        QDir(root).filePath(QString::fromLatin1(names[page]) + QStringLiteral(".png"))))
+                    return 53;
+            }
+            if (auto bar = findChild<QWidget *>(QStringLiteral("customTitleBar")))
+            {
+                for (auto button : bar->findChildren<QToolButton *>())
+                    if (button->isVisible() && !button->toolTip().isEmpty())
+                    {
+                        QHelpEvent help(QEvent::ToolTip, button->rect().center(),
+                                        button->mapToGlobal(button->rect().center()));
+                        QApplication::sendEvent(button, &help);
+                        events(60);
+                        for (auto popup : QApplication::topLevelWidgets())
+                            if (popup->objectName() == QStringLiteral("projectTooltip"))
+                            {
+                                if (!frameGeometry().contains(popup->frameGeometry()))
+                                    return 84;
+                                popup->grab().save(QDir(root).filePath(QStringLiteral("tooltip.png")));
+                                popup->hide();
+                            }
+                        break;
+                    }
+            }
+            expert(3);
+            events(80);
+            m_additional = true;
+            expert(0);
+            events(80);
+            if (auto picker =
+                    m_pages->currentWidget()->findChild<QPushButton *>(QStringLiteral("driverFieldPicker")))
+            {
+                QTimer::singleShot(100, this,
+                                   [root]()
+                                   {
+                                       for (auto popup : QApplication::topLevelWidgets())
+                                           if (popup->objectName() == QStringLiteral("driverFieldPanel"))
+                                           {
+                                               popup->grab().save(
+                                                   QDir(root).filePath(QStringLiteral("driver-fields.png")));
+                                               if (auto dialog = qobject_cast<QDialog *>(popup))
+                                                   dialog->reject();
+                                           }
+                                   });
+                picker->click();
+            }
+            m_additional = false;
+            QTimer::singleShot(
+                100, this,
+                [this, root]()
+                {
+                    for (QWidget *widget : QApplication::topLevelWidgets())
+                        if (auto dialog = qobject_cast<QDialog *>(widget))
+                            if (dialog->findChild<QPlainTextEdit *>(QStringLiteral("bugDescription")))
+                            {
+                                dialog->grab().save(QDir(root).filePath(QStringLiteral("bug-report.png")));
+                                dialog->reject();
+                            }
+                });
+            reportDialog();
+            expert(0);
+            tools();
+            events(300);
+            grab().save(QDir(root).filePath(QStringLiteral("tools.png")));
+            for (auto tool : m_tools->findChildren<QToolButton *>())
+                if (tool->objectName() == QStringLiteral("toolsDrawerRow") && tool->isEnabled())
+                {
+                    const QImage before = tool->grab().toImage();
+                    tool->setAttribute(Qt::WA_UnderMouse, true);
+                    QEvent enter(QEvent::Enter);
+                    QApplication::sendEvent(tool, &enter);
+                    events(80);
+                    if (tool->grab().toImage() == before)
+                        return 151;
+                    grab().save(QDir(root).filePath(QStringLiteral("tools-hover.png")));
+                    tool->setAttribute(Qt::WA_UnderMouse, false);
+                    QEvent leave(QEvent::Leave);
+                    QApplication::sendEvent(tool, &leave);
+                    break;
+                }
+            m_tools->closeDrawer();
+            events(300);
+            if (findChild<QWidget *>(QStringLiteral("driverTree")) ||
+                findChild<QWidget *>(QStringLiteral("driverWorkspace")))
+                return 54;
+            if (first >= 0)
+            {
+                auto detail = detailDialog(first);
+                detail->setAttribute(Qt::WA_DontShowOnScreen);
+                detail->show();
+                events(80);
+                detail->grab().save(QDir(root).filePath(QStringLiteral("driver-information.png")));
+                delete detail;
+            }
+            DrpTransferDialog transfers(m_library, neededPackages(), m_arabic, this);
+            transfers.setAttribute(Qt::WA_DontShowOnScreen);
+            transfers.show();
+            events(80);
+            transfers.grab().save(QDir(root).filePath(QStringLiteral("downloads.png")));
+            auto check = transfers.findChild<QPushButton *>(QStringLiteral("checkTransferUpdates"));
+            auto transferWorker = transfers.findChild<OnlineWorker *>();
+            if (!check || !check->property("projectAction").toBool() || !transferWorker)
+                return 94;
+            check->click();
+            events(80);
+            if (check->isEnabled())
+                return 95;
+            transfers.grab().save(QDir(root).filePath(QStringLiteral("downloads-checking.png")));
+            transferWorker->error = QStringLiteral("Preview network failure — no network request was made.");
+            QMetaObject::invokeMethod(transferWorker, "finished", Qt::DirectConnection);
+            events(80);
+            if (!check->isEnabled())
+                return 96;
+            auto transferStatus = transfers.findChild<QLabel *>(QStringLiteral("transferStatus"));
+            if (!transferStatus ||
+                transferStatus->property("transferState").toString() != QStringLiteral("error"))
+                return 97;
+            transfers.grab().save(QDir(root).filePath(QStringLiteral("downloads-error-preview.png")));
+            transferWorker->error.clear();
+            QMetaObject::invokeMethod(transferWorker, "finished", Qt::DirectConnection);
+            events(80);
+            if (transferStatus->property("transferState").toString() != QStringLiteral("ready"))
+                return 98;
+            transfers.grab().save(QDir(root).filePath(QStringLiteral("downloads-ready.png")));
+            if (auto records = transfers.findChild<QTreeWidget *>())
+            {
+                if (records->topLevelItemCount())
+                {
+                    auto row = records->topLevelItem(0);
+                    const auto original = row->checkState(0);
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        const QPoint point(side ? 65 : records->viewport()->width() - 24,
+                                           records->visualItemRect(row).center().y());
+                        QMouseEvent press(QEvent::MouseButtonPress, point, Qt::LeftButton, Qt::LeftButton,
+                                          Qt::NoModifier);
+                        QApplication::sendEvent(records->viewport(), &press);
+                        events(30);
+                        if (row->checkState(0) !=
+                            (side ? original : (original == Qt::Checked ? Qt::Unchecked : Qt::Checked)))
+                            return 102;
+                    }
+                    records->viewport()->update();
+                    events(30);
+                    transfers.grab().save(QDir(root).filePath(QStringLiteral("downloads-full-row.png")));
+                }
+            }
+            if (!transfers.previewPauseCycle(root))
+                return 100;
+            transfers.close();
+            if (first >= 0)
+            {
+                m_showInstalled = true;
+                m_expanded.insert(m_catalog->entryRef(first).device.instanceId);
+                expert(0);
+                events(100);
+                auto group =
+                    m_pages->currentWidget()->findChild<QCheckBox *>(QStringLiteral("driverGroupToggle"));
+                if (!group || !group->isEnabled())
+                    return 108;
+                QWidget *originalPage = m_pages->currentWidget();
+                int modelNotices = 0;
+                const auto notice =
+                    connect(m_catalog, &DriverCatalog::changed, this, [&modelNotices]() { ++modelNotices; });
+                QElapsedTimer batchClock;
+                batchClock.start();
+                for (int cycle = 0; cycle < 12; ++cycle)
+                {
+                    group->click();
+                    if (group->checkState() != Qt::Checked ||
+                        m_catalog->selectedDrivers() + m_remote.size() == 0 ||
+                        m_pages->currentWidget() != originalPage)
+                        return 109;
+                    group->click();
+                    if (group->checkState() != Qt::Unchecked ||
+                        m_catalog->selectedDrivers() + m_remote.size() != 0 ||
+                        m_pages->currentWidget() != originalPage)
+                        return 110;
+                }
+                disconnect(notice);
+                if (modelNotices != 0)
+                    return 111;
+                int available = 0, firstAvailable = -1;
+                for (const auto &value : group->property("groupRows").toList())
+                    if (groupCandidate(m_catalog, value.toInt()) >= 0)
+                    {
+                        ++available;
+                        if (firstAvailable < 0)
+                            firstAvailable = value.toInt();
+                    }
+                if (available > 1)
+                {
+                    setDriver(firstAvailable, true);
+                    if (group->checkState() != Qt::PartiallyChecked)
+                        return 112;
+                    group->click();
+                    if (group->checkState() != Qt::Checked)
+                        return 113;
+                    group->click();
+                    if (group->checkState() != Qt::Unchecked)
+                        return 114;
+                }
+                QFile groupProof(QDir(root).filePath(QStringLiteral("group-selection-checks.json")));
+                if (groupProof.open(QIODevice::WriteOnly))
+                {
+                    QJsonObject check;
+                    check.insert(QStringLiteral("selectClearCycles"), 12);
+                    check.insert(QStringLiteral("perRowModelNotifications"), modelNotices);
+                    check.insert(QStringLiteral("pageRebuilt"), false);
+                    check.insert(QStringLiteral("availableRows"), available);
+                    check.insert(QStringLiteral("elapsedMs"), double(batchClock.elapsed()));
+                    groupProof.write(QJsonDocument(check).toJson());
+                }
+
+                const QString key = m_catalog->entryRef(first).device.instanceId;
+                for (auto button : m_pages->currentWidget()->findChildren<QAbstractButton *>(
+                         QStringLiteral("driverChevron")))
+                    if (button->property("driverKey").toString() == key)
+                    {
+                        button->click();
+                        events(250);
+                        if (m_expanded.contains(key))
+                            return 85;
+                        button->click();
+                        auto panel = dynamic_cast<DriverAlternatives *>(
+                            button->parentWidget()->parentWidget()->findChild<QWidget *>(
+                                QStringLiteral("driverAlternatives")));
+                        if (!panel)
+                            return 121;
+                        int previousHeight = panel->height();
+                        const QPoint anchor = button->pos();
+                        for (int frame = 0; frame < 12; ++frame)
+                        {
+                            events(20);
+                            if (panel->height() < previousHeight || button->pos() != anchor)
+                            {
+                                QJsonObject failure;
+                                failure.insert(QStringLiteral("frame"), frame);
+                                failure.insert(QStringLiteral("height"), panel->height());
+                                failure.insert(QStringLiteral("previousHeight"), previousHeight);
+                                failure.insert(QStringLiteral("width"), panel->width());
+                                failure.insert(QStringLiteral("headerMoved"), button->pos() != anchor);
+                                failure.insert(QStringLiteral("beforeX"), anchor.x());
+                                failure.insert(QStringLiteral("beforeY"), anchor.y());
+                                failure.insert(QStringLiteral("afterX"), button->pos().x());
+                                failure.insert(QStringLiteral("afterY"), button->pos().y());
+                                QFile diagnostic(
+                                    QDir(root).filePath(QStringLiteral("expansion-failure.json")));
+                                if (diagnostic.open(QIODevice::WriteOnly))
+                                    diagnostic.write(QJsonDocument(failure).toJson());
+                                return 122;
+                            }
+                            previousHeight = panel->height();
+                        }
+                        grab().save(QDir(root).filePath(QStringLiteral("driver-expanding.png")));
+                        auto stableRow = button->parentWidget();
+                        const auto stableLabels = stableRow->findChildren<QLabel *>();
+                        QVector<QRect> anchors;
+                        for (auto label : stableLabels)
+                            anchors << label->geometry();
+                        const int stableHeight = stableRow->height();
+                        button->click();
+                        int closingHeight = panel->height();
+                        for (int frame = 0; frame < 12; ++frame)
+                        {
+                            events(20);
+                            if (panel->height() > closingHeight || stableRow->height() != stableHeight)
+                                return 152;
+                            for (int n = 0; n < stableLabels.size(); ++n)
+                                if (stableLabels[n]->geometry() != anchors[n])
+                                    return 153;
+                            closingHeight = panel->height();
+                        }
+                        button->click();
+                        events(250);
+                        for (int reversal = 0; reversal < 6; ++reversal)
+                        {
+                            button->click();
+                            events(35);
+                        }
+                        events(250);
+                        if (!m_expanded.contains(key))
+                            return 86;
+                        ++expansionChecks;
+                        break;
+                    }
+                QVector<QAbstractButton *> versions;
+                for (auto tick : m_pages->currentWidget()->findChildren<QAbstractButton *>())
+                    if (tick->property("driverRowIndex").isValid() &&
+                        tick->property("driverRowIndex").toInt() == first &&
+                        tick->property("driverCandidateIndex").toInt() > 0 && tick->isEnabled())
+                        versions << tick;
+                if (versions.size() > 1)
+                {
+                    versions[1]->setChecked(true);
+                    versions[0]->setChecked(true);
+                    for (auto tick : versions)
+                        if (tick->parentWidget()->property("selectedDriver").toBool() != tick->isChecked())
+                            return 91;
+                    setDriver(first, false);
+                }
+                grab().save(QDir(root).filePath(QStringLiteral("driver-alternatives.png")));
+                m_showInstalled = false;
+                m_expanded.clear();
+            }
+            m_resultNames = QStringList()
+                            << t("Layout preview — no installation started", "معاينة الشكل — لم يبدأ تثبيت");
+            m_resultRows.clear();
+            m_resultRows.insert(QStringLiteral("preview"), 0);
+            m_resultStates.clear();
+            installationPage();
+            m_clock->stop();
+            m_installBar->setRange(0, 100);
+            m_installBar->setValue(0);
+            m_installText->setText(t("Interface preview only. No installation was performed.",
+                                     "معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));
+            events(80);
+            grab().save(QDir(root).filePath(QStringLiteral("installation-preview.png")));
+            m_resultFailed = false;
+            m_error.clear();
+            finalPage();
+            events(80);
+            grab().save(QDir(root).filePath(QStringLiteral("result-preview.png")));
+            m_restoreFailed=true;m_resultFailed=true;
+            m_error=t("Preview: Windows could not create the required restore point. No driver was installed. (Windows 1058)","معاينة: تعذّر إنشاء نقطة الاستعادة المطلوبة. لم يُثبّت أي تعريف. (ويندوز 1058)");
+            finalPage();events(80);
+            QList<QPushButton*> resultButtons;for(auto b:m_final->findChildren<QPushButton*>())if(b->property("resultAction").toBool())resultButtons.append(b);
+            if(resultButtons.size()!=2 || resultButtons[0]->height()!=52 || resultButtons[1]->height()!=52 || qAbs(resultButtons[0]->width()-resultButtons[1]->width())>1)return 160;
+            grab().save(QDir(root).filePath(QStringLiteral("result-restore-failure-preview.png")));
+            m_restoreFailed=false;m_resultFailed=false;m_error.clear();
+        }
+    }
+    if (dragChecks < 4 || cellChecks < 4 || expansionChecks < 4)
+        return 89;
+    QFile proof(QDir(folder).filePath(QStringLiteral("ui-behavior-checks.json")));
+    if (proof.open(QIODevice::WriteOnly))
+    {
+        QJsonObject report;
+        report.insert(QStringLiteral("nativeThumbDrags"), dragChecks);
+        report.insert(QStringLiteral("copiedCellValues"), cellChecks);
+        report.insert(QStringLiteral("driverExpansionCycles"), expansionChecks);
+        report.insert(QStringLiteral("nativeFrameRoundTrips"), nativeFrameChecks);
+        report.insert(QStringLiteral("referenceOnlyRows"),
+                      findChildren<QWidget *>(QStringLiteral("referenceDriverPlaceholder")).size());
+        report.insert(QStringLiteral("popupLanguagesChecked"), localeChecks.size());
+        report.insert(QStringLiteral("installationRequested"), false);
+        proof.write(QJsonDocument(report).toJson());
+    }
+    return 0;
+}
+
+int DriverPackShell::gallery(const QString &folder) {
+    if(!m_demo||!m_capture||qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty())return 50;
+    setAttribute(Qt::WA_DontShowOnScreen);resize(1360,850);show();m_initial=false;m_model=QStringLiteral("Demo workstation");m_hardwareData=galleryHardware();
+    sdiomodern::Snapshot demo;demo.generation=1;demo.sourceRevision=L"UI demonstration only";demo.capabilities.nativeCore=true;demo.capabilities.matching=true;demo.capabilities.localInstall=true;
+    for(int n=0;n<3;++n){sdiomodern::Device device;device.instanceId=(QStringLiteral("DEMO\\DEVICE_%1").arg(n)).toStdWString();device.name=(n==0?QStringLiteral("Sample graphics adapter"):n==1?QStringLiteral("Sample network adapter"):QStringLiteral("Sample audio device")).toStdWString();device.manufacturer=L"Sample hardware vendor";device.category=n==0?L"Display":n==1?L"Net":L"Media";device.hasInstalledDriver=true;device.installed.version=L"1.0.0";device.installed.provider=L"Sample vendor";device.hardwareIds.push_back(device.instanceId);sdiomodern::Candidate candidate;candidate.token=100+n;candidate.version=L"2.0.0";candidate.date=L"2026-01-01";candidate.provider=L"Sample vendor";candidate.hardwareId=device.instanceId;candidate.packageName=L"Sample-package.7z";candidate.packagePath=L"Sample-package.7z";candidate.inf=L"sample.inf";candidate.section=L"DemoInstall.NT";candidate.valid=true;candidate.local=true;candidate.recommended=true;candidate.statusBits=0x10;candidate.originalOrder=0;device.candidates.push_back(candidate);demo.devices.push_back(device);}
+    m_catalog->replaceNative(demo);m_catalog->setSelected(0,true);loadSoftware();
+    auto snap=[&](const QString &path){static_cast<TitleBar *>(m_header)->setStatus(QStringLiteral("DEMO"));events(180);return grab().save(path);};
+    for(const QString &lang:{QStringLiteral("english"),QStringLiteral("arabic")})for(const QString &mode:{QStringLiteral("light"),QStringLiteral("dark")}) {
+        applyLanguage(lang);m_themeMode=mode;appearance();m_model=QStringLiteral("Demo workstation");
+        const QString root=QDir(folder).filePath((lang==QStringLiteral("arabic")?QStringLiteral("ar-"):QStringLiteral("en-"))+mode);QDir().mkpath(root);
+        startPage();m_root->setCurrentWidget(m_start);snap(QDir(root).filePath(QStringLiteral("01-start.png")));
+        const QStringList names={QStringLiteral("02-drivers.png"),QStringLiteral("03-software.png"),QStringLiteral("04-security.png"),QStringLiteral("05-diagnostics.png"),QStringLiteral("06-offline.png"),QStringLiteral("07-settings.png"),QStringLiteral("08-about.png")};
+        for(int page=0;page<7;++page){expert(page);snap(QDir(root).filePath(names[page]));}
+        expert(0);tools();events(300);snap(QDir(root).filePath(QStringLiteral("09-tools.png")));m_tools->closeDrawer();events(300);
+        QTimer::singleShot(400,this,[root](){for(auto widget:QApplication::topLevelWidgets())if(widget->objectName()==QStringLiteral("activityLogDialog")){widget->grab().save(QDir(root).filePath(QStringLiteral("10-activity-log.png")));if(auto dialog=qobject_cast<QDialog *>(widget))dialog->reject();}});logDialog();
+        DrpTransferDialog transfer(m_library,neededPackages(),m_arabic,this);transfer.show();events(250);transfer.grab().save(QDir(root).filePath(QStringLiteral("11-downloads.png")));transfer.reject();
+        m_resultNames=QStringList()<<t("Sample network driver — preview","تعريف شبكة توضيحي — معاينة");m_resultRows.clear();m_resultRows.insert(QStringLiteral("sample"),0);m_resultStates.clear();installationPage();m_clock->stop();m_installBar->setRange(0,100);m_installBar->setValue(45);m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));snap(QDir(root).filePath(QStringLiteral("12-installation-preview.png")));
+    }
+    return 0;
+}

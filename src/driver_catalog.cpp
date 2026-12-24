@@ -309,6 +309,7 @@ void DriverCatalog::replaceNative(const sdiomodern::Snapshot &snapshot)
             c.catalogRank = candidate.catalogRank;
             c.minimumBuild = candidate.minimumBuild;
             c.signature = candidate.signature;
+            c.unsignedDriver = candidate.unsignedDriver;
             c.rawScore = candidate.rawScore;
             c.originalOrder = candidate.originalOrder;
             c.valid = candidate.valid;
@@ -330,7 +331,8 @@ void DriverCatalog::replaceNative(const sdiomodern::Snapshot &snapshot)
             if (c.valid && c.local && snapshot.capabilities.localInstall)
             {
                 entry.selectable = true;
-                if (entry.chosenCandidate < 0 || c.recommended)
+                if (entry.chosenCandidate < 0 || c.recommended ||
+                    (!c.unsignedDriver && entry.candidates[entry.chosenCandidate].unsignedDriver))
                     entry.chosenCandidate = entry.candidates.size() - 1;
             }
         }

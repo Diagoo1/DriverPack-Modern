@@ -76,6 +76,8 @@ std::vector<CheckedSelection> validatePlan(const Snapshot& snapshot,const Instal
         if(!candidate->local)throw std::runtime_error("The selected package is not locally available.");
         if(!candidate->recommended && !plan.allowAlternatives)
             throw std::runtime_error("Alternative drivers require a separate explicit confirmation.");
+        if(candidate->unsignedDriver && !plan.allowUnsigned)
+            throw std::runtime_error("An unsigned driver requires a separate explicit confirmation.");
         if(!safeRelativeInfPath(candidate->inf))
             throw std::runtime_error("Unsafe or invalid relative INF path.");
         if(candidate->hardwareId.empty())throw std::runtime_error("The selected driver has no matching hardware ID.");

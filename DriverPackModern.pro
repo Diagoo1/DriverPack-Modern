@@ -105,8 +105,10 @@ SOURCES += src/hardware_report.cpp
 HEADERS += src/hardware_report.h
 win32:LIBS += -lwbemuuid
 
-SOURCES += src/driverpack_shell.cpp
-HEADERS += src/driverpack_shell.h
+SOURCES += src/driverpack_shell.cpp src/shell_drivers.cpp src/shell_software.cpp \
+    src/shell_diagnostics.cpp src/shell_offline.cpp src/shell_settings.cpp \
+    src/shell_tools.cpp src/shell_install.cpp src/shell_capture.cpp
+HEADERS += src/driverpack_shell.h src/shell_common.h src/shell_transfer.h src/shell_fetch.h
 
 SOURCES += src/title_bar.cpp src/tools_drawer.cpp
 HEADERS += src/title_bar.h src/tools_drawer.h

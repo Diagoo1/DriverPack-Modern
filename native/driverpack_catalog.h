@@ -44,6 +44,9 @@ class Catalog
 QString normalizedDriverDate(const QString &date);
 unsigned driverState(bool installed, const QString &currentVersion, const QString &currentDate,
                      const QString &availableVersion, const QString &availableDate);
+// Windows 2000, XP and Server 2003 accept an unsigned driver after asking the user. Later versions
+// refuse or restrict them, so they stay blocked there.
+inline bool allowsUnsigned(int windowsMajor) { return windowsMajor == 5; }
 QString mainHardwareId(const QString &id);
 bool platformApplicable(const Match &match, const QStringList &markers);
 // Catalog vendor names that this computer's manufacturer text satisfies.
