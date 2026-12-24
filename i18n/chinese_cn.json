@@ -1617,7 +1617,10 @@
     "Running": "正在运行",
     "Stopped": "已停止",
     "Auto": "自动",
-    "Manual": "手动"
+    "Manual": "手动",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "驱动包已损坏或不完整。请重新下载。未安装任何内容。",
+    "Files saved": "文件已保存",
+    "The driver files are ready in this folder:\n\n%1": "驱动文件已保存在此文件夹中：\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

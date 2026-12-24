@@ -1616,7 +1616,10 @@
     "Running": "Выполняется",
     "Stopped": "Остановлена",
     "Auto": "Автоматически",
-    "Manual": "Вручную"
+    "Manual": "Вручную",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Пакет драйверов повреждён или неполон. Загрузите его снова. Ничего не установлено.",
+    "Files saved": "Файлы сохранены",
+    "The driver files are ready in this folder:\n\n%1": "Файлы драйверов готовы в этой папке:\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

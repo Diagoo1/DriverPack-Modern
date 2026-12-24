@@ -1574,7 +1574,10 @@
     "Running": "En cours d'exécution",
     "Stopped": "Arrêté",
     "Auto": "Automatique",
-    "Manual": "Manuel"
+    "Manual": "Manuel",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Le paquet de pilotes est endommagé ou incomplet. Téléchargez-le à nouveau. Rien n'a été installé.",
+    "Files saved": "Fichiers enregistrés",
+    "The driver files are ready in this folder:\n\n%1": "Les fichiers des pilotes sont prêts dans ce dossier :\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

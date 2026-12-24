@@ -1578,7 +1578,10 @@
     "Running": "En ejecución",
     "Stopped": "Detenido",
     "Auto": "Automático",
-    "Manual": "Manual"
+    "Manual": "Manual",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "El paquete de controladores está dañado o incompleto. Descárguelo de nuevo. No se instaló nada.",
+    "Files saved": "Archivos guardados",
+    "The driver files are ready in this folder:\n\n%1": "Los archivos de los controladores están listos en esta carpeta:\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

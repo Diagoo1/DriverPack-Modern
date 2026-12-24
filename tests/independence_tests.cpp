@@ -1,4 +1,5 @@
 #include "../native/driverpack_catalog.h"
+#include "../native/driverpack_archive.h"
 #include "../src/driverpack_view.h"
 #include "../src/offline_paths.h"
 #include "../src/drop_target.h"
@@ -46,6 +47,26 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     try
     {
+        {
+            // A stopped extraction is the user's choice; a damaged package says what to do.
+            QTemporaryDir folder;
+            const QString package = QDir(folder.path()).filePath(QStringLiteral("DP_Test.7z"));
+            QFile file(package);
+            check(file.open(QIODevice::WriteOnly) && file.write(QByteArray(4096, 'x')) == 4096, "damaged package fixture");
+            file.close();
+            const QString output = QDir(folder.path()).filePath(QStringLiteral("out"));
+            check(QDir().mkpath(output), "extraction folder fixture");
+            for (int stopped = 0; stopped < 2; ++stopped)
+            {
+                const std::atomic<bool> stop(stopped == 1);
+                QString message;
+                try { driverpack::extractDirectory(package, QStringLiteral("Vendor"), output, stop); }
+                catch (const std::exception &error) { message = QString::fromUtf8(error.what()); }
+                check(message.contains(stopped ? QStringLiteral("cancelled") : QStringLiteral("damaged")),
+                      stopped ? "a stopped extraction is reported as cancelled"
+                              : "a damaged package is reported as damaged");
+            }
+        }
         check(driverpack::normalizedHardwareId(QStringLiteral("* pnp0c14")) ==
                   QStringLiteral("ACPI\\PNP0C14"),
               "legacy ACPI alias normalization");

@@ -1617,7 +1617,10 @@
     "Running": "Wird ausgeführt",
     "Stopped": "Beendet",
     "Auto": "Automatisch",
-    "Manual": "Manuell"
+    "Manual": "Manuell",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Das Treiberpaket ist beschädigt oder unvollständig. Laden Sie es erneut herunter. Es wurde nichts installiert.",
+    "Files saved": "Dateien gespeichert",
+    "The driver files are ready in this folder:\n\n%1": "Die Treiberdateien liegen in diesem Ordner bereit:\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

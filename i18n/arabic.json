@@ -1595,7 +1595,10 @@
     "Running": "يعمل",
     "Stopped": "متوقف",
     "Auto": "تلقائي",
-    "Manual": "يدوي"
+    "Manual": "يدوي",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "حزمة التعريفات تالفة أو ناقصة. نزّلها من جديد. لم يُثبَّت شيء.",
+    "Files saved": "تم حفظ الملفات",
+    "The driver files are ready in this folder:\n\n%1": "ملفات التعريفات جاهزة في هذا المجلد:\n\n%1"
   },
   "driverpackLiteralLabels": 31
 }

@@ -606,6 +606,12 @@ std::wstring OriginCore::extract(const InstallPlan &plan, const std::wstring &fo
         QDir(q(folder)).filePath(QStringLiteral("DriverPack-export-") + QUuid::createUuid().toString());
     if (!QDir().mkpath(output))
         throw std::runtime_error("Cannot create export folder.");
+    // The new folder is ours: a stopped or failed extraction must not leave half a driver in it.
+    struct Unfinished
+    {
+        QString folder;
+        ~Unfinished() { if (!folder.isEmpty()) QDir(folder).removeRecursively(); }
+    } unfinished = {output};
     size_t count = 0;
     for (const auto &selection : plan.selections)
     {
@@ -628,6 +634,7 @@ std::wstring OriginCore::extract(const InstallPlan &plan, const std::wstring &fo
         event(sink, Stage::Extract, L"Driver files extracted and INF metadata verified.", Outcome::Success,
               selection.deviceInstanceId, count, plan.selections.size());
     }
+    unfinished.folder.clear();
     return output.toStdWString();
 }
 InstallReport OriginCore::preflight(const InstallPlan &plan,const EventSink &sink,const std::atomic<bool> &stop)
@@ -775,7 +782,10 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
         }
         catch (const std::exception &e)
         {
-            result.outcome = Outcome::Failure;
+            // Stopping while the package is unpacked is the user's choice, not a failed driver.
+            const bool stopped = stop.load() && !qstrcmp(e.what(), "Extraction cancelled before installation.");
+            result.outcome = stopped ? Outcome::Cancelled : Outcome::Failure;
+            report.cancelled = report.cancelled || stopped;
             result.message = QString::fromUtf8(e.what()).toStdWString();
         }
         report.items.push_back(result);

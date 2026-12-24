@@ -1615,7 +1615,10 @@
     "Running": "Çalışıyor",
     "Stopped": "Durduruldu",
     "Auto": "Otomatik",
-    "Manual": "El ile"
+    "Manual": "El ile",
+    "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Sürücü paketi bozuk veya eksik. Yeniden indirin. Hiçbir şey yüklenmedi.",
+    "Files saved": "Dosyalar kaydedildi",
+    "The driver files are ready in this folder:\n\n%1": "Sürücü dosyaları bu klasörde hazır:\n\n%1"
   },
   "driverpackLiteralLabels": 45
 }

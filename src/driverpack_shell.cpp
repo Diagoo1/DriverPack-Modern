@@ -188,7 +188,13 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
             [this](const QString &s)
             {
                 closeToolProgress();
-                showMessage(t("Windows operation", "عملية ويندوز"), s);
+                // An exported folder arrives as a path, a finished restore point as a sentence.
+                if (QDir::isAbsolutePath(s))
+                    showMessage(t("Files saved", "تم حفظ الملفات"),
+                                t("The driver files are ready in this folder:\n\n%1",
+                                  "ملفات التعريفات جاهزة في هذا المجلد:\n\n%1").arg(ltr(QDir::toNativeSeparators(s))));
+                else
+                    showMessage(t("Windows operation", "عملية ويندوز"), UiLanguage::message(s));
             });
     connect(m_engine, &EngineBridge::toolFailed, this,
             [this](const QString &e)
