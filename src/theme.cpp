@@ -239,5 +239,5 @@ QMessageBox QLabel {color:%4;}
     for(const char *value:{"#008B85","#008C85"})result.replace(QLatin1String(value),hover,Qt::CaseInsensitive);
     for(const char *value:{"#0BAEA5","#03AFA7","#08D2C3","#009A92"})result.replace(QLatin1String(value),link,Qt::CaseInsensitive);
     result.replace(QStringLiteral("Segoe UI"),UiFont::family());
-    return result;
+    return tinted(result);
 }

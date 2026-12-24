@@ -157,8 +157,8 @@ void RoundedActivityBar::paintEvent(QPaintEvent *){
     else fill.setWidth(face.width()*m_visual);
     if((layoutDirection()==Qt::RightToLeft)!=invertedAppearance())fill.moveLeft(face.right()-(fill.right()-face.left()));
     QLinearGradient gradient(fill.topLeft(),fill.topRight());
-    gradient.setColorAt(0,hero?QColor("#31bfd1"):Theme::color("headerStart",dark));
-    gradient.setColorAt(1,hero?QColor("#4bddb6"):Theme::color("accent",dark));
+    gradient.setColorAt(0,hero?Theme::tint(QColor("#31bfd1")):Theme::color("headerStart",dark));
+    gradient.setColorAt(1,hero?Theme::tint(QColor("#4bddb6")):Theme::color("accent",dark));
     painter.setPen(Qt::NoPen);painter.setBrush(gradient);painter.drawRoundedRect(fill,radius,radius);
     if(!busy && isTextVisible()){painter.setPen(hero?QColor(Qt::white):Theme::color("text",dark));painter.drawText(rect(),Qt::AlignCenter,text());}
 }
@@ -235,13 +235,13 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
         p.setOpacity(.45);
     p.setPen(primary ? Qt::NoPen
                      : QPen(command ? Theme::color("border", dark)
-                                    : (dark ? QColor("#426474") : QColor("#D5E5E9")),
+                                    : (dark ? Theme::tint(QColor("#426474")) : Theme::tint(QColor("#D5E5E9"))),
                             1));
     p.setBrush(fill);
     p.drawRoundedRect(QRectF(button->rect()).adjusted(.5, .5, -.5, -.5), 11, 11);
     p.setPen(primary
                  ? QColor("#FFFFFF")
-                 : (command ? Theme::color("text", dark) : (dark ? QColor("#E6F7FA") : QColor("#226071"))));
+                 : (command ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
     QFont face = button->font();
     face.setFamily(UiFont::family());
     face.setStyleHint(QFont::SansSerif);
@@ -270,7 +270,7 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     if (button->hasFocus() && button->window()->testAttribute(Qt::WA_KeyboardFocusChange))
     {
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor("#20BCAF"), 1.3));
+        p.setPen(QPen(Theme::tint(QColor("#20BCAF")), 1.3));
         p.drawRoundedRect(QRectF(button->rect()).adjusted(3, 3, -3, -3), 8, 8);
     }
 }
@@ -332,12 +332,12 @@ DialogHeader::DialogHeader(const QString &title, const QString &symbol, QDialog 
     line->setContentsMargins(22, 0, 9, 0);
     line->setSpacing(12);
     QLabel *icon = new QLabel(this);
-    icon->setPixmap(VectorIcons::pixmap(symbol, QColor("#BDF7F1"), 25));
+    icon->setPixmap(VectorIcons::pixmap(symbol, Theme::tint(QColor("#BDF7F1")), 25));
     line->addWidget(icon);
     QLabel *name = new QLabel(title, this);
     name->setAlignment(Qt::AlignAbsolute | (arabic ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
-    name->setStyleSheet(
-        QStringLiteral("background:transparent;color:#FFFFFF;font-size:17px;font-weight:600;"));
+    name->setStyleSheet(Theme::tinted(
+        QStringLiteral("background:transparent;color:#FFFFFF;font-size:17px;font-weight:600;")));
     line->addWidget(name, 1);
     TitleButton *close = new TitleButton(this);
     close->setObjectName(QStringLiteral("windowClose"));
@@ -425,10 +425,10 @@ void SurfaceCard::paintEvent(QPaintEvent *)
     if (!tone.isEmpty())
     {
         QColor color =
-            tone == QStringLiteral("blue") || tone == QStringLiteral("system")       ? QColor("#309AC6")
+            tone == QStringLiteral("blue") || tone == QStringLiteral("system")       ? Theme::tint(QColor("#309AC6"))
             : tone == QStringLiteral("violet") || tone == QStringLiteral("firmware") ? QColor("#9B80CB")
             : tone == QStringLiteral("amber") || tone == QStringLiteral("hardware")  ? QColor("#CC9743")
-                                                                                     : QColor("#14AA9D");
+                                                                                     : Theme::tint(QColor("#14AA9D"));
         QLinearGradient edge(face.left() + 18, 0, face.right() - 18, 0);
         QColor transparent = color;
         transparent.setAlpha(0);
@@ -444,10 +444,10 @@ void SurfaceCard::paintEvent(QPaintEvent *)
 ProjectMenu::ProjectMenu(QWidget *parent) : QMenu(parent), m_highlightY(-1), m_slide(this, "highlightY", this)
 {
     setMinimumWidth(240);
-    setStyleSheet(QStringLiteral("QMenu{background:transparent;border:0;padding:14px;font-size:13px;font-"
+    setStyleSheet(Theme::tinted(QStringLiteral("QMenu{background:transparent;border:0;padding:14px;font-size:13px;font-"
                                  "weight:400;} QMenu::item{background:transparent;padding:11px 22px;} "
                                  "QMenu::separator{height:1px;background:%1;margin:5px 10px;}")
-                      .arg(darkSurface(this) ? QStringLiteral("#3B5868") : QStringLiteral("#E2EBEF")));
+                      .arg(darkSurface(this) ? QStringLiteral("#3B5868") : QStringLiteral("#E2EBEF"))));
     setWindowFlags(Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
     m_slide.setDuration(120);
@@ -498,7 +498,7 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         if (m_highlightY >= 0)
             target.moveTop(m_highlightY + 1);
         p.setPen(Qt::NoPen);
-        p.setBrush(dark ? QColor("#2B5264") : QColor("#E4F3EF"));
+        p.setBrush(dark ? Theme::tint(QColor("#2B5264")) : Theme::tint(QColor("#E4F3EF")));
         p.drawRoundedRect(target, 8, 8);
     }
     for (QAction *action : actions())
@@ -508,7 +508,7 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         const QRect area = actionGeometry(action);
         if (action->isSeparator())
         {
-            p.setPen(dark ? QColor("#3B5868") : QColor("#E2EBEF"));
+            p.setPen(dark ? Theme::tint(QColor("#3B5868")) : QColor("#E2EBEF"));
             p.drawLine(area.left() + 10, area.center().y(), area.right() - 10, area.center().y());
             continue;
         }
@@ -517,7 +517,7 @@ void ProjectMenu::paintEvent(QPaintEvent *)
         face.setStyleHint(QFont::SansSerif);
         face.setStyleStrategy(QFont::PreferAntialias);
         p.setFont(face);
-        p.setPen(action->isEnabled() ? (dark ? QColor("#E7F3F7") : QColor("#234A58"))
+        p.setPen(action->isEnabled() ? (dark ? Theme::tint(QColor("#E7F3F7")) : Theme::tint(QColor("#234A58")))
                                      : (dark ? QColor("#91ACBA") : QColor("#8196A3")));
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         QRect label = area.adjusted(22, 0, -22, 0);
@@ -551,7 +551,7 @@ void ProjectMenu::paintEvent(QPaintEvent *)
             VectorIcons::paint(
                 &p, QStringLiteral("check"),
                 QRectF(rtl ? area.right() - 19 : area.left() + 3, area.center().y() - 7, 14, 14),
-                QColor("#00A99E"));
+                Theme::tint(QColor("#00A99E")));
     }
 }
 // A few translucent rounded layers in a reserved gutter; no live blur or graphics effect.
@@ -663,7 +663,7 @@ void HoverSurface::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const bool close = parentWidget()->objectName().contains(QStringLiteral("Close"), Qt::CaseInsensitive);
-    const QColor tint = close ? QColor("#E24F65") : QColor("#00B7AB");
+    const QColor tint = close ? QColor("#E24F65") : Theme::tint(QColor("#00B7AB"));
     QColor fill = tint;
     fill.setAlpha(qRound((close ? 75 : 18) * m_amount));
     QColor border = tint;
@@ -797,9 +797,9 @@ class ProjectTip : public RoundedPanel
         label->setTextFormat(Qt::PlainText);
         label->setWordWrap(true);
         label->setMaximumWidth(310);
-        label->setStyleSheet(
+        label->setStyleSheet(Theme::tinted(
             QStringLiteral("color:%1;font-size:12px;background:transparent;border:0;padding:0;")
-                .arg(Theme::color("text", Theme::isDark(owner)).name()));
+                .arg(Theme::color("text", Theme::isDark(owner)).name())));
         label->ensurePolished();
         label->setMinimumWidth(qMin(310, label->fontMetrics().width(text) + 4));
         layout->addWidget(label);
@@ -863,8 +863,8 @@ class InterfaceMotion : public QObject
                 {
                     tip->setMaximumWidth(360);
                     tip->setWordWrap(true);
-                    tip->setStyleSheet(
-                        QStringLiteral("QLabel{font-size:12px;padding:7px 10px;border-radius:8px;}"));
+                    tip->setStyleSheet(Theme::tinted(
+                        QStringLiteral("QLabel{font-size:12px;padding:7px 10px;border-radius:8px;}")));
                 }
         }
         if (event->type() == QEvent::Polish)

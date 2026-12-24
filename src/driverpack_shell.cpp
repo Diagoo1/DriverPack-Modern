@@ -146,10 +146,10 @@ protected:
         painter.setClipPath(windowClip(this,18));
         const bool dark=Theme::isDark(this);
         QLinearGradient fill(rect().topLeft(),rect().bottomRight());
-        fill.setColorAt(0,QColor(dark?"#102f42":"#075572"));
-        fill.setColorAt(1,QColor(dark?"#0c5058":"#078c87"));
+        fill.setColorAt(0,Theme::tint(QColor(dark?"#102f42":"#075572")));
+        fill.setColorAt(1,Theme::tint(QColor(dark?"#0c5058":"#078c87")));
         painter.fillRect(rect(),fill);
-        painter.setPen(QPen(QColor(139,237,226,dark?13:20),1));painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(Theme::tint(QColor(139,237,226,dark?13:20)),1));painter.setBrush(Qt::NoBrush);
         for(int n=0;n<3;++n) { const int radius=150+n*65;painter.drawEllipse(QPointF(width()-35,35),radius,radius); }
     }
 };
@@ -275,8 +275,8 @@ class ProjectTable : public QTreeWidget
         const bool dark = Theme::isDark(this);
         if (selected || hovered)
         {
-            painter->setBrush(selected ? (dark ? QColor("#175c72") : QColor("#cdece8"))
-                                       : (dark ? QColor("#294e60") : QColor("#edf7f8")));
+            painter->setBrush(selected ? (dark ? Theme::tint(QColor("#175c72")) : Theme::tint(QColor("#cdece8")))
+                                       : (dark ? Theme::tint(QColor("#294e60")) : Theme::tint(QColor("#edf7f8"))));
             painter->drawRoundedRect(face, 10, 10);
         }
         else
@@ -348,12 +348,12 @@ class WelcomeCard : public SurfaceCard
         painter.setClipPath(clip);
         const QRectF banner(face.left(), face.top(), face.width(), 218);
         QLinearGradient fill(banner.topLeft(), banner.topRight());
-        fill.setColorAt(0, QColor("#064d72"));
-        fill.setColorAt(.6, QColor("#096b78"));
-        fill.setColorAt(1, QColor("#07877d"));
+        fill.setColorAt(0, Theme::tint(QColor("#064d72")));
+        fill.setColorAt(.6, Theme::tint(QColor("#096b78")));
+        fill.setColorAt(1, Theme::tint(QColor("#07877d")));
         painter.fillRect(banner, fill);
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(QColor(133, 245, 232, 18), 1.2));
+        painter.setPen(QPen(Theme::tint(QColor(133, 245, 232, 18)), 1.2));
         for (int i = 0; i < 4; ++i)
             painter.drawEllipse(QPointF(banner.right() - 35, banner.top() + 20), 90 + i * 48, 90 + i * 48);
         painter.setPen(QPen(QColor(255, 255, 255, 14), 1));
@@ -423,13 +423,13 @@ class ContentLoader : public QWidget
         painter.setRenderHint(QPainter::Antialiasing);
         if (!backdrop.isNull())
             painter.drawPixmap(rect(), backdrop);
-        painter.fillRect(rect(), QColor(5, 22, 35, 177));
+        painter.fillRect(rect(), Theme::tint(QColor(5, 22, 35, 177)));
         const QPointF center(width() / 2., height() / 2. - 38.);
         for (int i = 0; i < 6; ++i)
         {
             const qreal angle = phase * .105 - i * .39 - 1.5707963267948966;
             painter.setPen(Qt::NoPen);
-            painter.setBrush(QColor(118, 239, 231, qBound(65, 240 - i * 29, 255)));
+            painter.setBrush(Theme::tint(QColor(118, 239, 231, qBound(65, 240 - i * 29, 255))));
             const qreal radius = 3.1 + (5 - i) * .17;
             painter.drawEllipse(QPointF(center.x() + 34 * qCos(angle), center.y() + 34 * qSin(angle)), radius,
                                 radius);
@@ -574,7 +574,7 @@ class PillTabBar : public QTabBar
         if (!highlight.isEmpty())
         {
             painter.setPen(QPen(Theme::color("accent", dark), 1));
-            painter.setBrush(dark ? QColor("#225261") : QColor("#d9eeec"));
+            painter.setBrush(dark ? Theme::tint(QColor("#225261")) : Theme::tint(QColor("#d9eeec")));
             painter.drawRoundedRect(highlight, 13, 13);
         }
         for (int i = 0; i < count(); ++i)
@@ -1016,7 +1016,7 @@ class DrpNavButton : public QPushButton
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        QColor base(QStringLiteral("#07517e"));
+        QColor base = Theme::tint(QColor(QStringLiteral("#07517e")));
         if (window()->property("nativeCustomTheme").toBool())
             base = Theme::color("sidebarStart");
         painter.setPen(Qt::NoPen);
@@ -1024,20 +1024,20 @@ class DrpNavButton : public QPushButton
         painter.drawRoundedRect(rect().adjusted(4, 3, -4, -3), 14, 14);
         if (isChecked() || hoverAmount > 0)
         {
-            painter.setBrush(isChecked() ? QColor(QStringLiteral("#117caf"))
+            painter.setBrush(isChecked() ? Theme::tint(QColor(QStringLiteral("#117caf")))
                                          : QColor(255, 255, 255, qRound(28 * hoverAmount)));
             painter.drawRoundedRect(rect().adjusted(8, 5, -8, -5), 13, 13);
         }
         if (isChecked())
         {
-            painter.setBrush(QColor(QStringLiteral("#83efdf")));
+            painter.setBrush(Theme::tint(QColor(QStringLiteral("#83efdf"))));
             painter.drawRoundedRect(
                 QRectF(layoutDirection() == Qt::RightToLeft ? width() - 5 : 1, 18, 4, height() - 36), 2, 2);
         }
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         const int x = text().isEmpty() ? (width() - 24) / 2 : rtl ? width() - 42 : 18;
         VectorIcons::icon(property("drpNavigationIcon").toString(),
-                          isChecked() ? Qt::white : QColor(QStringLiteral("#bad2e0")), 24)
+                          isChecked() ? Qt::white : Theme::tint(QColor(QStringLiteral("#bad2e0"))), 24)
             .paint(&painter, QRect(x, (height() - 24) / 2, 24, 24));
         QFont face = font();
         face.setPixelSize(17);
@@ -1045,7 +1045,7 @@ class DrpNavButton : public QPushButton
         while (face.pixelSize() > 14 && QFontMetrics(face).width(text()) > width() - 66)
             face.setPixelSize(face.pixelSize() - 1);
         painter.setFont(face);
-        painter.setPen(isChecked() ? Qt::white : QColor(QStringLiteral("#bad2e0")));
+        painter.setPen(isChecked() ? Qt::white : Theme::tint(QColor(QStringLiteral("#bad2e0"))));
         painter.drawText(rect().adjusted(rtl ? 12 : 54, 0, rtl ? -54 : -12, 0),
                          Qt::AlignVCenter | Qt::AlignAbsolute | (rtl ? Qt::AlignRight : Qt::AlignLeft),
                          text());
@@ -1213,6 +1213,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     UiLanguage::setLanguage(m_language);
     m_arabic = m_language == QStringLiteral("arabic");
     m_themeMode = m_settings->value(QStringLiteral("theme/mode"), QStringLiteral("system")).toString();
+    Theme::setAccent(m_settings->value(QStringLiteral("theme/accent")).toString());
     const QString pack = m_settings->value(QStringLiteral("theme/nativePack")).toString();
     if (!pack.isEmpty())
         try
@@ -1650,7 +1651,7 @@ void DriverPackShell::appearance()
                             "QPushButton[projectAction=\"true\"]:disabled{color:%5;}")
                  .arg(line, Theme::color("surface", m_dark).name(), ink,
                       m_dark ? QStringLiteral("#294e60") : QStringLiteral("#eaf6f4"), muted);
-    setStyleSheet(sheet);
+    setStyleSheet(Theme::tinted(sheet));
     refreshChrome();
 }
 void DriverPackShell::rebuild()
@@ -1720,16 +1721,16 @@ void DriverPackShell::rebuild()
     body->addWidget(icon);
     m_loadHeading = copy(t("Preparing your library", "جارٍ تجهيز المكتبة"),content);
     m_loadHeading->setAlignment(Qt::AlignCenter);m_loadHeading->setWordWrap(true);
-    m_loadHeading->setStyleSheet(QStringLiteral("font-size:32px;font-weight:600;color:#f1ffff;background:transparent;"));
+    m_loadHeading->setStyleSheet(Theme::tinted(QStringLiteral("font-size:32px;font-weight:600;color:#f1ffff;background:transparent;")));
     body->addWidget(m_loadHeading);
     m_loadText = copy(t("Reading your computer and matching driver packages…", "جارٍ قراءة جهازك ومطابقة حزم التعريفات…"),content);
     m_loadText->setAlignment(Qt::AlignCenter);m_loadText->setWordWrap(true);
-    m_loadText->setStyleSheet(QStringLiteral("font-size:17px;color:#c8e8ed;background:transparent;"));body->addWidget(m_loadText);
+    m_loadText->setStyleSheet(Theme::tinted(QStringLiteral("font-size:17px;color:#c8e8ed;background:transparent;")));body->addWidget(m_loadText);
     m_loadBar = new RoundedActivityBar(content);m_loadBar->setRange(0,0);
     m_loadBar->setTextVisible(false);m_loadBar->setFixedHeight(12);body->addWidget(m_loadBar);
     m_loadDetail = new QPlainTextEdit(content);m_loadDetail->setReadOnly(true);
     m_loadDetail->setFixedHeight(100);
-    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:rgba(4,30,43,100);color:#d9f3f4;border:1px solid rgba(156,225,226,55);border-radius:14px;padding:14px;font-size:14px;selection-background-color:#087f84;selection-color:white;}"));
+    m_loadDetail->setStyleSheet(Theme::tinted(QStringLiteral("QPlainTextEdit{background:rgba(4,30,43,100);color:#d9f3f4;border:1px solid rgba(156,225,226,55);border-radius:14px;padding:14px;font-size:14px;selection-background-color:#087f84;selection-color:white;}")));
     m_loadDetail->hide();body->addWidget(m_loadDetail);
     auto commands = new QHBoxLayout;commands->setSpacing(16);
     auto retry = action(t("Scan again", "إعادة الفحص"),content);
@@ -1737,9 +1738,9 @@ void DriverPackShell::rebuild()
     for(auto button:{retry,browse}) {
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
         button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
-        button->setStyleSheet(button==retry
+        button->setStyleSheet(Theme::tinted(button==retry
             ? QStringLiteral("QPushButton{background:#00aaa4;color:white;border:1px solid #20bdb4;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:600;} QPushButton:hover{background:#09b8ad;} QPushButton:pressed{background:#008b87;}")
-            : QStringLiteral("QPushButton{background:rgba(255,255,255,12);color:#e8ffff;border:1px solid rgba(164,232,234,110);border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,28);border-color:#a2e9e5;} QPushButton:pressed{background:rgba(255,255,255,40);}"));
+            : QStringLiteral("QPushButton{background:rgba(255,255,255,12);color:#e8ffff;border:1px solid rgba(164,232,234,110);border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,28);border-color:#a2e9e5;} QPushButton:pressed{background:rgba(255,255,255,40);}")));
         commands->addWidget(button,1);
     }
     connect(retry,&QPushButton::clicked,this,[this](){beginScan();});
@@ -1748,7 +1749,7 @@ void DriverPackShell::rebuild()
     loading->addLayout(centered);loading->addStretch(2);
     auto credit = copy(t("Design & development · Tarek Sadek  |  0.22.9 Beta", "تصميم وتطوير · طارق صادق  |  0.22.9 بيتا"),m_loading);
     credit->setObjectName(QStringLiteral("loadingCredit"));credit->setAlignment(Qt::AlignCenter);
-    credit->setStyleSheet(QStringLiteral("font-size:13px;color:#b9e2e6;background:transparent;padding:8px;"));
+    credit->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;color:#b9e2e6;background:transparent;padding:8px;")));
     loading->addWidget(credit);
     m_root->addWidget(m_loading);
     m_start = new QWidget;
@@ -1972,23 +1973,23 @@ void DriverPackShell::startPage()
     emblem->setPixmap(QIcon(QStringLiteral(":/sdio/assets/driverpack-emblem.png")).pixmap(32, 32));
     identity->addWidget(emblem);
     auto brand = copy(QStringLiteral("DRIVERPACK MODERN"), banner);
-    brand->setStyleSheet(QStringLiteral("color:#ccf5f0;font-size:13px;font-weight:600;letter-spacing:2px;"));
+    brand->setStyleSheet(Theme::tinted(QStringLiteral("color:#ccf5f0;font-size:13px;font-weight:600;letter-spacing:2px;")));
     identity->addWidget(brand);
     identity->addStretch();
     hero->addLayout(identity);
     auto title = copy(t("Automatic configuring of", "الإعداد التلقائي لجهاز"), banner);
     title->setAlignment(Qt::AlignCenter);
-    title->setStyleSheet(QStringLiteral("color:#ceebee;font-size:19px;"));
+    title->setStyleSheet(Theme::tinted(QStringLiteral("color:#ceebee;font-size:19px;")));
     hero->addWidget(title);
     auto device = copy(m_model.isEmpty() ? t("This computer", "هذا الكمبيوتر") : m_model, banner);
     device->setAlignment(Qt::AlignCenter);
-    device->setStyleSheet(QStringLiteral("color:white;font-size:29px;font-weight:600;"));
+    device->setStyleSheet(Theme::tinted(QStringLiteral("color:white;font-size:29px;font-weight:600;")));
     hero->addWidget(device);
     auto subtitle = copy(t("A clearer view of your drivers. You choose what happens next.",
                            "صورة أوضح لتعريفات جهازك، والقرار لك في الخطوة التالية."),
                          banner);
     subtitle->setAlignment(Qt::AlignCenter);
-    subtitle->setStyleSheet(QStringLiteral("color:#c9e8e8;font-size:13px;"));
+    subtitle->setStyleSheet(Theme::tinted(QStringLiteral("color:#c9e8e8;font-size:13px;")));
     hero->addWidget(subtitle);
     outer->addWidget(banner);
     auto body = new QWidget(card);
@@ -2032,16 +2033,16 @@ void DriverPackShell::startPage()
     content->addWidget(note);
     auto expertButton = action(t("Expert mode", "وضع الخبير"), body);
     expertButton->setFixedSize(200, 44);
-    expertButton->setStyleSheet(QStringLiteral("font-size:16px;font-weight:600;padding:0 12px;"));
-    expertButton->setIcon(VectorIcons::icon(QStringLiteral("sliders"), QColor(QStringLiteral("#00aaa9")), 21));
+    expertButton->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:600;padding:0 12px;")));
+    expertButton->setIcon(VectorIcons::icon(QStringLiteral("sliders"), Theme::tint(QColor(QStringLiteral("#00aaa9"))), 21));
     expertButton->setIconSize(QSize(21, 21));
     connect(expertButton, &QPushButton::clicked, this, [this]() { expert(0); });
     content->addWidget(expertButton, 0, Qt::AlignHCenter);
     content->addStretch(1);
     auto included = copy(t("ONE CHECK. A COMPLETE PICTURE.", "فحص واحد، صورة متكاملة."), body);
     included->setAlignment(Qt::AlignCenter);
-    included->setStyleSheet(
-        QStringLiteral("font-size:12px;font-weight:600;color:%1;").arg(Theme::color("muted", m_dark).name()));
+    included->setStyleSheet(Theme::tinted(
+        QStringLiteral("font-size:12px;font-weight:600;color:%1;").arg(Theme::color("muted", m_dark).name())));
     content->addWidget(included);
     auto features = new QHBoxLayout;
     features->setSpacing(12);
@@ -2057,17 +2058,17 @@ void DriverPackShell::startPage()
         box->setSpacing(8);
         auto icon = new QLabel(feature);
         icon->setPixmap(
-            VectorIcons::icon(QString::fromLatin1(icons[i]), QColor("#00aaa9"), 24).pixmap(24, 24));
+            VectorIcons::icon(QString::fromLatin1(icons[i]), Theme::tint(QColor("#00aaa9")), 24).pixmap(24, 24));
         icon->setAlignment(Qt::AlignCenter);
         box->addWidget(icon);
         auto text = copy(t(en[i], ar[i]), feature);
         text->setAlignment(Qt::AlignCenter);
-        text->setStyleSheet(QStringLiteral("font-size:13px;font-weight:500;"));
+        text->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;font-weight:500;")));
         box->addWidget(text);
-        feature->setStyleSheet(
+        feature->setStyleSheet(Theme::tinted(
             QStringLiteral(
                 "QWidget{background:%1;border-radius:16px;} QLabel{background:transparent;border:0;}")
-                .arg(Theme::color("elevated", m_dark).name()));
+                .arg(Theme::color("elevated", m_dark).name())));
         features->addWidget(feature, 1);
     }
     content->addLayout(features);
@@ -2085,26 +2086,26 @@ void DriverPackShell::startPage()
     auto designer = new QWidget(body);
     designer->setObjectName(QStringLiteral("designerCapsule"));
     designer->setFixedHeight(48);
-    designer->setStyleSheet(
+    designer->setStyleSheet(Theme::tinted(
         QStringLiteral(
             "QWidget#designerCapsule{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 %1,stop:1 "
             "%2);border:1px solid %3;border-radius:23px;} QLabel{background:transparent;border:0;padding:0;}")
             .arg(m_dark ? QStringLiteral("#173e50") : QStringLiteral("#edf8fa"),
                  m_dark ? QStringLiteral("#17463f") : QStringLiteral("#eaf6f1"),
-                 m_dark ? QStringLiteral("#346b70") : QStringLiteral("#c3e3df")));
+                 m_dark ? QStringLiteral("#346b70") : QStringLiteral("#c3e3df"))));
     auto signature = new QHBoxLayout(designer);
     signature->setContentsMargins(18, 5, 18, 5);
     signature->setSpacing(7);
     auto made = copy(t("Made with", "صُنع بكل"), designer);
-    made->setStyleSheet(QStringLiteral("font-size:13px;color:%1;").arg(Theme::color("muted", m_dark).name()));
+    made->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;color:%1;").arg(Theme::color("muted", m_dark).name())));
     signature->addWidget(made);
     signature->addWidget(createSignatureHeart(designer));
     auto by = copy(t("by", "بواسطة"), designer);
-    by->setStyleSheet(made->styleSheet());
+    by->setStyleSheet(Theme::tinted(made->styleSheet()));
     signature->addWidget(by);
     auto name = copy(t("Tarek Sadek · Diagoo1", "طارق صادق · Diagoo1"), designer);
-    name->setStyleSheet(
-        QStringLiteral("font-size:14px;font-weight:600;color:%1;").arg(Theme::color("link", m_dark).name()));
+    name->setStyleSheet(Theme::tinted(
+        QStringLiteral("font-size:14px;font-weight:600;color:%1;").arg(Theme::color("link", m_dark).name())));
     signature->addWidget(name);
     content->addWidget(designer, 0, Qt::AlignHCenter);
 }
@@ -2560,7 +2561,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
             family->setObjectName(QStringLiteral("driverFamily"));
             family->setProperty("tone", QStringLiteral("blue"));
             auto familyBox = new QVBoxLayout(family);
-            familyBox->setContentsMargins(10, 6, 10, 10);
+            familyBox->setContentsMargins(10, compact() ? 2 : 6, 10, compact() ? 5 : 10);
             familyBox->setSpacing(4);
             familyBox->setAlignment(Qt::AlignTop);
             driverRow(familyBox, i);
@@ -2663,11 +2664,12 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     if (chosen >= 0 && chosen < e.candidates.size())
         c = e.candidates[chosen];
     auto line = new ClickRow(box->parentWidget());
-    line->setMinimumHeight(alternative ? 76 : 80);
+    const int pad = compact() ? 5 : 14, least = compact() ? 54 : (alternative ? 76 : 80);
+    line->setMinimumHeight(least);
     line->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     line->setObjectName(QStringLiteral("driverChoiceRow"));
     auto layout = new QHBoxLayout(line);
-    layout->setContentsMargins(alternative ? 34 : 15, 14, 15, 14);
+    layout->setContentsMargins(alternative ? 34 : 15, pad, 15, pad);
     layout->setSpacing(20);
     auto tick = alternative ? static_cast<QAbstractButton *>(new QRadioButton(line))
                             : static_cast<QAbstractButton *>(new QCheckBox(line));
@@ -2716,7 +2718,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
         layout->addWidget(expand);
         auto icon = copy(QString(), line);
         icon->setPixmap(
-            VectorIcons::icon(deviceIcon(e.device.deviceClass), QColor(QStringLiteral("#20b6dc")), 28)
+            VectorIcons::icon(deviceIcon(e.device.deviceClass), Theme::tint(QColor(QStringLiteral("#20b6dc"))), 28)
                 .pixmap(28, 28));
         icon->setFixedWidth(32);
         icon->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -2776,7 +2778,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
         titleLine->setSpacing(10);
         auto title =
             new OneLineLabel(category + QStringLiteral(" · ") + e.device.manufacturer, line, "body");
-        title->setStyleSheet(QStringLiteral("font-size:18px;font-weight:600;"));
+        title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
         titleLine->addWidget(title);
         if (!c.local && c.engineToken)
         {
@@ -2890,7 +2892,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     line->ensurePolished();
     if (line->layout())
         line->layout()->activate();
-    line->setFixedHeight(qMax(alternative ? 76 : 80, line->sizeHint().height()));
+    line->setFixedHeight(qMax(least, line->sizeHint().height()));
     box->addWidget(line);
 }
 
@@ -2937,9 +2939,9 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
 {
     const auto p = m_programs[index];
     auto row = new ClickRow(box->parentWidget());
-    row->setMinimumHeight(94);
+    row->setMinimumHeight(compact() ? 66 : 94);
     auto line = new QHBoxLayout(row);
-    line->setContentsMargins(15, 14, 15, 14);
+    line->setContentsMargins(15, compact() ? 6 : 14, 15, compact() ? 6 : 14);
     line->setSpacing(14);
     auto checked = new QCheckBox(row);
     checked->setProperty("softwareId", p.id);
@@ -2983,21 +2985,21 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         const qreal dpr = programIcon->devicePixelRatioF();
         const int pixels = qRound(30 * dpr);
         logo = VectorIcons::icon(p.toolkit ? QStringLiteral("settings") : QStringLiteral("apps"),
-                                 QColor("#00aaa9"), pixels)
+                                 Theme::tint(QColor("#00aaa9")), pixels)
                    .pixmap(pixels, pixels);
         logo.setDevicePixelRatio(dpr);
         programIcon->setPixmap(logo);
     }
     programIcon->setFixedSize(46, 46);
     programIcon->setAlignment(Qt::AlignCenter);
-    programIcon->setStyleSheet(QStringLiteral("background:%1;border-radius:13px;")
-                                   .arg(m_dark ? QStringLiteral("#294c5c") : QStringLiteral("#eaf7f7")));
+    programIcon->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;border-radius:13px;")
+                                   .arg(m_dark ? QStringLiteral("#294c5c") : QStringLiteral("#eaf7f7"))));
     programIcon->setAttribute(Qt::WA_TransparentForMouseEvents);
     programIcon->setToolTip(p.name);
     line->addWidget(programIcon);
     auto nameBox = new QVBoxLayout;
     auto name = copy(ltr(p.name), row);
-    name->setStyleSheet(QStringLiteral("font-size:19px;"));
+    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:19px;")));
     nameBox->addWidget(name);
     nameBox->addWidget(copy(p.publisher.isEmpty() && toolkit
                                 ? t("Device and driver utilities", "أدوات الجهاز والتعريفات")
@@ -3054,10 +3056,10 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         link->setProperty("ownHover", true);
         link->setFixedSize(32, 36);
         link->setProperty("projectAction",false);
-        link->setStyleSheet(iconStyle);
+        link->setStyleSheet(Theme::tinted(iconStyle));
         link->setMinimumHeight(0);
         link->setIcon(
-            VectorIcons::icon(k ? QStringLiteral("shield") : QStringLiteral("info"), QColor("#00aaa9"), 19));
+            VectorIcons::icon(k ? QStringLiteral("shield") : QStringLiteral("info"), Theme::tint(QColor("#00aaa9")), 19));
         link->setToolTip(k ? t("Privacy Policy", "سياسة الخصوصية")
                            : t("License Agreement", "اتفاقية الترخيص"));
         link->setVisible(!address.isEmpty());
@@ -3074,10 +3076,10 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     edit->setObjectName(QStringLiteral("rowIconAction"));
     edit->setProperty("ownHover", true);
     edit->setProperty("projectAction", false);
-    edit->setStyleSheet(iconStyle);
+    edit->setStyleSheet(Theme::tinted(iconStyle));
     edit->setFixedSize(32, 36);
     edit->setMinimumHeight(0);
-    edit->setIcon(VectorIcons::icon(QStringLiteral("edit"), QColor("#00aaa9"), 19));
+    edit->setIcon(VectorIcons::icon(QStringLiteral("edit"), Theme::tint(QColor("#00aaa9")), 19));
     edit->setToolTip(t("Edit or remove program", "تعديل البرنامج أو حذفه"));
     edit->setProperty("editSoftwareId", p.id);
     connect(edit, &QPushButton::clicked, this, [this, index]() { addProgramDialog(false, index); });
@@ -3093,7 +3095,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     if (downloadable)
         state->setToolTip(t("Not downloaded", "غير محمّل"));
     if (statusOnly) // A state, not a command.
-        state->setStyleSheet(QStringLiteral("background:transparent;border:0;"));
+        state->setStyleSheet(Theme::tinted(QStringLiteral("background:transparent;border:0;")));
     state->setFixedWidth(qMax(150, state->fontMetrics().width(state->text()) + 44));
     state->setEnabled(!statusOnly);
     connect(state, &QPushButton::clicked, this,
@@ -3106,9 +3108,9 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     line->addWidget(state);
     for (auto label : row->findChildren<QLabel *>())
         if (label != programIcon)
-            label->setStyleSheet(label->styleSheet() + QStringLiteral(";background:transparent;"));
-    names->setStyleSheet(QStringLiteral("background:transparent;"));
-    legal->setStyleSheet(QStringLiteral("background:transparent;"));
+            label->setStyleSheet(Theme::tinted(label->styleSheet() + QStringLiteral(";background:transparent;")));
+    names->setStyleSheet(Theme::tinted(QStringLiteral("background:transparent;")));
+    legal->setStyleSheet(Theme::tinted(QStringLiteral("background:transparent;")));
     if (p.installed)
         row->setCursor(Qt::ArrowCursor);
     if (statusOnly)
@@ -3132,7 +3134,7 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
                        1);
     auto add = action(t("Add a program…", "إضافة برنامج…"), body);
     add->setObjectName(QStringLiteral("addSoftware"));
-    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), QColor("#00aaa9"), 20));
+    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Theme::tint(QColor("#00aaa9")), 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
     heading->addWidget(add);
     box->addLayout(heading);
@@ -3368,7 +3370,7 @@ void DriverPackShell::buildProtection(QWidget *page)
     auto heroBox = new QVBoxLayout(hero);
     heroBox->setContentsMargins(26, 24, 26, 24);
     heroBox->setSpacing(14);
-    hero->setStyleSheet(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
     heroBox->addWidget(
         copy(t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"), hero, "title"));
     heroBox->addWidget(copy(t("Review installed software and use the protection tools available in Windows.",
@@ -3402,8 +3404,8 @@ void DriverPackShell::buildProtection(QWidget *page)
     }
     security->setText(t("Windows Security", "أمان ويندوز"));
     security->setIcon(VectorIcons::icon(QStringLiteral("shield"), Qt::white, 26));
-    clean->setIcon(VectorIcons::icon(QStringLiteral("spark"), QColor(QStringLiteral("#00a7b5")), 26));
-    remove->setIcon(VectorIcons::icon(QStringLiteral("apps"), QColor(QStringLiteral("#00a7b5")), 26));
+    clean->setIcon(VectorIcons::icon(QStringLiteral("spark"), Theme::tint(QColor(QStringLiteral("#00a7b5"))), 26));
+    remove->setIcon(VectorIcons::icon(QStringLiteral("apps"), Theme::tint(QColor(QStringLiteral("#00a7b5"))), 26));
     box->addLayout(commands);
     box->addWidget(
         copy(t("Software installed on the computer", "البرامج المثبتة على الكمبيوتر"), body, "section"));
@@ -3464,8 +3466,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     box->setSpacing(18);
     QWidget *body = page;
     auto hero = new AccentCard(page);
-    hero->setStyleSheet(
-        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}"));
+    hero->setStyleSheet(Theme::tinted(
+        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}")));
     auto heroBox = new QHBoxLayout(hero);
     auto labels = new QVBoxLayout;
     labels->setSpacing(6);
@@ -3576,7 +3578,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
 
         const char *blockIcons[] = {"computer", "settings", "monitor", "audio", "apps", "shield"};
         navigation->addTab(sectionPage,
-                           VectorIcons::icon(QString::fromLatin1(blockIcons[block]), QColor("#00aaa9"), 22),
+                           VectorIcons::icon(QString::fromLatin1(blockIcons[block]), Theme::tint(QColor("#00aaa9")), 22),
                            block == 1 ? t("Activity", "النشاط") : heading->text());
         navigation->setTabToolTip(navigation->count() - 1, heading->text());
         box->addSpacing(24);
@@ -3621,11 +3623,11 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 : klass.contains(QStringLiteral("Computer")) ? QStringLiteral("computer")
                 : klass.contains(QStringLiteral("Battery"))  ? QStringLiteral("battery")
                                                              : QStringLiteral("chip");
-            icon->setPixmap(VectorIcons::icon(symbol, QColor(QStringLiteral("#12aab5")), 25).pixmap(25, 25));
+            icon->setPixmap(VectorIcons::icon(symbol, Theme::tint(QColor(QStringLiteral("#12aab5"))), 25).pixmap(25, 25));
             icon->setFixedSize(30, 30);
             header->addWidget(icon);
             auto title = copy(caption, card, "section");
-            title->setStyleSheet(QStringLiteral("font-size:18px;font-weight:600;"));
+            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
             header->addWidget(title, 1);
             if (items.size() > 1)
                 header->addWidget(copy(QString::number(items.size()), card, "caption"));
@@ -3821,15 +3823,15 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 layout->setSpacing(12);
                 auto heading = new QHBoxLayout;
                 auto icon = copy(QString(), face);
-                icon->setPixmap(VectorIcons::icon(symbol, QColor("#00aaa9"), 24).pixmap(24, 24));
+                icon->setPixmap(VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 24).pixmap(24, 24));
                 heading->addWidget(icon);
                 heading->addWidget(copy(title, face, "heading"), 1);
                 layout->addLayout(heading);
                 auto state = copy(value, face, "heading");
                 if (value == t("Enabled", "مفعّل"))
-                    state->setStyleSheet(QStringLiteral("color:#00a99c;font-weight:600;"));
+                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#00a99c;font-weight:600;")));
                 else if (value == t("Disabled", "معطّل"))
-                    state->setStyleSheet(QStringLiteral("color:#c18a26;font-weight:600;"));
+                    state->setStyleSheet(Theme::tinted(QStringLiteral("color:#c18a26;font-weight:600;")));
                 layout->addWidget(state);
                 layout->addWidget(copy(detail, face, "caption"));
                 compact->addCard(face);
@@ -4020,7 +4022,7 @@ class DrpTransferDialog : public RoundedDialog
         paused = false;
         pause->setEnabled(!metadata);
         pause->setText(tr("Pause", "إيقاف مؤقت"));
-        pause->setIcon(VectorIcons::icon(QStringLiteral("pause"), QColor("#00aaa9"), 18));
+        pause->setIcon(VectorIcons::icon(QStringLiteral("pause"), Theme::tint(QColor("#00aaa9")), 18));
         pause->setToolTip(pause->text());
         for (auto button : selectionButtons)
             button->setEnabled(false);
@@ -4089,7 +4091,7 @@ class DrpTransferDialog : public RoundedDialog
             result->setMinimumHeight(40);
             result->setCursor(Qt::PointingHandCursor);
             result->setToolTip(label);
-            result->setIcon(VectorIcons::icon(icon, QColor("#00aaa9"), 18));
+            result->setIcon(VectorIcons::icon(icon, Theme::tint(QColor("#00aaa9")), 18));
             result->setIconSize(QSize(18, 18));
             return result;
         };
@@ -4166,16 +4168,16 @@ class DrpTransferDialog : public RoundedDialog
             layout->setContentsMargins(13, 10, 13, 12);
             layout->setSpacing(5);
             auto title = new QLabel(titles[i], card);
-            title->setStyleSheet(QStringLiteral("font-size:12px;color:%1;")
-                                     .arg(Theme::color("muted", Theme::isDark(this)).name()));
+            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:12px;color:%1;")
+                                     .arg(Theme::color("muted", Theme::isDark(this)).name())));
             auto heading = new QHBoxLayout;
             auto icon = new QLabel(card);
-            icon->setPixmap(VectorIcons::icon(icons[i], QColor("#00aaa9"), 18).pixmap(18, 18));
+            icon->setPixmap(VectorIcons::icon(icons[i], Theme::tint(QColor("#00aaa9")), 18).pixmap(18, 18));
             heading->addWidget(icon);
             heading->addWidget(title, 1);
             layout->addLayout(heading);
             *values[i] = new QLabel(QString::fromUtf8("—"), card);
-            (*values[i])->setStyleSheet(QStringLiteral("font-size:18px;font-weight:600;"));
+            (*values[i])->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:600;")));
             layout->addWidget(*values[i]);
             metrics->addWidget(card, 1);
         }
@@ -4189,13 +4191,13 @@ class DrpTransferDialog : public RoundedDialog
         status->setMaximumHeight(96);
         status->setTextInteractionFlags(Qt::TextSelectableByMouse);
         transferLayout->addWidget(status);
-        status->setStyleSheet(
+        status->setStyleSheet(Theme::tinted(
             QStringLiteral(
                 "QLabel#transferStatus{padding:9px 12px;border-radius:10px;} "
                 "QLabel#transferStatus[transferState=error]{color:%1;background:%2;border:1px solid %3;}")
                 .arg(Theme::isDark(this) ? QStringLiteral("#ffd6d6") : QStringLiteral("#a72a39"),
                      Theme::isDark(this) ? QStringLiteral("#432e3a") : QStringLiteral("#fff0f2"),
-                     Theme::isDark(this) ? QStringLiteral("#89515e") : QStringLiteral("#efbcc4")));
+                     Theme::isDark(this) ? QStringLiteral("#89515e") : QStringLiteral("#efbcc4"))));
         auto footer = new QHBoxLayout;
         footer->addStretch();
         pause = button(tr("Pause", "إيقاف مؤقت"), QStringLiteral("pause"));
@@ -4294,7 +4296,7 @@ class DrpTransferDialog : public RoundedDialog
                 pause->setEnabled(paused);
                 pause->setText(paused ? tr("Resume", "استكمال") : tr("Pause", "إيقاف مؤقت"));
                 pause->setIcon(VectorIcons::icon(paused ? QStringLiteral("play") : QStringLiteral("pause"),
-                                                 QColor("#00aaa9"), 18));
+                                                 Theme::tint(QColor("#00aaa9")), 18));
                 pause->setToolTip(pause->text());
                 for (auto button : selectionButtons)
                     button->setEnabled(!paused);
@@ -4449,7 +4451,7 @@ void DriverPackShell::buildOffline(QWidget *page)
     auto heroBox = new QVBoxLayout(hero);
     heroBox->setContentsMargins(26, 24, 26, 24);
     heroBox->setSpacing(14);
-    hero->setStyleSheet(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
     heroBox->addWidget(
         copy(t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"), hero, "title"));
     heroBox->addWidget(
@@ -4600,8 +4602,8 @@ void DriverPackShell::buildSettings(QWidget *page)
     QWidget *body = page;
     page->setObjectName(QStringLiteral("settingsPage"));
     auto hero = new AccentCard(page);
-    hero->setStyleSheet(
-        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}"));
+    hero->setStyleSheet(Theme::tinted(
+        QStringLiteral("QLabel{color:white;} QPushButton{padding:0;border:0;background:transparent;}")));
     auto heroBox = new QHBoxLayout(hero);
     auto labels = new QVBoxLayout;
     labels->setSpacing(6);
@@ -4632,7 +4634,7 @@ void DriverPackShell::buildSettings(QWidget *page)
         if (body != page)
             box->addStretch();
         auto tab = new QWidget(tabs);
-        tabs->addTab(tab, VectorIcons::icon(symbol, QColor("#00aaa9"), 20), name);
+        tabs->addTab(tab, VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 20), name);
         body = pageBody(tab, &box);
         box->setContentsMargins(4, 18, 12, 16);
         m_settingsGrid = 0;
@@ -4644,7 +4646,10 @@ void DriverPackShell::buildSettings(QWidget *page)
     langLayout->setContentsMargins(22, 20, 22, 24);
     auto langLabels = new QVBoxLayout;
     langLabels->addWidget(copy(t("Application language", "لغة البرنامج"), language, "settingTitle"));
-    langLabels->addWidget(copy(t("Choose the language used in every screen.", "اختر لغة كل شاشات البرنامج."),
+    langLabels->addWidget(copy(t("Choose the language used in every screen. A percentage marks a partial translation; the rest "
+                                    "appears in English.",
+                                    "اختر لغة كل شاشات البرنامج. النسبة بجوار اللغة تعني أن ترجمتها غير كاملة، ويظهر "
+                                    "الباقي بالإنجليزية."),
                                language, "caption"));
     langLayout->addLayout(langLabels, 1);
     auto lang = new SearchableLanguageCombo(language);
@@ -4653,7 +4658,7 @@ void DriverPackShell::buildSettings(QWidget *page)
     lang->setMinimumWidth(260);
     lang->setToolTip(t("Choose application language", "اختيار لغة البرنامج"));
     for (const auto &locale : UiLanguage::available())
-        lang->addItem(locale.second, locale.first);
+        lang->addItem(UiLanguage::label(locale.first), locale.first);
     lang->setCurrentIndex(qMax(0, lang->findData(m_language)));
     connect(lang, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
             [this, lang](int i)
@@ -4703,14 +4708,14 @@ void DriverPackShell::buildSettings(QWidget *page)
     auto storage=new SurfaceCard(body);storage->setObjectName(QStringLiteral("storageCleanupCard"));
     auto storageBox=new QVBoxLayout(storage);storageBox->setContentsMargins(22,20,22,22);storageBox->setSpacing(18);
     auto storageHeader=new QHBoxLayout;storageHeader->setSpacing(14);
-    auto storageIcon=new QLabel(storage);storageIcon->setPixmap(VectorIcons::pixmap(QStringLiteral("activity"),QColor("#00aaa9"),24));storageIcon->setFixedSize(46,46);storageIcon->setAlignment(Qt::AlignCenter);storageIcon->setStyleSheet(QStringLiteral("background:%1;border-radius:14px;").arg(Theme::color("elevated",m_dark).name()));storageHeader->addWidget(storageIcon);
+    auto storageIcon=new QLabel(storage);storageIcon->setPixmap(VectorIcons::pixmap(QStringLiteral("activity"),Theme::tint(QColor("#00aaa9")),24));storageIcon->setFixedSize(46,46);storageIcon->setAlignment(Qt::AlignCenter);storageIcon->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;border-radius:14px;").arg(Theme::color("elevated",m_dark).name())));storageHeader->addWidget(storageIcon);
     auto storageLabels=new QVBoxLayout;storageLabels->setSpacing(6);
     auto storageTitle=copy(t("Storage & diagnostics","التخزين والتشخيص"),storage,"settingTitle");QFont storageFont=font();storageFont.setPixelSize(16);storageFont.setWeight(QFont::DemiBold);storageTitle->setFont(storageFont);storageLabels->addWidget(storageTitle);
     storageLabels->addWidget(copy(t("Review activity or clear local data. Recent sessions and crash reports are retained automatically.","راجع النشاط أو نظّف البيانات المحلية. يُحتفظ بآخر الجلسات وتقارير الكراش تلقائيًا."),storage,"caption"));storageHeader->addLayout(storageLabels,1);storageBox->addLayout(storageHeader);
     auto storageButtons=new QHBoxLayout;storageButtons->setSpacing(12);
-    auto viewLog=action(t("Activity log…","سجل النشاط…"),storage);viewLog->setObjectName(QStringLiteral("viewActivityLog"));viewLog->setIcon(VectorIcons::icon(QStringLiteral("activity"),QColor("#00aaa9"),20));
-    auto logs=action(t("Clear logs…","مسح السجلات…"),storage);logs->setObjectName(QStringLiteral("clearDiagnosticLogs"));logs->setIcon(VectorIcons::icon(QStringLiteral("close"),QColor("#00aaa9"),20));
-    auto cache=action(t("Clear cache…","تنظيف الكاش…"),storage);cache->setObjectName(QStringLiteral("clearDownloadCache"));cache->setIcon(VectorIcons::icon(QStringLiteral("layers"),QColor("#00aaa9"),20));
+    auto viewLog=action(t("Activity log…","سجل النشاط…"),storage);viewLog->setObjectName(QStringLiteral("viewActivityLog"));viewLog->setIcon(VectorIcons::icon(QStringLiteral("activity"),Theme::tint(QColor("#00aaa9")),20));
+    auto logs=action(t("Clear logs…","مسح السجلات…"),storage);logs->setObjectName(QStringLiteral("clearDiagnosticLogs"));logs->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::tint(QColor("#00aaa9")),20));
+    auto cache=action(t("Clear cache…","تنظيف الكاش…"),storage);cache->setObjectName(QStringLiteral("clearDownloadCache"));cache->setIcon(VectorIcons::icon(QStringLiteral("layers"),Theme::tint(QColor("#00aaa9")),20));
     for(auto button:{viewLog,logs,cache}){button->setMinimumHeight(46);storageButtons->addWidget(button,1);}
     for(auto button:{logs,cache})button->setEnabled(!m_demo&&!m_capture&&!busy());
     connect(viewLog,&QPushButton::clicked,this,[this](){logDialog();});
@@ -4769,6 +4774,57 @@ void DriverPackShell::buildSettings(QWidget *page)
             [this, theme](int i) { setDark(theme->itemData(i).toString()); });
     appearanceRow->addWidget(theme);
     appearanceBox->addLayout(appearanceRow);
+    // A row with one choice that rebuilds the open page.
+    auto choiceRow = [&](const QString &title, const QString &note, const QString &name, const QString &key,
+                         const QList<QPair<QString, QString>> &choices)
+    {
+        auto line = new QHBoxLayout;
+        auto labels = new QVBoxLayout;
+        labels->addWidget(copy(title, body, "settingTitle"));
+        labels->addWidget(copy(note, body, "caption"));
+        line->addLayout(labels, 1);
+        auto choice = new SearchableLanguageCombo(body);
+        choice->setMinimumWidth(300);
+        choice->setObjectName(name);
+        for (const auto &item : choices)
+            choice->addItem(item.second, item.first);
+        choice->setCurrentIndex(qMax(0, choice->findData(m_settings->value(key).toString())));
+        connect(choice, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
+                [this, choice, key](int i)
+                {
+                    if (busy())
+                        return;
+                    m_settings->setValue(key, choice->itemData(i).toString());
+                    m_settings->sync();
+                    // The selector itself is replaced, so wait until its event is done.
+                    QTimer::singleShot(0, this,
+                                       [this]()
+                                       {
+                                           Theme::setAccent(
+                                               m_settings->value(QStringLiteral("theme/accent")).toString());
+                                           rebuild();
+                                           expert(5);
+                                       });
+                });
+        line->addWidget(choice);
+        appearanceBox->addLayout(line);
+    };
+    choiceRow(t("Accent colour", "لون الواجهة"),
+              t("Changes buttons, headers and icons. Text contrast stays the same.",
+                "يغيّر الأزرار والعناوين والأيقونات، ويبقى وضوح النص كما هو."),
+              QStringLiteral("accentSelector"), QStringLiteral("theme/accent"),
+              {{QStringLiteral("teal"), t("Teal (default)", "تركوازي (الافتراضي)")},
+               {QStringLiteral("blue"), t("Blue", "أزرق")},
+               {QStringLiteral("violet"), t("Violet", "بنفسجي")},
+               {QStringLiteral("rose"), t("Rose", "وردي")},
+               {QStringLiteral("green"), t("Green", "أخضر")},
+               {QStringLiteral("graphite"), t("Graphite", "رمادي")}});
+    choiceRow(t("List density", "كثافة القوائم"),
+              t("Compact shows more drivers and programs at once.",
+                "الوضع المضغوط يعرض تعريفات وبرامج أكثر في الشاشة."),
+              QStringLiteral("densitySelector"), QStringLiteral("ui/density"),
+              {{QStringLiteral("comfortable"), t("Comfortable", "مريح")},
+               {QStringLiteral("compact"), t("Compact", "مضغوط")}});
     auto motionRow = new QHBoxLayout;
     auto motionLabels = new QVBoxLayout;
     motionLabels->addWidget(copy(t("Animation", "الحركة"), body, "settingTitle"));
@@ -4849,7 +4905,12 @@ void DriverPackShell::buildSettings(QWidget *page)
                 {
                     Theme::setDocument(Theme::readPack(file));
                     m_settings->setValue(QStringLiteral("theme/nativePack"), file);
+                    // The imported colours are the choice now.
+                    Theme::setAccent(QString());
+                    m_settings->remove(QStringLiteral("theme/accent"));
+                    m_settings->sync();
                     appearance();
+                    refreshThemedPages();
                 }
                 catch (const std::exception &e)
                 {
@@ -4867,7 +4928,7 @@ void DriverPackShell::buildSettings(QWidget *page)
                 if (!file.isEmpty())
                     try
                     {
-                        Theme::writePack(file, Theme::document());
+                        Theme::writePack(file, Theme::tintedDocument());
                     }
                     catch (const std::exception &e)
                     {
@@ -4938,6 +4999,10 @@ void DriverPackShell::setDark(const QString &mode)
     appearance();
     refreshThemedPages();
 }
+bool DriverPackShell::compact() const
+{
+    return m_settings->value(QStringLiteral("ui/density")).toString() == QStringLiteral("compact");
+}
 void DriverPackShell::refreshThemedPages()
 {
     if (QApplication::activeModalWidget())
@@ -4959,8 +5024,10 @@ void DriverPackShell::restoreDefaults()
         return;
     for (const QString &key : m_settings->allKeys())
         if (key.startsWith(QStringLiteral("driverpack/")) ||
-            key.startsWith(QStringLiteral("installation/")) || key == QStringLiteral("ui/scalePercent") || key.startsWith(QStringLiteral("offline/")))
+            key.startsWith(QStringLiteral("installation/")) || key == QStringLiteral("ui/scalePercent") || key == QStringLiteral("ui/density") ||
+            key == QStringLiteral("theme/accent") || key.startsWith(QStringLiteral("offline/")))
             m_settings->remove(key);
+    Theme::setAccent(QString());
     m_settings->setValue(QStringLiteral("driverpack/library"), m_library);
     m_settings->setValue(QStringLiteral("driverpack/libraryOwner"), QCoreApplication::applicationDirPath());
     m_showInstalled = true;
@@ -5304,9 +5371,9 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     auto summary = new QVBoxLayout(hero);
     summary->setContentsMargins(20, 16, 20, 18);
     summary->setSpacing(8);
-    hero->setStyleSheet(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c4ebec;}"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c4ebec;}")));
     auto name = copy(e.device.name, hero, "section");
-    name->setStyleSheet(QStringLiteral("font-size:19px;font-weight:600;"));
+    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:19px;font-weight:600;")));
     summary->addWidget(name);
     summary->addWidget(copy((candidate == 0 ? t("Current installed driver", "التعريف المثبت حاليًا")
                                             : t("Catalog driver", "تعريف من الكتالوج")) +
@@ -5333,11 +5400,11 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
         layout->setSpacing(12);
         auto title = new QHBoxLayout;
         auto icon = copy(QString(), face);
-        icon->setPixmap(VectorIcons::icon(symbol, QColor("#00aaa9"), 22).pixmap(22, 22));
+        icon->setPixmap(VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 22).pixmap(22, 22));
         icon->setFixedSize(24, 24);
         title->addWidget(icon);
         auto headingLabel = copy(heading, face, "settingTitle");
-        headingLabel->setStyleSheet(QStringLiteral("font-size:17px;font-weight:600;"));
+        headingLabel->setStyleSheet(Theme::tinted(QStringLiteral("font-size:17px;font-weight:600;")));
         title->addWidget(headingLabel, 1);
         layout->addLayout(title);
         auto fields = new QGridLayout;
@@ -5355,7 +5422,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
         auto heading = copy(label, data, "caption");
         auto text = copy(ltr(value.isEmpty() ? QStringLiteral("—") : value), data);
         text->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        text->setStyleSheet(QStringLiteral("font-size:14px;font-weight:400;"));
+        text->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;font-weight:400;")));
         fields->addWidget(heading, n, 0);
         fields->addWidget(text, n, 1);
     };
@@ -5383,7 +5450,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     box->addWidget(scroll, 1);
     auto actions = new QHBoxLayout;
     auto device = action(t("Device properties", "خصائص الجهاز"), content);
-    device->setIcon(VectorIcons::icon(QStringLiteral("computer"), QColor("#00aaa9"), 20));
+    device->setIcon(VectorIcons::icon(QStringLiteral("computer"), Theme::tint(QColor("#00aaa9")), 20));
     connect(device, &QPushButton::clicked, this,
             [this, e]()
             {
@@ -5393,7 +5460,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
             });
     actions->addWidget(device, 1);
     auto select = action(t("Select this driver", "تحديد هذا التعريف"), content);
-    select->setIcon(VectorIcons::icon(QStringLiteral("check"), QColor("#00aaa9"), 20));
+    select->setIcon(VectorIcons::icon(QStringLiteral("check"), Theme::tint(QColor("#00aaa9")), 20));
     select->setEnabled((c.engineToken && c.valid) || (candidate == 0 && reinstallCandidateIndex(e) > 0));
     connect(select, &QPushButton::clicked, this,
             [this, row, candidate, dialog]()
@@ -5677,26 +5744,26 @@ void DriverPackShell::installationPage()
         delete m_install->layout();
     }
     m_install->setObjectName(QStringLiteral("installationWorkspace"));m_install->setAttribute(Qt::WA_StyledBackground,true);
-    m_install->setStyleSheet(QStringLiteral("QWidget#installationWorkspace{background:%1;}").arg(Theme::color("background",m_dark).name()));
+    m_install->setStyleSheet(Theme::tinted(QStringLiteral("QWidget#installationWorkspace{background:%1;}").arg(Theme::color("background",m_dark).name())));
     m_install->setProperty("currentStage",-1);
     auto box=new QVBoxLayout(m_install);box->setContentsMargins(28,24,28,24);box->setSpacing(16);
     auto hero=new AccentCard(m_install);hero->setObjectName(QStringLiteral("installationHero"));
-    hero->setStyleSheet(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}")));
     auto heroBox=new QVBoxLayout(hero);heroBox->setContentsMargins(24,20,24,20);heroBox->setSpacing(14);
     auto titleLine=new QHBoxLayout;
-    auto symbol=new QLabel(hero);symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("install"),QColor("#c8fff2"),32));titleLine->addWidget(symbol);
+    auto symbol=new QLabel(hero);symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("install"),Theme::tint(QColor("#c8fff2")),32));titleLine->addWidget(symbol);
     auto headings=new QVBoxLayout;headings->setSpacing(6);
     headings->addWidget(copy(t("Configuring your computer","جارٍ إعداد الكمبيوتر"),hero,"title"));
     m_installText=copy(t("Preparing the selected items…","جارٍ تجهيز العناصر المحددة…"),hero,"caption");headings->addWidget(m_installText);titleLine->addLayout(headings,1);
-    auto count=copy(t("%1 selected items","%1 عناصر محددة").arg(m_resultRows.size()),hero);count->setStyleSheet(QStringLiteral("color:white;background:rgba(255,255,255,25);border:1px solid rgba(255,255,255,45);border-radius:12px;padding:9px 14px;font-size:13px;"));titleLine->addWidget(count);heroBox->addLayout(titleLine);
+    auto count=copy(t("%1 selected items","%1 عناصر محددة").arg(m_resultRows.size()),hero);count->setStyleSheet(Theme::tinted(QStringLiteral("color:white;background:rgba(255,255,255,25);border:1px solid rgba(255,255,255,45);border-radius:12px;padding:9px 14px;font-size:13px;")));titleLine->addWidget(count);heroBox->addLayout(titleLine);
     m_installBar=new RoundedActivityBar(hero);m_installBar->setObjectName(QStringLiteral("installationProgress"));m_installBar->setProperty("heroProgress",true);m_installBar->setTextVisible(true);m_installBar->setFixedHeight(28);m_installBar->setRange(0,0);heroBox->addWidget(m_installBar);
     m_elapsedText=copy(QString(),hero,"caption");heroBox->addWidget(m_elapsedText);box->addWidget(hero);
     auto stages=new QHBoxLayout;stages->setSpacing(12);
     const char *names[]={"restoreStage","extractStage","installStage"};
     const QString texts[]={t("01  Restore point","01  نقطة الاستعادة"),t("02  Extract and verify","02  فك الضغط والتحقق"),t("03  Install drivers","03  تثبيت التعريفات")};
-    for(int i=0;i<3;++i){auto tag=copy(texts[i],m_install);tag->setObjectName(QString::fromLatin1(names[i]));tag->setAlignment(Qt::AlignCenter);tag->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(Theme::color("surface",m_dark).name(),Theme::color("text",m_dark).name(),Theme::color("border",m_dark).name()));stages->addWidget(tag,1);}box->addLayout(stages);
+    for(int i=0;i<3;++i){auto tag=copy(texts[i],m_install);tag->setObjectName(QString::fromLatin1(names[i]));tag->setAlignment(Qt::AlignCenter);tag->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(Theme::color("surface",m_dark).name(),Theme::color("text",m_dark).name(),Theme::color("border",m_dark).name())));stages->addWidget(tag,1);}box->addLayout(stages);
     auto restoreNotice=copy(t("System Restore is disabled. Continuing without a restore point after your confirmation.","استعادة النظام معطّلة. تجري المتابعة بدون نقطة استعادة بعد موافقتك."),m_install);
-    restoreNotice->setObjectName(QStringLiteral("restoreBypassNotice"));restoreNotice->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:14px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff4d8"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#79541a")));restoreNotice->hide();box->addWidget(restoreNotice);
+    restoreNotice->setObjectName(QStringLiteral("restoreBypassNotice"));restoreNotice->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:14px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff4d8"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#79541a"))));restoreNotice->hide();box->addWidget(restoreNotice);
     m_installItems = new ProjectTable(m_install);
     m_installItems->setRootIsDecorated(false);
     m_installItems->setHeaderLabels(QStringList() << t("Driver / software", "التعريف / البرنامج")
@@ -6002,7 +6069,7 @@ void DriverPackShell::nativeProgress(const sdiomodern::Event &e)
     if(stage>=0 && m_install->property("currentStage").toInt()!=stage){
         m_install->setProperty("currentStage",stage);
         const char *names[]={"restoreStage","extractStage","installStage"};
-        for(int i=0;i<3;++i)if(auto tag=m_install->findChild<QLabel*>(QString::fromLatin1(names[i])))tag->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(i==stage?(m_dark?QStringLiteral("#175c72"):QStringLiteral("#d7f1ec")):Theme::color("surface",m_dark).name(),i==stage?Theme::color("accent",m_dark).name():Theme::color("text",m_dark).name(),i==stage?QStringLiteral("#16b7ab"):Theme::color("border",m_dark).name()));
+        for(int i=0;i<3;++i)if(auto tag=m_install->findChild<QLabel*>(QString::fromLatin1(names[i])))tag->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(i==stage?(m_dark?QStringLiteral("#175c72"):QStringLiteral("#d7f1ec")):Theme::color("surface",m_dark).name(),i==stage?Theme::color("accent",m_dark).name():Theme::color("text",m_dark).name(),i==stage?QStringLiteral("#16b7ab"):Theme::color("border",m_dark).name())));
     }
     if(e.stage==sdiomodern::Stage::RestorePoint && e.outcome==sdiomodern::Outcome::Skipped){m_restoreSkipped=true;if(auto notice=m_install->findChild<QLabel*>(QStringLiteral("restoreBypassNotice")))notice->show();}
     const QString id = QString::fromStdWString(e.deviceId);
@@ -6020,7 +6087,7 @@ void DriverPackShell::nativeProgress(const sdiomodern::Event &e)
         row->setText(1, e.outcome == sdiomodern::Outcome::Success   ? t("Installed", "تم التثبيت")
                         : e.outcome == sdiomodern::Outcome::Failure ? t("Failed", "فشل")
                                                                     : t("Working…", "جارٍ العمل…"));
-        const QColor tone=e.outcome==sdiomodern::Outcome::Success?QColor("#00a88e"):e.outcome==sdiomodern::Outcome::Failure?QColor("#df6579"):Theme::color("accent",m_dark);row->setForeground(1,QBrush(tone));QFont stateFont=font();stateFont.setWeight(QFont::DemiBold);row->setFont(1,stateFont);
+        const QColor tone=e.outcome==sdiomodern::Outcome::Success?Theme::tint(QColor("#00a88e")):e.outcome==sdiomodern::Outcome::Failure?QColor("#df6579"):Theme::color("accent",m_dark);row->setForeground(1,QBrush(tone));QFont stateFont=font();stateFont.setWeight(QFont::DemiBold);row->setFont(1,stateFont);
         row->setText(2, QStringLiteral("%1 s").arg(
                             (m_elapsed.elapsed() - m_itemStarted.value(id, m_elapsed.elapsed())) / 1000));
     }
@@ -6034,10 +6101,10 @@ bool DriverPackShell::confirmWithoutRestore(const QString &captureFile)
     frame->addWidget(new DialogHeader(t("Restore point unavailable","نقطة الاستعادة غير متاحة"),QStringLiteral("shield"),&dialog,UiLanguage::isRtl()));
     auto content=new QWidget(&dialog);auto box=new QVBoxLayout(content);box->setContentsMargins(22,20,22,22);box->setSpacing(18);frame->addWidget(content);
     auto notice=copy(t("System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.","استعادة النظام معطّلة في إعدادات ويندوز، لذلك لم تُنشأ نقطة استعادة. لم يبدأ تثبيت أي تعريف بعد.\n\nهل تريد متابعة تثبيت التعريفات المحددة بدون نقطة استعادة؟ يمكنك الإلغاء وتفعيل حماية النظام أولًا."),content);
-    notice->setObjectName(QStringLiteral("restoreWarningNotice"));notice->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:16px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff7e4"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#775117")));box->addWidget(notice);
+    notice->setObjectName(QStringLiteral("restoreWarningNotice"));notice->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:16px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff7e4"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#775117"))));box->addWidget(notice);
     auto buttons=new QHBoxLayout;buttons->setSpacing(12);
     auto cancel=action(t("Cancel","إلغاء"),content);auto proceed=action(t("Continue without restore point","المتابعة بدون نقطة استعادة"),content,true);
-    for(auto b:{cancel,proceed}){b->setFixedHeight(48);b->setStyleSheet(QStringLiteral("font-size:14px;font-weight:600;padding:0 12px;border-radius:12px;"));buttons->addWidget(b,1);}
+    for(auto b:{cancel,proceed}){b->setFixedHeight(48);b->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;font-weight:600;padding:0 12px;border-radius:12px;")));buttons->addWidget(b,1);}
     cancel->setDefault(true);proceed->setAutoDefault(false);
     connect(cancel,&QPushButton::clicked,&dialog,&QDialog::reject);connect(proceed,&QPushButton::clicked,&dialog,&QDialog::accept);box->addLayout(buttons);
     if(m_capture && !captureFile.isEmpty())QTimer::singleShot(80,&dialog,[&dialog,captureFile](){dialog.grab().save(captureFile);dialog.reject();});
@@ -6394,14 +6461,14 @@ void DriverPackShell::finalPage()
     }
     m_final->setObjectName(QStringLiteral("operationResultPage"));
     m_final->setAttribute(Qt::WA_StyledBackground,true);
-    m_final->setStyleSheet(QStringLiteral("QWidget#operationResultPage{background:%1;}").arg(Theme::color("background",m_dark).name()));
+    m_final->setStyleSheet(Theme::tinted(QStringLiteral("QWidget#operationResultPage{background:%1;}").arg(Theme::color("background",m_dark).name())));
     auto box = new QVBoxLayout(m_final);
     box->setContentsMargins(28,24,28,24);
     box->setSpacing(16);
     auto hero=new AccentCard(m_final);
-    hero->setStyleSheet(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}")));
     auto summary=new QHBoxLayout(hero);summary->setContentsMargins(24,22,24,22);summary->setSpacing(18);
-    auto symbol=new QLabel(hero);symbol->setPixmap(VectorIcons::pixmap(m_restoreFailed?QStringLiteral("shield"):(m_resultFailed||m_setupStopped||m_cancelSoftware)?QStringLiteral("alert"):QStringLiteral("check"),QColor("#d2faf4"),40));
+    auto symbol=new QLabel(hero);symbol->setPixmap(VectorIcons::pixmap(m_restoreFailed?QStringLiteral("shield"):(m_resultFailed||m_setupStopped||m_cancelSoftware)?QStringLiteral("alert"):QStringLiteral("check"),Theme::tint(QColor("#d2faf4")),40));
     symbol->setFixedSize(48,48);symbol->setAlignment(Qt::AlignCenter);summary->addWidget(symbol);
     auto labels=new QVBoxLayout;labels->setSpacing(7);
     const QString heading=m_capture?t("Result screen preview — no installation performed","معاينة النتائج — لم يُنفّذ تثبيت"):
@@ -6409,7 +6476,7 @@ void DriverPackShell::finalPage()
         m_cancelSoftware?t("Operation cancelled","أُلغيت العملية"):
         m_setupStopped?t("Software installation stopped","توقف تثبيت البرامج"):
         m_resultFailed?t("Operation completed with errors","انتهت العملية مع أخطاء"):m_restoreSkipped?t("Completed without a restore point","اكتمل بدون نقطة استعادة"):t("Operation completed","اكتملت العملية");
-    auto title=copy(heading,hero,"title");title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:600;color:white;"));labels->addWidget(title);
+    auto title=copy(heading,hero,"title");title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:24px;font-weight:600;color:white;")));labels->addWidget(title);
     labels->addWidget(copy(m_restoreFailed?t("No driver was installed. Review the details below before trying again.","لم يُثبّت أي تعريف. راجع التفاصيل أدناه قبل إعادة المحاولة."):
         m_resultDownloadOnly?t("Selected packages saved for offline use.","حُفظت الحزم المحددة للاستخدام الأوفلاين."):
         t("Review each item and refresh the device list.","راجع نتيجة كل عنصر وحدّث قائمة الأجهزة."),hero,"caption"));
@@ -6417,7 +6484,7 @@ void DriverPackShell::finalPage()
     if(!m_error.isEmpty()) {
         auto notice=new SurfaceCard(m_final);auto textBox=new QVBoxLayout(notice);textBox->setContentsMargins(18,14,18,14);
         auto details=copy(m_error,notice);details->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        details->setStyleSheet(QStringLiteral("font-size:14px;"));textBox->addWidget(details);box->addWidget(notice);
+        details->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;")));textBox->addWidget(details);box->addWidget(notice);
     }
     if (m_lastReboot)
     {
@@ -6428,7 +6495,7 @@ void DriverPackShell::finalPage()
                               "يحتاج ويندوز إلى إعادة التشغيل لإكمال هذه التغييرات."),
                             notice);
         details->setObjectName(QStringLiteral("resultRestartNotice"));
-        details->setStyleSheet(QStringLiteral("font-size:14px;font-weight:600;"));
+        details->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;font-weight:600;")));
         textBox->addWidget(details);
         box->addWidget(notice);
     }
@@ -6476,7 +6543,7 @@ void DriverPackShell::finalPage()
         auto protection = action(t("System Protection", "حماية النظام"), m_final);
         connect(protection, &QPushButton::clicked, this,
                 [this]() { windowsTool(QStringLiteral("SystemPropertiesProtection.exe")); });
-        protection->setIcon(VectorIcons::icon(QStringLiteral("shield"),QColor("#00aaa9"),20));
+        protection->setIcon(VectorIcons::icon(QStringLiteral("shield"),Theme::tint(QColor("#00aaa9")),20));
         commands->addWidget(protection);
     }
     if (!m_capture && !m_demo && !m_resultDownloadOnly && !DriverHistory::restorableNow().isEmpty())
@@ -6505,7 +6572,7 @@ void DriverPackShell::finalPage()
     for(int i=0;i<commands->count();++i)if(auto button=qobject_cast<QPushButton*>(commands->itemAt(i)->widget())) {
         button->setFixedHeight(52);button->setMinimumWidth(0);button->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
         QFont f=button->font();f.setPixelSize(15);f.setWeight(QFont::DemiBold);button->setFont(f);
-        button->setStyleSheet(QStringLiteral("font-size:15px;font-weight:600;padding:0 16px;border-radius:12px;"));
+        button->setStyleSheet(Theme::tinted(QStringLiteral("font-size:15px;font-weight:600;padding:0 16px;border-radius:12px;")));
         button->setIconSize(QSize(20,20));button->setProperty("resultAction",true);
         commands->setStretch(i,1);
     }
@@ -6862,6 +6929,25 @@ int DriverPackShell::capture(const QString &folder)
     if (!localeProof.open(QIODevice::WriteOnly))
         return 120;
     localeProof.write(QJsonDocument(localeChecks).toJson());
+    // Picking an accent or a density rebuilds the page that holds the selector.
+    for (const auto &pick : QList<QPair<QString, QString>>{{QStringLiteral("accentSelector"), QStringLiteral("violet")},
+                                                           {QStringLiteral("densitySelector"), QStringLiteral("compact")},
+                                                           {QStringLiteral("densitySelector"), QStringLiteral("comfortable")},
+                                                           {QStringLiteral("accentSelector"), QStringLiteral("teal")}})
+    {
+        auto selector = findChild<QComboBox *>(pick.first);
+        if (!selector || selector->findData(pick.second) < 0)
+            return 201;
+        const int index = selector->findData(pick.second);
+        selector->setCurrentIndex(index);
+        QMetaObject::invokeMethod(selector, "activated", Q_ARG(int, index));
+        events(150);
+        selector = findChild<QComboBox *>(pick.first);
+        if (!selector || selector->currentData().toString() != pick.second || m_page != 5 ||
+            (pick.first == QStringLiteral("accentSelector") ? Theme::accent() != pick.second
+                                                            : compact() != (pick.second == QStringLiteral("compact"))))
+            return 202;
+    }
     applyLanguage(QStringLiteral("german"));
     expert(5);
     events(120);

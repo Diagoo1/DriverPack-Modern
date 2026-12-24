@@ -64,7 +64,7 @@ class ProjectTableHeader : public QHeaderView
             painter.drawLine(area.right(), 12, area.right(), height() - 12);
             const QString label =
                 model() ? model()->headerData(section, Qt::Horizontal).toString() : QString();
-            painter.setPen(QColor(QStringLiteral("#edfbfb")));
+            painter.setPen(Theme::tint(QColor(QStringLiteral("#edfbfb"))));
             painter.drawText(
                 area.adjusted(14, 0, -14, 0), Qt::AlignCenter,
                 painter.fontMetrics().elidedText(label, Qt::ElideRight, qMax(0, area.width() - 28)));

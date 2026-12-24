@@ -100,6 +100,7 @@ class DriverPackShell : public QWidget
     void applyMotion();
     void setDark(const QString &);
     void refreshThemedPages();
+    bool compact() const;
     void refreshHardware();
     void showMessage(const QString &, const QString &);
     void refreshChrome();

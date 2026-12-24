@@ -22,7 +22,7 @@ QPixmap makeBrandMark(int diameter, bool light)
     pix.fill(Qt::transparent);
     QPainter p(&pix);
     p.setRenderHint(QPainter::Antialiasing, true);
-    const QColor stroke = light ? QColor("#D8F8F7") : QColor("#20C6BB");
+    const QColor stroke = light ? Theme::tint(QColor("#D8F8F7")) : Theme::tint(QColor("#20C6BB"));
     p.setPen(QPen(stroke, qMax(2.0, diameter * 0.075), Qt::SolidLine, Qt::RoundCap));
     QRectF outer(4, 4, diameter-8, diameter-8);
     p.drawRoundedRect(outer, diameter*0.18, diameter*0.18);
@@ -112,7 +112,7 @@ void GradientButton::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing,true);
     QRectF shadow = rect().adjusted(3,5,-3,-1);
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor(0,63,73,isEnabled() ? 32 : 12));
+    p.setBrush(Theme::tint(QColor(0,63,73,isEnabled() ? 32 : 12)));
     p.drawRoundedRect(shadow,16,16);
     QRectF r=rect().adjusted(2,1,-3,-5);
     QLinearGradient gradient(r.topLeft(),r.topRight());
@@ -129,11 +129,11 @@ void GradientButton::paintEvent(QPaintEvent *)
     const QRect textRect(rtl?27:65,1,qMax(50,width()-92),height()-6);
     if(m_textBlend<1.0 && !m_oldText.isEmpty()){
         p.setOpacity(1.0-m_textBlend);
-        VectorIcons::paint(&p,m_oldIcon,iconRect,QColor("#E6FFFB"));
+        VectorIcons::paint(&p,m_oldIcon,iconRect,Theme::tint(QColor("#E6FFFB")));
         p.drawText(textRect,Qt::AlignVCenter|Qt::AlignHCenter,m_oldText);
     }
     p.setOpacity(m_textBlend);
-    VectorIcons::paint(&p,m_iconName,iconRect,QColor("#E6FFFB"));
+    VectorIcons::paint(&p,m_iconName,iconRect,Theme::tint(QColor("#E6FFFB")));
     p.drawText(textRect,Qt::AlignVCenter|Qt::AlignHCenter,text());
     p.setOpacity(1.0);
 }
@@ -173,8 +173,8 @@ void ToggleSwitch::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const QRectF track(2.0,3.5,46.0,20.0);
-    const QColor trackOff=m_dark?QColor("#4B6372"):QColor("#E6EDEF");
-    const QColor trackOn("#00B4A6");
+    const QColor trackOff=m_dark?Theme::tint(QColor("#4B6372")):QColor("#E6EDEF");
+    const QColor trackOn = Theme::tint(QColor("#00B4A6"));
     const qreal t=qBound(0.0,m_position,1.0);
     QColor fill=QColor::fromRgbF(trackOff.redF()+(trackOn.redF()-trackOff.redF())*t,
                                 trackOff.greenF()+(trackOn.greenF()-trackOff.greenF())*t,
@@ -211,7 +211,7 @@ void Splash::paintEvent(QPaintEvent *)
 {
     QPainter p(this); p.setRenderHint(QPainter::Antialiasing,true);
     QLinearGradient g(rect().topLeft(),rect().topRight());
-    g.setColorAt(0,QColor("#064D73")); g.setColorAt(1,QColor("#0BCBB9"));
+    g.setColorAt(0,Theme::tint(QColor("#064D73"))); g.setColorAt(1,Theme::tint(QColor("#0BCBB9")));
     p.setPen(Qt::NoPen);p.setBrush(g);p.drawRoundedRect(QRectF(rect()),24,24);
     QPixmap logo(QStringLiteral(":/sdio/assets/driverpack-emblem.png"));
     const qreal dpr=devicePixelRatioF();
@@ -219,15 +219,15 @@ void Splash::paintEvent(QPaintEvent *)
     logo.setDevicePixelRatio(dpr);
     p.drawPixmap((width()-152)/2,84,logo);
     QFont title = font(); title.setPointSize(34); title.setWeight(QFont::DemiBold);
-    p.setFont(title); p.setPen(QColor("#E8FAFA"));
+    p.setFont(title); p.setPen(Theme::tint(QColor("#E8FAFA")));
     p.drawText(QRect(0,255,width(),65),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
-    QFont version=font();version.setPixelSize(14);p.setFont(version);p.setPen(QColor("#C7F1EF"));p.drawText(QRect(0,329,width(),28),Qt::AlignCenter,QStringLiteral("Beta 0.22.9"));
+    QFont version=font();version.setPixelSize(14);p.setFont(version);p.setPen(Theme::tint(QColor("#C7F1EF")));p.drawText(QRect(0,329,width(),28),Qt::AlignCenter,QStringLiteral("Beta 0.22.9"));
     QFont cap = font(); cap.setPointSize(13); p.setFont(cap);
-    p.setPen(QColor("#E5F8F8"));
+    p.setPen(Theme::tint(QColor("#E5F8F8")));
     p.drawText(QRect(0,385,width(),25),Qt::AlignCenter,UiLanguage::text(QStringLiteral("Preparing your workspace...")));
     const QRect bar(194,436,462,9);
-    p.setPen(Qt::NoPen); p.setBrush(QColor("#08708C")); p.drawRoundedRect(bar,4,4);
-    QLinearGradient progress(bar.topLeft(),bar.topRight());progress.setColorAt(0,QColor("#5DE8EE"));progress.setColorAt(1,QColor("#4BE3A8"));p.setBrush(progress);
+    p.setPen(Qt::NoPen); p.setBrush(Theme::tint(QColor("#08708C"))); p.drawRoundedRect(bar,4,4);
+    QLinearGradient progress(bar.topLeft(),bar.topRight());progress.setColorAt(0,Theme::tint(QColor("#5DE8EE")));progress.setColorAt(1,Theme::tint(QColor("#4BE3A8")));p.setBrush(progress);
     p.drawRoundedRect(QRect(bar.x(),bar.y(),qMax(10,bar.width()*m_progress/100),bar.height()),4,4);
-    QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Medium);p.setFont(credit);p.setPen(QColor("#DCF8F3"));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));
+    QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Medium);p.setFont(credit);p.setPen(Theme::tint(QColor("#DCF8F3")));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));
 }

@@ -70,13 +70,13 @@ void SidebarItem::paintEvent(QPaintEvent *)
         QColor hover=Theme::color("accentSoft");hover.setAlphaF(m_hover * (active ? 0.18 : 0.29));
         p.setPen(Qt::NoPen);p.setBrush(hover);p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);
     }
-    if (isDown() && !shared) {p.setPen(Qt::NoPen);p.setBrush(QColor(1,22,41,42));p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);}
+    if (isDown() && !shared) {p.setPen(Qt::NoPen);p.setBrush(Theme::tint(QColor(1,22,41,42)));p.drawRoundedRect(rect().adjusted(8,4,-8,-4),12,12);}
     const int iconSize=24;
     const qreal openness=qBound(0.0,(width()-84)/140.0,1.0);
     const int logicalX=qRound(30-5*openness);
     const int ix=rtl?width()-logicalX-iconSize:logicalX;
     const int iy=(height()-iconSize)/2;
-    const QColor ink=active ? QColor("#FFFFFF") : QColor("#B2D1E2");
+    const QColor ink=active ? QColor("#FFFFFF") : Theme::tint(QColor("#B2D1E2"));
     VectorIcons::paint(&p,m_iconName,QRectF(ix,iy,iconSize,iconSize),ink);
     const qreal labelOpacity=qBound(0.0,(width()-100)/100.0,1.0)*m_labelFade;
     if (labelOpacity>.001) {
@@ -115,7 +115,7 @@ Sidebar::Sidebar(QWidget *parent)
     m_layout->addStretch(1);
     QFrame *sep=new QFrame(this);
     sep->setFixedHeight(1);
-    sep->setStyleSheet(QStringLiteral("background:#276A8D;border:none;"));
+    sep->setStyleSheet(Theme::tinted(QStringLiteral("background:#276A8D;border:none;")));
     m_layout->addWidget(sep);
     makeButton(5,QStringLiteral("Settings"),QString::fromUtf8("الإعدادات"),QStringLiteral("settings"));
     makeButton(6,QStringLiteral("About"),QString::fromUtf8("حول البرنامج"),QStringLiteral("info"));

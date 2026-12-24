@@ -40,9 +40,27 @@ static BOOL fakeDestroy(HDEVINFO){return TRUE;}
 #define SetupDiDestroyDriverInfoList fakeDestroyList
 #define SetupDiDestroyDeviceInfoList fakeDestroy
 #include "../native/device_installer.h"
+#include "../native/extracted_folders.h"
+struct FakeFolder{static int alive;FakeFolder(){++alive;}~FakeFolder(){--alive;}};
+int FakeFolder::alive=0;
 static void check(bool ok){if(!ok)throw std::runtime_error("device installer assertion failed");++checks;}
 int main(){try {
     ULONGLONG value=0;BOOL reboot=FALSE;
+    {
+        typedef driverpack::ExtractedFolders<FakeFolder> Folders;Folders folders;
+        const QString shared=Folders::key(QStringLiteral("D:/Pack.7z"),QStringLiteral("Intel/A")),single=Folders::key(QStringLiteral("D:/Pack.7z"),QStringLiteral("Intel/B"));
+        check(shared==Folders::key(QStringLiteral("d:/pack.7z"),QStringLiteral("intel/a")) && shared!=single);
+        folders.expect(shared);folders.expect(shared);folders.expect(shared);folders.expect(single);
+        check(!folders.take(shared));std::shared_ptr<FakeFolder> first(new FakeFolder);folders.keep(shared,first);
+        check(!folders.take(single));folders.keep(single,std::make_shared<FakeFolder>());check(folders.waiting()==1 && FakeFolder::alive==1);
+        check(folders.take(shared)==first);check(folders.take(shared)==first && folders.waiting()==0);
+        first.reset();check(FakeFolder::alive==0);
+        // A failed extraction is never kept, so the next device tries again.
+        folders.expect(shared);folders.expect(shared);check(!folders.take(shared));check(!folders.take(shared));
+        for(int i=0;i<5;++i){const QString name=QString::number(i);folders.expect(name);folders.expect(name);folders.take(name);folders.keep(name,std::make_shared<FakeFolder>());}
+        check(folders.waiting()==Folders::Limit && FakeFolder::alive==Folders::Limit);check(!folders.take(QStringLiteral("0")) && folders.take(QStringLiteral("4")));
+        folders.clear();check(FakeFolder::alive==0);
+    }
     check(drpVersion(L"1.2.3.4",&value) && value==0x0001000200030004ULL);
     check(!drpVersion(L"1.2.65536.4",&value));check(!drpVersion(L"1.2.3.4.5",&value));check(!drpVersion(L"1..2",&value));
     check(drpInstanceInstallAvailable());

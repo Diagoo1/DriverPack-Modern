@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "tools_drawer.h"
 #include "motion.h"
 #include "appearance.h"
@@ -37,7 +38,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     topLine->setContentsMargins(24, 0, 14, 0);
     topLine->setSpacing(9);
     QLabel *symbol = new QLabel(top);
-    symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"), QColor("#B7F4ED"), 23));
+    symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"), Theme::tint(QColor("#B7F4ED")), 23));
     symbol->setFixedSize(28, 28);
     topLine->addWidget(symbol);
     m_title = new QLabel(QStringLiteral("Tools & utilities"), top);
@@ -45,7 +46,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     topLine->addWidget(m_title, 1);
     m_close = new TitleButton(top);
     m_close->setObjectName(QStringLiteral("toolsDrawerClose"));
-    m_close->setIcon(VectorIcons::icon(QStringLiteral("close"), QColor("#E8F8FA"), 18));
+    m_close->setIcon(VectorIcons::icon(QStringLiteral("close"), Theme::tint(QColor("#E8F8FA")), 18));
     m_close->setIconSize(QSize(18, 18));
     m_close->setFixedSize(48, 48);
     m_close->setCursor(Qt::PointingHandCursor);
@@ -153,15 +154,15 @@ void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString 
     row->setAutoRaise(false);
     row->setMouseTracking(true);
     row->setAttribute(Qt::WA_Hover);
-    row->setStyleSheet(
+    row->setStyleSheet(Theme::tinted(
         QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:#ddf3f1;border:1px solid "
                        "transparent;border-radius:12px;text-align:left;padding:0 22px;margin:2px 10px;} "
                        "QToolButton#toolsDrawerRow:hover:enabled{background:#175e6c;color:white;border-color:"
                        "#377b86;} QToolButton#toolsDrawerRow:pressed:enabled{background:#087e88;} "
-                       "QToolButton#toolsDrawerRow:disabled{color:#6d99a0;}"));
+                       "QToolButton#toolsDrawerRow:disabled{color:#6d99a0;}")));
     row->setText(english);
     row->setToolTip(english);
-    row->setIcon(VectorIcons::icon(symbol, enabled ? QColor("#D4F1F0") : QColor("#6D99A0"), 20));
+    row->setIcon(VectorIcons::icon(symbol, enabled ? Theme::tint(QColor("#D4F1F0")) : QColor("#6D99A0"), 20));
     row->setIconSize(QSize(20, 20));
     row->setEnabled(enabled);
     if (!enabled)
@@ -250,7 +251,7 @@ void ToolsDrawer::paintEvent(QPaintEvent *)
     clip.quadTo(0, height(), 0, height() - radius);
     clip.closeSubpath();
     p.setClipPath(clip);
-    p.fillRect(rect(), QColor(0, 13, 27, qRound(135 * m_amount)));
+    p.fillRect(rect(), Theme::tint(QColor(0, 13, 27, qRound(135 * m_amount))));
 }
 void ToolsDrawer::mousePressEvent(QMouseEvent *event)
 {

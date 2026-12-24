@@ -5,6 +5,7 @@
 #include "driverpack_catalog.h"
 #include "driverpack_devices.h"
 #include "driverpack_archive.h"
+#include "extracted_folders.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QFile>
@@ -198,6 +199,20 @@ struct PrivateWork
     }
     QString path() const { return directory; }
 };
+typedef driverpack::ExtractedFolders<PrivateWork> Extracted;
+// Extracts a driver folder, or returns the copy verified for an earlier device of this operation.
+static std::shared_ptr<PrivateWork> extracted(Extracted &folders, const QString &archive,
+                                              const QString &directory, const std::atomic<bool> &stop)
+{
+    const QString key = Extracted::key(archive, directory);
+    std::shared_ptr<PrivateWork> work = folders.take(key);
+    if (work)
+        return work;
+    work = std::make_shared<PrivateWork>();
+    driverpack::extractDirectory(archive, directory, work->path(), stop);
+    folders.keep(key, work);
+    return work;
+}
 static DWORD installFile(const QString &file, const QString &hardware, const QString &instance, const QString &version, bool &reboot, int mode=DRP_APPLY)
 {
     const auto target = driverpack::currentTarget();
@@ -614,6 +629,9 @@ InstallReport OriginCore::preflight(const InstallPlan &plan,const EventSink &sin
     const auto selections=validatePlan(m->snapshot,plan);
     ReadLock database(m->database);
     if(!(database.stamp()==m->databaseStamp))throw std::runtime_error("Catalog changed; rescan.");
+    Extracted folders;
+    for(const auto &selected:selections)
+        folders.expect(Extracted::key(q(selected.candidate->packagePath),m->metadata.value(selected.candidate->token).directory));
     for(const auto &selected:selections) {
         if(stop.load())break;
         Result result;result.deviceId=selected.device->instanceId;result.name=selected.device->name;
@@ -621,9 +639,9 @@ InstallReport OriginCore::preflight(const InstallPlan &plan,const EventSink &sin
             const Candidate &candidate=*selected.candidate;
             ReadLock archive(q(candidate.packagePath));
             if(!(archive.stamp()==m->stamps.value(q(candidate.packagePath))))throw std::runtime_error("Archive changed; rescan.");
-            PrivateWork work;const auto row=m->metadata.value(candidate.token);
-            driverpack::extractDirectory(q(candidate.packagePath),row.directory,work.path(),stop);
-            const QString inf=QDir(work.path()).filePath(row.inf);
+            const auto row=m->metadata.value(candidate.token);
+            const auto work=extracted(folders,q(candidate.packagePath),row.directory,stop);
+            const QString inf=QDir(work->path()).filePath(row.inf);
             if(!infMatches(inf,candidate))throw std::runtime_error("Extracted INF metadata differs from the selected catalog entry.");
             result.nativeError=installFile(inf,q(candidate.hardwareId),q(selected.device->instanceId),q(candidate.version),result.rebootRequired,DRP_VALIDATE);
             result.outcome=result.nativeError?Outcome::Failure:Outcome::Success;
@@ -698,6 +716,10 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
         }
     }
     size_t completed = 0;
+    Extracted folders;
+    for (const auto &selection : selections)
+        folders.expect(Extracted::key(q(selection.candidate->packagePath),
+                                      m->metadata.value(selection.candidate->token).directory));
     for (const auto &selection : selections)
     {
         Result result;
@@ -719,11 +741,10 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
             ReadLock archive(q(candidate.packagePath));
             if (!(archive.stamp() == m->stamps.value(q(candidate.packagePath))))
                 throw std::runtime_error("The driver archive changed after scanning.");
-            PrivateWork work;
             const auto metadata = m->metadata.value(candidate.token);
             event(sink,Stage::Extract,L"Extracting and verifying the selected driver files.",Outcome::Running,result.deviceId,completed,selections.size());
-            driverpack::extractDirectory(q(candidate.packagePath), metadata.directory, work.path(), stop);
-            const QString inf = QDir(work.path()).filePath(metadata.inf);
+            const auto work = extracted(folders, q(candidate.packagePath), metadata.directory, stop);
+            const QString inf = QDir(work->path()).filePath(metadata.inf);
             if (!infMatches(inf, candidate))
                 throw std::runtime_error("Extracted INF does not match the selected catalog driver.");
             if (stop.load())
@@ -743,7 +764,7 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
                 report.rebootRequired = report.rebootRequired || result.rebootRequired;
             }
             if (m->paths.keepTempFiles)
-                work.keep = true;
+                work->keep = true;
         }
         catch (const std::exception &e)
         {

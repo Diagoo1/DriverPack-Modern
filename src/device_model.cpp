@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "device_model.h"
 #include "vector_icons.h"
 #include <QPainter>
@@ -111,21 +112,21 @@ void DeviceDelegate::paint(QPainter *p, const QStyleOptionViewItem &option, cons
     const bool checked = idx.data(Qt::CheckStateRole).toInt() == Qt::Checked;
     const bool problem = idx.data(DeviceModel::ProblemRole).toBool();
     const bool hovered = option.state & QStyle::State_MouseOver;
-    QColor bg = m_dark ? QColor("#182D3C") : QColor("#FFFFFF");
-    if (idx.row() & 1) bg = m_dark ? QColor("#1D3443") : QColor("#F7F6F4");
-    if (hovered) bg = m_dark ? QColor("#25465A") : QColor("#EBF7F7");
+    QColor bg = m_dark ? Theme::tint(QColor("#182D3C")) : QColor("#FFFFFF");
+    if (idx.row() & 1) bg = m_dark ? Theme::tint(QColor("#1D3443")) : QColor("#F7F6F4");
+    if (hovered) bg = m_dark ? Theme::tint(QColor("#25465A")) : Theme::tint(QColor("#EBF7F7"));
     p->fillRect(r, bg);
-    p->setPen(m_dark ? QColor("#30495B") : QColor("#E3E5E6"));
+    p->setPen(m_dark ? Theme::tint(QColor("#30495B")) : QColor("#E3E5E6"));
     p->drawLine(r.bottomLeft(), r.bottomRight());
 
-    const QColor primary = m_dark ? QColor("#EFF7F8") : QColor("#183141");
+    const QColor primary = m_dark ? Theme::tint(QColor("#EFF7F8")) : Theme::tint(QColor("#183141"));
     const QColor secondary = m_dark ? QColor("#ACC3CE") : QColor("#8997A2");
-    const QColor iconColor = problem ? QColor("#CF8A32") : QColor("#27A9E7");
+    const QColor iconColor = problem ? QColor("#CF8A32") : Theme::tint(QColor("#27A9E7"));
     const int pad = 24;
     const int iconX = m_arabic ? r.right()-pad-36 : r.left()+pad;
     const QRectF iconTile(iconX-6,r.center().y()-22,44,44);
     p->setPen(Qt::NoPen);
-    p->setBrush(m_dark ? QColor("#204558") : QColor("#EBF6FB"));
+    p->setBrush(m_dark ? Theme::tint(QColor("#204558")) : Theme::tint(QColor("#EBF6FB")));
     p->drawRoundedRect(iconTile,7,7);
     const QString deviceClass=idx.data(DeviceModel::ClassRole).toString();
     VectorIcons::paint(p,VectorIcons::forDeviceClass(deviceClass),
@@ -162,8 +163,8 @@ void DeviceDelegate::paint(QPainter *p, const QStyleOptionViewItem &option, cons
 
     QRect boxRect = m_arabic ? QRect(r.left()+18, r.center().y()-10, 21, 21)
                              : QRect(r.right()-39, r.center().y()-10, 21, 21);
-    p->setPen(QPen(checked ? QColor("#0CB4A9") : QColor("#A7ADB1"), 1.5));
-    p->setBrush(checked ? QColor("#00B8AC") : QColor("#FFFFFF"));
+    p->setPen(QPen(checked ? Theme::tint(QColor("#0CB4A9")) : QColor("#A7ADB1"), 1.5));
+    p->setBrush(checked ? Theme::tint(QColor("#00B8AC")) : QColor("#FFFFFF"));
     p->drawRoundedRect(boxRect, 3, 3);
     if (checked) {
         p->setPen(QPen(Qt::white, 2.0));

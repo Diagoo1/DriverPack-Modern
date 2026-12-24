@@ -9,7 +9,10 @@ void setLanguage(const QString &language);
 QString language();
 bool isRtl();
 QString text(const QString &english,const QString &arabic=QString());
+// Languages with a complete translation come first.
 QList<QPair<QString,QString> > available();
+// Native name, followed by the translated share when the language is incomplete.
+QString label(const QString &language);
 void refresh();
 }
 #endif

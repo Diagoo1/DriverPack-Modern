@@ -128,7 +128,7 @@ HEADERS += src/library_maintenance.h
 SOURCES += src/activity_log.cpp src/activity_log_data.cpp
 HEADERS += src/activity_log.h
 
-HEADERS += native/device_installer.h
+HEADERS += native/device_installer.h native/extracted_folders.h
 
 HEADERS += native/restore_status.h
 

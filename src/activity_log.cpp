@@ -81,25 +81,25 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
     const bool dark = Theme::isDark(parent);
     const QString ink = Theme::color("text", dark).name(), surface = Theme::color("surface", dark).name(),
                   border = Theme::color("border", dark).name();
-    table->setStyleSheet(
+    table->setStyleSheet(Theme::tinted(
         QStringLiteral(
             "QTreeWidget{background:%1;color:%2;border:1px solid "
             "%3;border-radius:13px;padding:8px;outline:0;} QTreeWidget::item{padding:10px 8px;border:0;} "
             "QTreeWidget::item:selected{background:%4;color:%2;} "
             "QHeaderView{background:transparent;border:0;}")
-            .arg(surface, ink, border, dark ? QStringLiteral("#275565") : QStringLiteral("#e1f1ef")));
-    detail->setStyleSheet(
+            .arg(surface, ink, border, dark ? QStringLiteral("#275565") : QStringLiteral("#e1f1ef"))));
+    detail->setStyleSheet(Theme::tinted(
         QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:8px;")
-            .arg(surface, ink, border));
+            .arg(surface, ink, border)));
     for (auto button : {refresh, save, diagnostics})
     {
         button->setCursor(Qt::PointingHandCursor);
         button->setMinimumHeight(38);
-        button->setStyleSheet(
+        button->setStyleSheet(Theme::tinted(
             QStringLiteral(
                 "QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:11px;padding:7px "
                 "15px;} QPushButton:hover{border-color:#00aaa9;background:%4;}")
-                .arg(surface, ink, border, dark ? QStringLiteral("#315d70") : QStringLiteral("#e2f3f1")));
+                .arg(surface, ink, border, dark ? QStringLiteral("#315d70") : QStringLiteral("#e2f3f1"))));
     }
     QVector<QJsonObject> records;
     auto populate = [&]()

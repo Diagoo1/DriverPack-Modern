@@ -4,6 +4,9 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QtMath>
+#include <QHash>
+#include <QSet>
+#include <cmath>
 #include <stdexcept>
 
 namespace Theme {
@@ -37,5 +40,50 @@ void validate(const QJsonObject &pack){
 QJsonObject readPack(const QString &path){QFile file(path);if(!file.open(QIODevice::ReadOnly) || file.size()>65536)fail("Cannot read this bounded theme file.");QJsonParseError error;const QJsonDocument data=QJsonDocument::fromJson(file.readAll(),&error);if(error.error!=QJsonParseError::NoError || !data.isObject())fail("Invalid theme JSON.");validate(data.object());return data.object();}
 void setDocument(const QJsonObject &pack){if(pack.isEmpty()){active=QJsonObject();return;}validate(pack);active=pack;}
 void writePack(const QString &path,const QJsonObject &pack){validate(pack);QSaveFile file(path);const QByteArray data=QJsonDocument(pack).toJson();if(!file.open(QIODevice::WriteOnly) || file.write(data)!=data.size() || !file.commit())fail("Cannot save the theme pack.");}
-QColor color(const char *role,bool dark){const QJsonObject pack=document();const QString key=QLatin1String(role);const QJsonObject palette=pack.value(dark?QStringLiteral("dark"):QStringLiteral("light")).toObject();const QString value=palette.contains(key)?palette.value(key).toString():pack.value(QStringLiteral("colors")).toObject().value(key).toString();return QColor(value);}
+QColor color(const char *role,bool dark){const QJsonObject pack=document();const QString key=QLatin1String(role);const QJsonObject palette=pack.value(dark?QStringLiteral("dark"):QStringLiteral("light")).toObject();const QString value=palette.contains(key)?palette.value(key).toString():pack.value(QStringLiteral("colors")).toObject().value(key).toString();return tint(QColor(value));}
+static QString chosen=QStringLiteral("teal");
+static QHash<QRgb,QRgb> moved;
+static QSet<QRgb> results;
+QStringList accents(){return QStringList()<<QStringLiteral("teal")<<QStringLiteral("blue")<<QStringLiteral("violet")<<QStringLiteral("rose")<<QStringLiteral("green")<<QStringLiteral("graphite");}
+QString accent(){return chosen;}
+void setAccent(const QString &id){chosen=accents().contains(id)?id:QStringLiteral("teal");moved.clear();results.clear();}
+QColor tint(const QColor &color){
+    if(chosen==QLatin1String("teal") || !color.isValid())return color;
+    const QRgb key=color.rgb();QColor result;
+    if(results.contains(key))return color;
+    if(moved.contains(key))result=QColor(moved.value(key));
+    else{
+        const qreal hue=color.hslHueF()*360,saturation=color.hslSaturationF(),light=color.lightnessF();
+        // Dark surfaces are only slightly blue, but they follow the accent together.
+        if(hue<150 || hue>215 || saturation<(light<.5?.2:.3))return color;
+        qreal target=215,strength=.85;
+        if(chosen==QLatin1String("violet")){target=262;strength=.7;}
+        else if(chosen==QLatin1String("rose")){target=338;strength=.72;}
+        else if(chosen==QLatin1String("green")){target=148;strength=.8;}
+        else if(chosen==QLatin1String("graphite")){target=212;strength=.16;}
+        // Keep part of the blue-to-teal spread, so gradients stay gradients.
+        const qreal moveTo=std::fmod(target+(hue-178)*.4+360,360)/360,wanted=luminance(color);
+        qreal low=0,high=1;
+        for(int i=0;i<14;++i){const qreal middle=(low+high)/2;(luminance(QColor::fromHslF(moveTo,saturation*strength,middle))<wanted?low:high)=middle;}
+        result=QColor::fromHslF(moveTo,saturation*strength,(low+high)/2).toRgb();
+        moved.insert(key,result.rgb());results.insert(result.rgb());
+    }
+    result.setAlpha(color.alpha());return result;
+}
+QString tinted(const QString &sheet){
+    if(chosen==QLatin1String("teal"))return sheet;
+    static const QRegularExpression colors(QStringLiteral("#[0-9a-fA-F]{6}\\b|rgba\\((\\d+), ?(\\d+), ?(\\d+)"));
+    QString output;int position=0;auto match=colors.globalMatch(sheet);
+    while(match.hasNext()){
+        const auto found=match.next();output+=sheet.mid(position,found.capturedStart()-position);position=found.capturedEnd();
+        if(found.captured(1).isEmpty())output+=tint(QColor(found.captured())).name();
+        else{const QColor c=tint(QColor(found.captured(1).toInt(),found.captured(2).toInt(),found.captured(3).toInt()));output+=QStringLiteral("rgba(%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());}
+    }
+    return output+sheet.mid(position);
+}
+QJsonObject tintedDocument(){
+    QJsonObject pack=document();if(chosen==QLatin1String("teal"))return pack;
+    for(const char *group:{"light","dark","colors"}){QJsonObject values=pack.value(QLatin1String(group)).toObject();for(const QString &key:values.keys())values.insert(key,tint(QColor(values.value(key).toString())).name());pack.insert(QLatin1String(group),values);}
+    return pack;
+}
 }

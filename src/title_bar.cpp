@@ -103,7 +103,7 @@ QToolButton *TitleBar::createButton(const QString &symbol,const QString &objectN
     b->setToolTip(description);
     const bool windowAction = objectName != QStringLiteral("titleAction");
     b->setFixedSize(windowAction ? 55 : 48,58);
-    b->setIcon(VectorIcons::icon(symbol,QColor("#E3F4F6"),20));
+    b->setIcon(VectorIcons::icon(symbol,Theme::tint(QColor("#E3F4F6")),20));
     b->setIconSize(QSize(20,20));
     return b;
 }
@@ -131,10 +131,10 @@ void TitleBar::setMaximized(bool maximized)
 {
     m_maximized = maximized;
     m_max->setIcon(VectorIcons::icon(maximized ? QStringLiteral("restore") : QStringLiteral("maximize"),
-                                    QColor("#E3F4F6"),20));
+                                    Theme::tint(QColor("#E3F4F6")),20));
     updateTooltips();
 }
-void TitleBar::setDark(bool dark){m_dark=dark;m_theme->setChecked(dark);m_theme->setIcon(VectorIcons::icon(dark?QStringLiteral("sun"):QStringLiteral("moon"),QColor("#E3F4F6"),20));updateTooltips();}
+void TitleBar::setDark(bool dark){m_dark=dark;m_theme->setChecked(dark);m_theme->setIcon(VectorIcons::icon(dark?QStringLiteral("sun"):QStringLiteral("moon"),Theme::tint(QColor("#E3F4F6")),20));updateTooltips();}
 void TitleBar::setArabic(bool arabic) { m_arabic=arabic;
     findChild<QLabel*>(QStringLiteral("headerTitle"))->setText(arabic?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
     findChild<QLabel*>(QStringLiteral("headerSub"))->setText(arabic?QString::fromUtf8("واجهة طارق صادق"):QStringLiteral("UI by Tarek Sadek"));

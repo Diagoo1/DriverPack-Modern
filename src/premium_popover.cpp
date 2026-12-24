@@ -1,3 +1,4 @@
+#include "theme.h"
 #include "appearance.h"
 #include "premium_popover.h"
 #include <QWidget>
@@ -39,7 +40,7 @@ PremiumPopover::PremiumPopover(QWidget *parent)
     m_content=new QVBoxLayout(m_card);
     m_content->setContentsMargins(13,11,13,11);
     m_content->setSpacing(8);
-    QScrollArea *scroll=new QScrollArea(this);scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);scroll->setStyleSheet(QStringLiteral("QScrollArea{background:transparent;border:0;} QScrollArea>QWidget>QWidget{background:transparent;}"));scroll->setWidget(m_card);outer->addWidget(scroll);
+    QScrollArea *scroll=new QScrollArea(this);scroll->setFrameShape(QFrame::NoFrame);scroll->setWidgetResizable(true);scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);scroll->setStyleSheet(Theme::tinted(QStringLiteral("QScrollArea{background:transparent;border:0;} QScrollArea>QWidget>QWidget{background:transparent;}")));scroll->setWidget(m_card);outer->addWidget(scroll);
 }
 
 QLabel *PremiumPopover::addHeading(const QString &text)
@@ -118,8 +119,8 @@ void PremiumPopover::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing,true);
     const QRectF face=QRectF(rect()).adjusted(6.5,6.5,-6.5,-8.5);paintPopupShadow(&painter,face,16,m_dark);
-    painter.setPen(QPen(m_dark?QColor("#3B5360"):QColor("#D9E5E8"),1));
-    painter.setBrush(m_dark?QColor("#203B4A"):QColor("#FFFFFF"));
+    painter.setPen(QPen(m_dark?Theme::tint(QColor("#3B5360")):QColor("#D9E5E8"),1));
+    painter.setBrush(m_dark?Theme::tint(QColor("#203B4A")):QColor("#FFFFFF"));
     painter.drawRoundedRect(face,16,16);
 }
 

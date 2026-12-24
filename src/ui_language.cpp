@@ -65,7 +65,23 @@ QString text(const QString &english,const QString &arabic){
 }
 QString language(){return current;}
 bool isRtl(){return current==QStringLiteral("arabic") || current==QStringLiteral("farsi");}
-QList<QPair<QString,QString> > available(){QList<QPair<QString,QString> > result;for(const QJsonValue &entry:resource(QStringLiteral("index")).value(QStringLiteral("locales")).toArray()){const auto item=entry.toObject();result.append(qMakePair(item.value(QStringLiteral("id")).toString(),item.value(QStringLiteral("name")).toString()));}return result;}
+static bool complete(const QJsonObject &locale){return locale.value(QStringLiteral("coverage")).toInt()>=95;}
+QList<QPair<QString,QString> > available(){
+    QList<QPair<QString,QString> > result,partial;
+    for(const QJsonValue &entry:resource(QStringLiteral("index")).value(QStringLiteral("locales")).toArray()){
+        const auto item=entry.toObject();
+        (complete(item)?result:partial).append(qMakePair(item.value(QStringLiteral("id")).toString(),item.value(QStringLiteral("name")).toString()));
+    }
+    return result+partial;
+}
+QString label(const QString &language){
+    for(const QJsonValue &entry:resource(QStringLiteral("index")).value(QStringLiteral("locales")).toArray()){
+        const auto item=entry.toObject();if(item.value(QStringLiteral("id")).toString()!=language)continue;
+        const QString name=item.value(QStringLiteral("name")).toString();
+        return complete(item)?name:name+QStringLiteral(" · %1%").arg(item.value(QStringLiteral("coverage")).toInt());
+    }
+    return language;
+}
 static void translateProperty(QWidget *widget,const char *name,const QString &value,const std::function<void(const QString&)> &set){
     const QByteArray sourceName=QByteArray("uiSource_")+name,lastName=QByteArray("uiLast_")+name,localeName=QByteArray("uiLocale_")+name;
     if(widget->property(lastName.constData()).toString()==value && widget->property(localeName.constData()).toString()==current)return;
