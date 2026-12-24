@@ -4,6 +4,7 @@
 #include "../src/software_setup_status.h"
 #include "../src/driver_history.h"
 #include "../src/export_progress.h"
+#include "../src/windows_name.h"
 #include <QCoreApplication>
 #include <QTemporaryDir>
 #include <QDir>
@@ -65,6 +66,7 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);int checks=0;auto
         QVector<Entry> many;for(int i=0;i<230;++i)many<<entry(QByteArray("D"+QByteArray::number(i)).constData(),"oem1.inf","1","2");
         begin(file,many);check(load(file).size()==200,"history stays bounded");
     }
+    check(windowsNameFor(QStringLiteral("Windows 10"),26200)==QStringLiteral("Windows 11")&&windowsNameFor(QStringLiteral("Windows 10"),19045)==QStringLiteral("Windows 10")&&windowsNameFor(QStringLiteral("Windows XP"),2600)==QStringLiteral("Windows XP"),"Windows 11 named correctly");
     quint64 done=0,total=0;
     check(exportProgress(QStringLiteral("Exporting 12 of 60 - oem5.inf: The driver package successfully exported."),&done,&total)&&done==12&&total==60,"DISM export line read");
     check(!exportProgress(QStringLiteral("Version: 10.0.26100.1"),&done,&total)&&!exportProgress(QStringLiteral("Exporting 61 of 60 - oem5.inf"),&done,&total)&&!exportProgress(QString(),&done,&total),"other DISM lines ignored");

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "crash_diagnostics.h"
 #include "diagnostic_sessions.h"
+#include "windows_name.h"
 #include <QLockFile>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -103,7 +104,7 @@ bool CrashDiagnostics::initialize(const QString &requestedDirectory) {
     SetUnhandledExceptionFilter(onException);std::set_terminate(fatalTermination);std::signal(SIGABRT,onAbort);
     previousMessageHandler=qInstallMessageHandler(qtMessage);
     checkpoint(QStringLiteral("session-start version=0.22.9 Beta pid=%1 exe=%2 windows=%3 cpu=%4 automaticUpload=false dumpWriter=%5")
-        .arg(GetCurrentProcessId()).arg(QCoreApplication::applicationFilePath(),QSysInfo::prettyProductName(),QSysInfo::currentCpuArchitecture()).arg(writer&&writeDump?1:0));
+        .arg(GetCurrentProcessId()).arg(QCoreApplication::applicationFilePath(),windowsName(),QSysInfo::currentCpuArchitecture()).arg(writer&&writeDump?1:0));
     return true;
 #else
     Q_UNUSED(requestedDirectory);return false;

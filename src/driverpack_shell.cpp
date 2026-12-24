@@ -46,6 +46,7 @@
 #include <shellapi.h>
 #include <wininet.h>
 #include "windows_tls.h"
+#include "windows_name.h"
 #endif
 
 namespace
@@ -1101,15 +1102,43 @@ bool offlineCategoryEnabled(QSettings &settings, const QString &category)
     return category == QStringLiteral("Indexes") ||
            settings.value(QStringLiteral("offline/category%1").arg(index.value(category, 8)), true).toBool();
 }
-QString bytes(qint64 n)
-{
-    if (n >= 1024LL * 1024 * 1024)
-        return QStringLiteral("%1 GB").arg(n / 1073741824.0, 0, 'f', 2);
-    if (n >= 1024 * 1024)
-        return QStringLiteral("%1 MB").arg(n / 1048576.0, 0, 'f', 1);
-    return QStringLiteral("%1 KB").arg(n / 1024.0, 0, 'f', 1);
-}
 QString ltr(const QString &s) { return QString(QChar(0x202a)) + s + QChar(0x202c); }
+QString bytes(qint64 n, const QString &suffix = QString())
+{
+    const QString size =
+        (n >= 1024LL * 1024 * 1024 ? QStringLiteral("%1 GB").arg(n / 1073741824.0, 0, 'f', 2)
+         : n >= 1024 * 1024        ? QStringLiteral("%1 MB").arg(n / 1048576.0, 0, 'f', 1)
+                                   : QStringLiteral("%1 KB").arg(n / 1024.0, 0, 'f', 1)) +
+        suffix;
+    return UiLanguage::isRtl() ? ltr(size) : size;
+}
+// Leaves room between an icon and its label; the platform style draws them touching.
+class IconTextButton : public QPushButton
+{
+  public:
+    IconTextButton(const QString &text, QWidget *parent) : QPushButton(text, parent) {}
+    QSize sizeHint() const Q_DECL_OVERRIDE
+    {
+        QSize size = QPushButton::sizeHint();
+        if (!icon().isNull() && !text().isEmpty())
+            size.rwidth() += fontMetrics().width(gap());
+        return size;
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QStylePainter painter(this);
+        QStyleOptionButton option;
+        initStyleOption(&option);
+        if (!option.icon.isNull() && !option.text.isEmpty())
+            option.text.prepend(gap());
+        painter.drawControl(QStyle::CE_PushButton, option);
+    }
+
+  private:
+    static QString gap() { return QString(2, QChar(0x00a0)); }
+};
 QString deviceIcon(const QString &value)
 {
     const QString s = value.toLower();
@@ -1161,7 +1190,7 @@ QLabel *DriverPackShell::copy(const QString &s, QWidget *p, const char *role)
 QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
 {
     auto b = !primary && dynamic_cast<AccentCard *>(p) ? static_cast<QPushButton *>(new HeroButton(s, p))
-                                                       : new QPushButton(s, p);
+                                                       : static_cast<QPushButton *>(new IconTextButton(s, p));
     b->setObjectName(primary ? QStringLiteral("drpPrimary") : QStringLiteral("drpAction"));
     b->setProperty("projectAction", !primary);
     b->setCursor(Qt::PointingHandCursor);
@@ -1537,6 +1566,9 @@ void DriverPackShell::appearance()
             "%3;border-radius:3px;background:%1;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
             "solid #00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QCheckBox::indicator:disabled{border-color:%4;background:%7;}"
+            "QTreeView::indicator{width:18px;height:18px;border:1px solid %3;border-radius:4px;background:%1;} "
+            "QTreeView::indicator:checked{background:#00aaa9;border:1px solid "
+            "#00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QProgressBar{border:0;border-radius:9px;background:%7;min-height:12px;text-align:center;} "
             "QProgressBar::chunk{border-radius:9px;background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
             "#008aab,stop:1 #00baa5);}"
@@ -2040,6 +2072,7 @@ void DriverPackShell::startPage()
     for (int i = 0; i < 4; ++i)
     {
         auto feature = new QWidget(body);
+        feature->setAttribute(Qt::WA_StyledBackground);
         auto box = new QVBoxLayout(feature);
         box->setContentsMargins(14, 14, 14, 14);
         box->setSpacing(8);
@@ -3204,7 +3237,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     auto publisher = field(t("Publisher", "الناشر"), QString());
     auto version = field(t("Version", "الإصدار"), QString());
     auto filename = field(t("Installer file", "ملف التثبيت"), QStringLiteral("my-app.exe"));
-    auto url = field(t("Publisher URL", "رابط الناشر"), QStringLiteral("https://…"));
+    auto url = field(t("Publisher URL", "رابط الناشر"), ltr(QStringLiteral("https://…")));
     auto icon = field(t("Icon", "الأيقونة"), QStringLiteral("programs/icons/my-app.png"));
     auto description = field(t("Description", "الوصف"), QString());
     auto category = new SearchableLanguageCombo(content);
@@ -3622,7 +3655,10 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             if (items.isEmpty())
             {
                 const QString status = data.value(QStringLiteral("queryStatus")).toString();
-                content->addWidget(copy(status != QStringLiteral("0x00000000")
+                const bool slow = data.value(QStringLiteral("nextStatus")).toString() == QStringLiteral("0x00040004");
+                content->addWidget(copy(slow ? t("Windows took too long to answer. Choose Refresh to try again.",
+                                                 "تأخر ويندوز في الرد. اختر تحديث للمحاولة مرة أخرى.")
+                                        : status != QStringLiteral("0x00000000")
                                             ? t("Windows could not report this section: %1",
                                                 "تعذرت قراءة هذا القسم من ويندوز: %1")
                                                   .arg(status)
@@ -4252,8 +4288,8 @@ class DrpTransferDialog : public RoundedDialog
         connect(worker, &OnlineWorker::transferStats, this,
                 [this](qint64 received, qint64 rate, qint64 upload, int peers)
                 {
-                    downRate->setText(bytes(qMax<qint64>(0, rate)) + QStringLiteral("/s"));
-                    upRate->setText(bytes(qMax<qint64>(0, upload)) + QStringLiteral("/s"));
+                    downRate->setText(bytes(qMax<qint64>(0, rate), QStringLiteral("/s")));
+                    upRate->setText(bytes(qMax<qint64>(0, upload), QStringLiteral("/s")));
                     receivedValue->setText(bytes(received));
                     peerValue->setText(QString::number(peers));
                 });
@@ -5481,7 +5517,7 @@ void DriverPackShell::reportDialog()
     environment->setObjectName(QStringLiteral("bugEnvironment"));
     environment->setReadOnly(true);
     environment->setMaximumHeight(130);
-    environment->setPlainText(BugReport::environment(QSysInfo::prettyProductName(),
+    environment->setPlainText(BugReport::environment(windowsName(),
                                                      QSysInfo::currentCpuArchitecture(), m_language, m_dark) +
                               QStringLiteral("\n") + m_error);
     box->addWidget(environment);
@@ -6600,7 +6636,7 @@ int DriverPackShell::capture(const QString &folder)
         return 0;
     }
     const bool restartPreference =
-        m_settings->value(QStringLiteral("installation/rebootAfter"), false).toBool();
+        m_settings->value(QStringLiteral("installation/rebootAfter"), true).toBool();
     m_lastReboot = true;
     m_settings->setValue(QStringLiteral("installation/rebootAfter"), false);
     finalPage();

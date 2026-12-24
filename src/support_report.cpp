@@ -5,6 +5,7 @@
 #include "appearance.h"
 #include "ui_language.h"
 #include "theme.h"
+#include "windows_name.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -27,13 +28,13 @@ QUrl BugReport::issueUrl(const QString &environment){
 }
 void BugReport::show(QWidget *parent){
     if (parent->property("readOnlyPreview").toBool()) return;
-    QDesktopServices::openUrl(issueUrl(environment(QSysInfo::prettyProductName(), QSysInfo::currentCpuArchitecture(), UiLanguage::isRtl() ? QStringLiteral("arabic") : QStringLiteral("english"), Theme::isDark(parent))));
+    QDesktopServices::openUrl(issueUrl(environment(windowsName(), QSysInfo::currentCpuArchitecture(), UiLanguage::isRtl() ? QStringLiteral("arabic") : QStringLiteral("english"), Theme::isDark(parent))));
 }
 QJsonObject supportReport(const DriverCatalog &catalog,const sdiomodern::InstallReport &installation,const QString &lastError){
     QJsonObject root;root.insert(QStringLiteral("schema"),1);root.insert(QStringLiteral("uiVersion"),QStringLiteral("0.22.9"));
     root.insert(QStringLiteral("ignoredHardwareIds"),QJsonArray::fromStringList(catalog.ignoredHardwareIds()));
     root.insert(QStringLiteral("createdUtc"),QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-    root.insert(QStringLiteral("windows"),QSysInfo::prettyProductName());root.insert(QStringLiteral("architecture"),QSysInfo::currentCpuArchitecture());
+    root.insert(QStringLiteral("windows"),windowsName());root.insert(QStringLiteral("architecture"),QSysInfo::currentCpuArchitecture());
     root.insert(QStringLiteral("demo"),catalog.demo());root.insert(QStringLiteral("native"),catalog.native());root.insert(QStringLiteral("lastError"),lastError);
     root.insert(QStringLiteral("sourceRevision"),QString::fromStdWString(catalog.nativeSnapshot().sourceRevision));
     root.insert(QStringLiteral("scanValidForInstallation"),catalog.nativeInstallEnabled());

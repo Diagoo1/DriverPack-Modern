@@ -74,7 +74,24 @@ int main(int argc, char **argv)
         const auto plan = LibraryMaintenance::preview(root);
         check(plan.filter(QStringLiteral("bin/")).size() > 0, "preview includes legacy bin files");
         check(QFileInfo(root + QStringLiteral("/DriverPack.exe")).exists(), "preview never deletes");
-        LibraryMaintenance::clean(root);
+        put(root + QStringLiteral("/added-later.txt"), "user file");
+        put(root + QStringLiteral("/logs/session-1/.driverpack-session"), "marker");
+        bool changed = false;
+        try
+        {
+            LibraryMaintenance::clean(root, plan);
+        }
+        catch (...)
+        {
+            changed = true;
+        }
+        check(changed && QFileInfo(root + QStringLiteral("/added-later.txt")).exists() &&
+                  QFileInfo(root + QStringLiteral("/DriverPack.exe")).exists(),
+              "a file added after the review stops cleanup before any change");
+        QFile::remove(root + QStringLiteral("/added-later.txt"));
+        LibraryMaintenance::clean(root, plan);
+        check(QFileInfo(root + QStringLiteral("/logs/session-1/.driverpack-session")).exists(),
+              "log session marker preserved");
         check(!QFileInfo(root + QStringLiteral("/bin")).exists(), "legacy UI removed");
         check(!QFileInfo(root + QStringLiteral("/catalog")).exists(), "legacy runtime removed");
         check(QFileInfo(root + QStringLiteral("/drivers/.driverpack-modern-downloads/catalog.torrent"))

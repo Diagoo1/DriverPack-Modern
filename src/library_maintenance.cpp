@@ -118,6 +118,10 @@ static bool retained(const QString &relative)
         return true;
     if (path.startsWith(QStringLiteral("licenses/")))
         return path == QStringLiteral("licenses/originaldriverpack-notices.txt");
+    // Session markers let old logs be pruned safely later.
+    if (path.startsWith(QStringLiteral("logs/")) &&
+        (name == QStringLiteral(".driverpack-session") || name == QStringLiteral("active.lock")))
+        return true;
     if (path.startsWith(QStringLiteral("logs/")))
         return QStringList({QStringLiteral("log"), QStringLiteral("jsonl"), QStringLiteral("txt"),
                             QStringLiteral("dmp")})
@@ -218,10 +222,15 @@ static void erase(const QString &path)
         throw std::runtime_error(
             QStringLiteral("Windows could not remove file: %1").arg(path).toUtf8().constData());
 }
-void clean(const QString &library)
+void clean(const QString &library) { clean(library, preview(library)); }
+void clean(const QString &library, const QStringList &reviewed)
 {
     const QString root = rootPath(library);
-    preview(root);
+    const QSet<QString> approved = reviewed.toSet();
+    for (const QString &name : removals(root))
+        if (!approved.contains(name))
+            throw std::runtime_error(
+                "The library changed after this list was shown. Nothing was deleted; open cleanup again.");
 #ifdef Q_OS_WIN
 #ifndef MAINTENANCE_CORE_ONLY
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -472,11 +481,12 @@ class CleanupJob : public QThread
 {
   public:
     QString library, error;
+    QStringList reviewed;
     void run() Q_DECL_OVERRIDE
     {
         try
         {
-            clean(library);
+            clean(library, reviewed);
         }
         catch (const std::exception &e)
         {
@@ -624,6 +634,7 @@ int dialog(const QString &library)
                              list->setPlainText(tr("Please wait"));
                              auto job = new CleanupJob;
                              job->library = library;
+                             job->reviewed = paths;
                              QObject::connect(job, &QThread::finished, &panel,
                                               [=, &panel]()
                                               {

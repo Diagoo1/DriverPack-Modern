@@ -489,8 +489,14 @@ static QJsonObject collect()
         section.insert(QStringLiteral("arabic"), QString::fromUtf8(query.arabic));
         section.insert(QStringLiteral("class"), QString::fromLatin1(query.klass));
         QJsonArray items;
+        const QString klass = QString::fromLatin1(query.klass);
+        const bool slow = klass == QStringLiteral("Win32_VideoController") ||
+                          klass == QStringLiteral("Win32_OperatingSystem");
+        // Asking a slow class for every property can take seconds. Windows XP lacks
+        // OSArchitecture, and naming a missing property would reject the whole query.
         Bstr language(QStringLiteral("WQL")),
-            command((QString::fromLatin1(query.klass) == QStringLiteral("Win32_VideoController")
+            command((slow && (klass != QStringLiteral("Win32_OperatingSystem") ||
+                              QSysInfo::windowsVersion() >= QSysInfo::WV_VISTA)
                          ? QStringLiteral("SELECT ") + QString::fromLatin1(query.fields) +
                                QStringLiteral(" FROM ")
                          : QStringLiteral("SELECT * FROM ")) +
@@ -505,10 +511,7 @@ static QJsonObject collect()
         {
             QElapsedTimer clock;
             clock.start();
-            while (clock.elapsed() <
-                       (QString::fromLatin1(query.klass) == QStringLiteral("Win32_VideoController") ? 4500
-                                                                                                    : 1700) &&
-                   total.elapsed() < 14000 && items.size() < 1024)
+            while (clock.elapsed() < (slow ? 4500 : 1700) && total.elapsed() < 14000 && items.size() < 1024)
             {
                 Com<IWbemClassObject> item;
                 ULONG returned = 0;

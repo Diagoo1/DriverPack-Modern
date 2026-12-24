@@ -47,7 +47,7 @@ SOURCES += \
 HEADERS += \
     src/crash_diagnostics.h \
     src/diagnostic_sessions.h \
-    src/driver_history.h src/driver_history_dialog.h src/export_progress.h \
+    src/driver_history.h src/driver_history_dialog.h src/export_progress.h src/windows_name.h \
     src/online_packages.h \
     src/online_worker.h \
     src/support_report.h \
