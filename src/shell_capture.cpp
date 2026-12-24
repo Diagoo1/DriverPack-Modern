@@ -1485,6 +1485,14 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
                                   : label->sizeHint().width() > label->width() + 2)
                 note("cut text", label->text());
         }
+        for (auto button : shown->findChildren<QAbstractButton *>())
+            if (auto tile = dynamic_cast<StatTile *>(button))
+                if (tile->isVisible() && tile->isCut())
+                    note("cut tile", tile->text());
+        for (auto bar : shown->findChildren<QTabBar *>())
+            if (auto pills = dynamic_cast<PillTabBar *>(bar))
+                if (pills->isVisible() && pills->squeeze() == 3)
+                    note("cut tab", pills->tabText(0));
         for (auto button : shown->findChildren<QPushButton *>())
             if (button->isVisible() && !button->text().isEmpty() && button->sizeHint().width() > button->width() + 2)
                 note("cut button", button->text());

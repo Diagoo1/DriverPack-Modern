@@ -26,7 +26,8 @@ void writeCatalog(const QString &library, const QVector<Program> &programs);
 QString removeProgram(const QString &library, const QString &id, bool removeInstaller = false);
 QString categoryFolder(const QString &category);
 bool promotionalPackage(const QString &file);
-void resolvePackageVariants(QVector<Program> &programs, bool russian);
+// Keeps one edition of each program, the one that suits this Windows (major * 10 + minor) best.
+void resolvePackageVariants(QVector<Program> &programs, bool russian, int windows = 100, bool x64 = true);
 void saveCustomProgram(const QString &library, const Program &program);
 QString iconPath(const QString &library, const Program &program);
 QString localInstaller(const QString &library, const QString &url, bool verifyHeader = false);

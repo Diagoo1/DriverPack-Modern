@@ -214,7 +214,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
             {
                 if (!m_activeItem.isEmpty() && m_installItemMap.contains(m_activeItem))
                     m_installItemMap.value(m_activeItem)
-                        ->setText(2, QStringLiteral("%1 s").arg(
+                        ->setText(2, t("%1 s", "%1 ث").arg(
                                          (m_elapsed.elapsed() -
                                           m_itemStarted.value(m_activeItem, m_elapsed.elapsed())) /
                                          1000));
@@ -802,6 +802,8 @@ void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
     m_model = profile.value(QStringLiteral("model"));
     if (m_model.isEmpty())
         m_model = profile.value(QStringLiteral("computer"));
+    // Some makers write the model code twice: "F16 FX608JMR_FX608JMR".
+    m_model.replace(QRegularExpression(QStringLiteral("\\b([^\\s_]{4,})_\\1$")), QStringLiteral("\\1"));
     loadSoftware();
     if (m_settings->value(QStringLiteral("driverpack/defaultRecommendations"), false).toBool())
         selectRecommended();

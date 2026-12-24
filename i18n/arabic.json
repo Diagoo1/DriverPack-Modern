@@ -584,7 +584,6 @@
     "Reading update catalog": "جارٍ قراءة كتالوج التحديثات",
     "Ready for native installation when validated": "جاهز للتثبيت بعد اكتمال التحقق",
     "Real Windows installer is enabled ONLY in the opt-in install-test build. Use an isolated machine.": "Real Windows فقط في بنية اختبار التثبيت التي تم الاشتراك فيها. استخدم آلة معزولة.",
-    "Realtek": "ريالتيك",
     "Reboot required — preview": "مطلوب إعادة تشغيل — معاينة",
     "Rebuild driver indexes": "إعادة بناء فهارس التعريفات",
     "Receiving verified blocks from download peers": "جارٍ استلام أجزاء موثّقة من مصادر التنزيل",
@@ -1561,7 +1560,13 @@
     "Received blocks passed independent hash verification.": "تم التحقق من سلامة كل الأجزاء المستلمة.",
     "Reading the selected DriverPack catalog...": "جارٍ قراءة كتالوج درايفر باك المحدد…",
     "Exporting installed driver packages.": "نسخ التعريفات المثبتة.",
-    "The catalog entry was removed, but Windows could not delete the installer file.": "حُذفت بيانات البرنامج، لكن ويندوز لم يستطع حذف ملف التثبيت."
+    "The catalog entry was removed, but Windows could not delete the installer file.": "حُذفت بيانات البرنامج، لكن ويندوز لم يستطع حذف ملف التثبيت.",
+    "Download files from the Internet": "تنزيل الملفات من الإنترنت",
+    "Remote help and support": "المساعدة والتحكم عن بُعد",
+    "Needed by some programs and drivers": "تحتاجه بعض البرامج والتعريفات",
+    "%1 s": "%1 ث",
+    "Working": "يعمل",
+    "Graphics memory": "ذاكرة الشاشة"
   },
   "driverpackLiteralLabels": 31
 }

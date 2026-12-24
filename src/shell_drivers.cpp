@@ -498,8 +498,25 @@ void DriverPackShell::buildDrivers(QWidget *page)
             versions->setSpacing(4);
             alternatives->populate = [this, i, versions, e]()
             {
+                const int offered = offeredCandidate(e);
+                QStringList shown;
                 for (int j = 0; j < e.candidates.size(); ++j)
+                {
+                    // One package often lists a version once for every Windows build; the best match stands for all.
+                    const auto &c = e.candidates[j];
+                    const QString key = QStringList({c.version, c.date, c.provider, QFileInfo(c.packageSource).fileName()})
+                                            .join(QLatin1Char('\n'));
+                    const bool needed = j == 0 || j == offered || j == e.chosenCandidate || c.recommended;
+                    if (!needed && (shown.contains(key) ||
+                                    (offered > 0 && offered < e.candidates.size() &&
+                                     e.candidates[offered].version == c.version && e.candidates[offered].date == c.date &&
+                                     e.candidates[offered].provider == c.provider &&
+                                     e.candidates[offered].packageSource == c.packageSource)))
+                        continue;
+                    if (j)
+                        shown << key;
                     driverRow(versions, i, j);
+                }
             };
             familyBox->addWidget(alternatives);
             alternatives->setOpen(m_expanded.contains(e.device.instanceId), false);
@@ -645,11 +662,12 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
             details << c.hardwareId;
         // The same version in two packages is told apart by the package.
         for (int j = 1; j < e.candidates.size(); ++j)
-            if (j != candidate && candidate > 0 && e.candidates[j].version == c.version && e.candidates[j].date == c.date)
+            if (j != candidate && candidate > 0 && e.candidates[j].version == c.version && e.candidates[j].date == c.date &&
+                e.candidates[j].packageSource != c.packageSource)
             {
                 const QString package = QFileInfo(c.packageSource).fileName();
                 if (!package.isEmpty())
-                    details << package + (c.section.isEmpty() ? QString() : QStringLiteral(" · ") + c.section);
+                    details << package;
                 break;
             }
         if (m_additional)

@@ -187,11 +187,19 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
             {QStringLiteral("Viewer"), t("View documents and images", "عرض المستندات والصور")},
             {QStringLiteral("Backup"),
              t("Back up files and system data", "نسخ الملفات وبيانات النظام احتياطيًا")},
+            {QStringLiteral("ImageViewer"), t("View documents and images", "عرض المستندات والصور")},
+            {QStringLiteral("Codec"), t("Audio and video codecs", "حزم ترميز الصوت والفيديو")},
+            {QStringLiteral("Internet"), t("Download files from the Internet", "تنزيل الملفات من الإنترنت")},
+            {QStringLiteral("Support"), t("Remote help and support", "المساعدة والتحكم عن بُعد")},
+            {QStringLiteral("Drivers"), p.id.toInt() >= 900
+                                            ? t("Device and driver utilities", "أدوات الجهاز والتعريفات")
+                                            : t("Needed by some programs and drivers", "تحتاجه بعض البرامج والتعريفات")},
             {QStringLiteral("Messenger"), t("Messaging and calls", "المراسلة والمكالمات")}};
-        description = descriptions.value(p.category, p.name);
-        if (p.id == QStringLiteral("11"))
+        // A program of an unknown kind keeps its own words; its name alone would say nothing new.
+        description = descriptions.value(p.category, p.description);
+        if (p.knownPackage && p.id == QStringLiteral("11"))
             description = t("Audio and video codecs", "حزم ترميز الصوت والفيديو");
-        if (p.id == QStringLiteral("12") || p.id == QStringLiteral("13"))
+        if (p.knownPackage && (p.id == QStringLiteral("12") || p.id == QStringLiteral("13")))
             description = t("Messaging and calls", "المراسلة والمكالمات");
     }
     auto desc = copy(description, row, "caption");
@@ -262,10 +270,13 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     }
     // As wide as the longest of the names in this language, so the buttons of all rows are equal.
     state->ensurePolished();
+    QFont strong = state->font();
+    strong.setBold(true);
+    const QFontMetrics metrics(strong);
     int widest = 0;
     for (const QString &name : {t("✓  Installed", "✓  مثبت"), t("Download", "تنزيل"), t("Install", "تثبيت"),
                                 t("Not downloaded", "غير محمّل")})
-        widest = qMax(widest, state->fontMetrics().width(name));
+        widest = qMax(widest, metrics.width(name));
     state->setFixedWidth(qBound(150, widest + 66, 230));
     state->setEnabled(!statusOnly);
     connect(state, &QPushButton::clicked, this,

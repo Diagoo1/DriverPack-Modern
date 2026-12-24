@@ -282,6 +282,48 @@ int main(int argc, char **argv)
         DriverPackSoftware::resolvePackageVariants(variants, true);
         check(!variants[0].excluded && variants[1].excluded,
               "a target-incompatible variant is never revived");
+        {
+            // The editions of the current DriverPack library.
+            QVector<DriverPackSoftware::Program> library;
+            for (const char *file : {"OperaBlink64.exe", "OperaBlink.exe", "OperaXP.exe", "OperaBlink64_win7.exe",
+                                     "OperaBlink64_win7.exe", "OperaBlink_win7.exe", "Opera64cis_woGoogle_win7.exe",
+                                     "Firefox.exe", "FirefoxRu.exe", "FirefoxEn.exe", "360tsNew.exe", "360tsOld.exe"})
+            {
+                DriverPackSoftware::Program program;
+                program.fileName = QString::fromLatin1(file);
+                program.url = QStringLiteral("https://fixture.invalid/") + program.fileName;
+                library << program;
+            }
+            library[7].installed = true;
+            auto offered = [&library](int windows, bool x64, bool russian)
+            {
+                auto rows = library;
+                DriverPackSoftware::resolvePackageVariants(rows, russian, windows, x64);
+                QStringList names;
+                for (const auto &row : rows)
+                    if (!row.excluded)
+                        names << row.fileName;
+                return names.join(QLatin1Char(' '));
+            };
+            check(offered(100, true, false) == QStringLiteral("OperaBlink64.exe Firefox.exe 360tsNew.exe"),
+                  "Windows 10 and 11 are offered one edition of each program");
+            check(offered(61, true, false) == QStringLiteral("OperaBlink64_win7.exe Firefox.exe 360tsNew.exe"),
+                  "Windows 7 is offered the edition made for it");
+            check(offered(61, true, true).startsWith(QStringLiteral("Opera64cis_woGoogle_win7.exe")),
+                  "Russian Windows 7 is offered its own edition");
+            check(offered(62, false, false).startsWith(QStringLiteral("OperaBlink_win7.exe")),
+                  "32-bit Windows is offered a 32-bit edition");
+            check(offered(51, false, false) == QStringLiteral("OperaXP.exe Firefox.exe 360tsOld.exe"),
+                  "Windows XP is offered the editions that run on it");
+            library[7].installed = false;
+            library[9].localPath = QStringLiteral("FirefoxEn.exe");
+            library[8].installed = true;
+            library[8].excluded = true;
+            auto rows = library;
+            DriverPackSoftware::resolvePackageVariants(rows, false);
+            check(!rows[9].excluded && rows[9].installed && rows[7].excluded,
+                  "a program installed from another edition counts as installed");
+        }
         DriverPackSoftware::Program sharedA, sharedB;
         sharedA.id = QStringLiteral("shared-a");
         sharedA.name = QStringLiteral("Shared A");

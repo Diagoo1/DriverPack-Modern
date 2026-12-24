@@ -117,7 +117,7 @@ static QString propertyLabel(const QString &key, bool arabic)
             {QStringLiteral("BankLabel"), QStringLiteral("Memory bank")},
             {QStringLiteral("DeviceLocator"), QStringLiteral("Memory slot")},
             {QStringLiteral("VideoProcessor"), QStringLiteral("Graphics processor")},
-            {QStringLiteral("AdapterRAM"), QStringLiteral("Reported graphics memory")},
+            {QStringLiteral("AdapterRAM"), QStringLiteral("Graphics memory")},
             {QStringLiteral("DriverVersion"), QStringLiteral("Driver version")},
             {QStringLiteral("DriverDate"), QStringLiteral("Driver date")},
             {QStringLiteral("DriverName"), QStringLiteral("Driver name")},
@@ -194,7 +194,7 @@ static QString propertyLabel(const QString &key, bool arabic)
         {QStringLiteral("BankLabel"), QString::fromUtf8("بنك الذاكرة")},
         {QStringLiteral("DeviceLocator"), QString::fromUtf8("مكان الشريحة")},
         {QStringLiteral("VideoProcessor"), QString::fromUtf8("معالج الرسوم")},
-        {QStringLiteral("AdapterRAM"), QString::fromUtf8("ذاكرة الرسوم المُبلغة من WMI")},
+        {QStringLiteral("AdapterRAM"), QString::fromUtf8("ذاكرة الشاشة")},
         {QStringLiteral("DriverVersion"), QString::fromUtf8("إصدار التعريف")},
         {QStringLiteral("DriverDate"), QString::fromUtf8("تاريخ التعريف")},
         {QStringLiteral("PNPDeviceID"), QString::fromUtf8("معرّف الجهاز")},
@@ -309,6 +309,33 @@ static QString variantText(VARIANT &v)
     VariantClear(&text);
     return result;
 }
+// WMI counts graphics memory in 32 bits, so a card of 4 GB or more is reported wrongly or not at all.
+// Its driver writes the real size in the registry.
+static quint64 graphicsMemory(const QString &instance)
+{
+    auto open = [](const QString &path, HKEY *key)
+    {
+        return RegOpenKeyExW(HKEY_LOCAL_MACHINE, reinterpret_cast<LPCWSTR>(path.utf16()), 0, KEY_QUERY_VALUE, key) ==
+               ERROR_SUCCESS;
+    };
+    HKEY key = 0;
+    if (instance.isEmpty() || !open(QStringLiteral("SYSTEM\\CurrentControlSet\\Enum\\") + instance, &key))
+        return 0;
+    WCHAR driver[128] = {};
+    DWORD size = sizeof(driver) - sizeof(WCHAR), type = 0;
+    const LONG found = RegQueryValueExW(key, L"Driver", 0, &type, reinterpret_cast<BYTE *>(driver), &size);
+    RegCloseKey(key);
+    if (found != ERROR_SUCCESS || type != REG_SZ ||
+        !open(QStringLiteral("SYSTEM\\CurrentControlSet\\Control\\Class\\") + QString::fromWCharArray(driver), &key))
+        return 0;
+    quint64 bytes = 0;
+    size = sizeof(bytes);
+    if (RegQueryValueExW(key, L"HardwareInformation.qwMemorySize", 0, &type, reinterpret_cast<BYTE *>(&bytes), &size) !=
+            ERROR_SUCCESS || size != sizeof(bytes))
+        bytes = 0;
+    RegCloseKey(key);
+    return bytes;
+}
 static QString display(const QString &key, QString value)
 {
     if (key == QStringLiteral("WorkingSetSize"))
@@ -340,6 +367,8 @@ static QString display(const QString &key, QString value)
     if (key == QStringLiteral("CurrentClockSpeed") || key == QStringLiteral("MaxClockSpeed") ||
         key == QStringLiteral("ConfiguredClockSpeed"))
         return value + QStringLiteral(" MHz");
+    if (key == QStringLiteral("CurrentRefreshRate") && value.toInt() > 1)
+        return value + QStringLiteral(" Hz");
     return value;
 }
 static QJsonObject readSystemErrors()
@@ -603,6 +632,13 @@ static QJsonObject collect()
                             values.insert(property, text);
                     }
                     VariantClear(&v);
+                }
+                if (qstrcmp(query.klass, "Win32_VideoController") == 0)
+                {
+                    const quint64 bytes = graphicsMemory(values.value(QStringLiteral("PNPDeviceID")).toString());
+                    if (bytes)
+                        values.insert(QStringLiteral("AdapterRAM"),
+                                      display(QStringLiteral("AdapterRAM"), QString::number(bytes)));
                 }
                 if (!values.isEmpty())
                     items.append(values);

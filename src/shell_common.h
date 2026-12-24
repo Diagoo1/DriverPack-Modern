@@ -651,6 +651,27 @@ class PillTabBar : public QTabBar
         }
         QTabBar::mouseReleaseEvent(event);
     }
+  public:
+    // 0: usual; 1: smaller words; 2: words without their symbols; 3: still too long.
+    int squeeze() const
+    {
+        const int room[] = {44, 36, 12};
+        for (int step = 0; step < 3; ++step)
+        {
+            QFont label = font();
+            label.setPixelSize(step ? 12 : count() > 4 ? 13 : 14);
+            label.setWeight(QFont::Bold);
+            const QFontMetrics metrics(label);
+            bool fits = true;
+            for (int i = 0; i < count(); ++i)
+                fits = fits && metrics.width(tabText(i)) <= tabArea(i).width() - 10 - room[step];
+            if (fits)
+                return step;
+        }
+        return 3;
+    }
+
+  protected:
     QSize tabSizeHint(int) const Q_DECL_OVERRIDE { return QSize(qMax(1, width() / qMax(1, count())), 62); }
     QSize minimumTabSizeHint(int index) const Q_DECL_OVERRIDE { return tabSizeHint(index); }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
@@ -685,21 +706,23 @@ class PillTabBar : public QTabBar
             painter.setBrush(dark ? Theme::tint(QColor("#33596c")) : QColor(Qt::white));
             painter.drawRoundedRect(highlight, 12, 12);
         }
+        const int step = squeeze(), symbol = step < 2 ? 28 : 0;
         for (int i = 0; i < count(); ++i)
         {
             const QRectF area = face(i);
             QFont label = font();
-            label.setPixelSize(count() > 4 ? 13 : 14);
+            label.setPixelSize(step ? 12 : count() > 4 ? 13 : 14);
             label.setWeight(i == currentIndex() ? QFont::Bold : QFont::Normal);
             painter.setFont(label);
             painter.setPen(Theme::color(i == currentIndex() ? "text" : "muted", dark));
             const QString caption = painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight,
-                                                                     qMax(1, int(area.width()) - 44));
+                                                                     qMax(1, int(area.width()) - (symbol ? 34 : 8)));
             const int textWidth = painter.fontMetrics().width(caption) + 2;
-            const qreal start = area.center().x() - (textWidth + 28) / 2.;
-            tabIcon(i).paint(&painter, QRect(qRound(rtl ? start + textWidth + 8 : start),
+            const qreal start = area.center().x() - (textWidth + symbol) / 2.;
+            if (symbol)
+                tabIcon(i).paint(&painter, QRect(qRound(rtl ? start + textWidth + 8 : start),
                                              qRound(area.center().y()) - 10, 20, 20));
-            painter.drawText(QRectF(rtl ? start : start + 28, area.top(), textWidth, area.height()),
+            painter.drawText(QRectF(rtl ? start : start + symbol, area.top(), textWidth, area.height()),
                              Qt::AlignCenter, caption);
         }
     }

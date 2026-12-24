@@ -288,6 +288,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                         text.chop(9); // A date without a time of day.
                     return text == QStringLiteral("True")    ? t("Yes", "نعم")
                            : text == QStringLiteral("False") ? t("No", "لا")
+                           : text == QStringLiteral("OK")    ? t("Working", "يعمل")
                                                              : text;
                 };
                 // A column that says nothing about any item only pushes the others away.
@@ -383,6 +384,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                             text = t("Yes", "نعم");
                         if (text == QStringLiteral("False"))
                             text = t("No", "لا");
+                        if (text == QStringLiteral("OK"))
+                            text = t("Working", "يعمل");
                         auto field = copy(ltr(text), card);
                         field->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
                         field->setTextInteractionFlags(Qt::TextSelectableByMouse |

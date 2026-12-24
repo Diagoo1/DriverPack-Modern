@@ -163,6 +163,47 @@ class StatTile : public QAbstractButton
                     update();
                 });
     }
+    QFont captionFont() const
+    {
+        QFont face = font();
+        face.setPixelSize(stage || width() < 200 ? 12 : 13);
+        face.setWeight(QFont::Normal);
+        return face;
+    }
+    int captionWidth() const
+    {
+        const bool tight = width() < 200;
+        return stage ? width() - 70 : width() - (tight ? 12 + 38 + 10 + 8 : 18 + 44 + 14 + 12);
+    }
+    bool isLong() const { return QFontMetrics(captionFont()).width(label) > captionWidth(); }
+    // Tiles of one row keep their numbers on one line: a long caption moves them all up.
+    bool raised() const
+    {
+        if (parentWidget())
+            for (auto other : parentWidget()->children())
+                if (auto tile = dynamic_cast<StatTile *>(other))
+                    if (tile->isVisibleTo(parentWidget()) && tile->y() == y() && tile->isLong())
+                        return true;
+        return isLong();
+    }
+    bool isCut() const
+    {
+        const QFontMetrics metrics(captionFont());
+        for (const QString &word : label.split(QLatin1Char(' ')))
+            if (metrics.width(word) > captionWidth())
+                return true;
+        return metrics.boundingRect(QRect(0, 0, captionWidth(), 999), Qt::TextWordWrap, label).height() >
+               metrics.lineSpacing() * 2;
+    }
+    void drawCaption(QPainter *painter, const QRect &area, int align) const
+    {
+        painter->setFont(captionFont());
+        if (isCut())
+            painter->drawText(area, align | Qt::AlignTop,
+                              painter->fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+        else
+            painter->drawText(area, align | Qt::AlignTop | Qt::TextWordWrap, label);
+    }
     // Words instead of a number: the first line becomes a title.
     void useTitle() { lead = 16; }
     // Sits on the lit header: a see-through face with white words.
@@ -219,15 +260,11 @@ class StatTile : public QAbstractButton
         big.setWeight(QFont::Bold);
         painter.setFont(big);
         painter.setPen(isEnabled() ? Theme::color("text", dark) : Theme::color("muted", dark));
-        painter.drawText(area.adjusted(0, 14, 0, -height() / 2 + 4), align | Qt::AlignVCenter,
+        const bool up = raised();
+        painter.drawText(area.adjusted(0, up ? 5 : 14, 0, -height() / 2 + (up ? -5 : 4)), align | Qt::AlignVCenter,
                          painter.fontMetrics().elidedText(number, Qt::ElideRight, area.width()));
-        QFont small = font();
-        small.setPixelSize(tight ? 12 : 13);
-        small.setWeight(QFont::Normal);
-        painter.setFont(small);
         painter.setPen(Theme::color("muted", dark));
-        painter.drawText(area.adjusted(0, height() / 2 + 6, 0, -14), align | Qt::AlignVCenter,
-                         painter.fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+        drawCaption(&painter, area.adjusted(0, height() / 2 + (up ? -4 : 7), 0, 0), align);
     }
 
   private:
@@ -250,13 +287,10 @@ class StatTile : public QAbstractButton
         face.setWeight(QFont::Bold);
         painter->setFont(face);
         painter->setPen(QColor(255, 255, 255, quiet ? 150 : 255));
-        painter->drawText(area.adjusted(0, 8, 0, -28), align, number);
-        face.setPixelSize(12);
-        face.setWeight(QFont::Normal);
-        painter->setFont(face);
+        const bool up = raised();
+        painter->drawText(area.adjusted(0, up ? 1 : 8, 0, up ? -37 : -28), align, number);
         painter->setPen(QColor(255, 255, 255, quiet ? 130 : 205));
-        painter->drawText(area.adjusted(0, 36, 0, -9), align,
-                          painter->fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+        drawCaption(painter, area.adjusted(0, up ? 28 : 37, 0, 0), align & ~Qt::AlignVCenter);
     }
 };
 // One choice of a filter row: an icon, a name and how many items it holds.

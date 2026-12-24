@@ -750,7 +750,20 @@ QVector<Program> load(const QString &library, bool includeOtherWindows, bool per
 #endif
     }
     if (!includeOtherWindows)
-        resolvePackageVariants(rows, QLocale::system().language() == QLocale::Russian);
+    {
+        int windows = 100;
+#ifdef Q_OS_WIN
+        const auto os = QSysInfo::windowsVersion();
+        windows = os >= QSysInfo::WV_WINDOWS10   ? 100
+                  : os >= QSysInfo::WV_WINDOWS8_1 ? 63
+                  : os >= QSysInfo::WV_WINDOWS8   ? 62
+                  : os >= QSysInfo::WV_WINDOWS7   ? 61
+                  : os >= QSysInfo::WV_VISTA      ? 60
+                                                  : 51;
+#endif
+        resolvePackageVariants(rows, QLocale::system().language() == QLocale::Russian, windows,
+                               QSysInfo::currentCpuArchitecture().contains(QStringLiteral("64")));
+    }
     if (trace)
     {
         fprintf(stderr, "software: done\n");
@@ -758,36 +771,96 @@ QVector<Program> load(const QString &library, bool includeOtherWindows, bool per
     }
     return rows;
 }
-void resolvePackageVariants(QVector<Program> &programs, bool russian)
+// Installers of one program, told apart by the names the DriverPack library gives them.
+struct Edition
 {
-    int chosen = -1, best = -1;
-    QVector<int> variants;
-    for (int i = 0; i < programs.size(); ++i)
+    const char *file;
+    int family, bits, region; // bits: 0 any; region: 0 any, 1 Russian, 2 other languages
+    int from, to;             // Windows versions as major * 10 + minor
+    bool only;                // unusable outside that range, not just less suitable
+};
+static const Edition editions[] = {
+    {"operablink64.exe", 1, 64, 2, 60, 999, true},
+    {"operablink.exe", 1, 32, 2, 60, 999, true},
+    {"operablink64_win7.exe", 1, 64, 2, 61, 63, true},
+    {"operablink_win7.exe", 1, 32, 2, 61, 63, true},
+    {"opera64cis_wogoogle.exe", 1, 64, 1, 60, 999, true},
+    {"opera86cis_wogoogle.exe", 1, 32, 1, 60, 999, true},
+    {"opera64cis_wogoogle_win7.exe", 1, 64, 1, 61, 63, true},
+    {"opera86cis_wogoogle_win7.exe", 1, 32, 1, 61, 63, true},
+    {"operaxp.exe", 1, 0, 0, 50, 52, true},
+    {"firefox.exe", 2, 0, 0, 0, 999, false},
+    {"firefoxen.exe", 2, 0, 2, 0, 999, false},
+    {"firefoxru.exe", 2, 0, 1, 0, 999, false},
+    {"firefox64en.exe", 2, 64, 2, 0, 999, false},
+    {"firefox64ru.exe", 2, 64, 1, 0, 999, false},
+    {"firefox86en.exe", 2, 32, 2, 0, 999, false},
+    {"firefox86ru.exe", 2, 32, 1, 0, 999, false},
+    {"360tsnew.exe", 3, 0, 0, 61, 999, false},
+    {"360tsold.exe", 3, 0, 0, 0, 60, false}};
+static const Edition *editionOf(const Program &program)
+{
+    for (const QString &source : {program.fileName, QUrl(program.url).path(), program.localPath})
     {
-        const auto &program = programs[i];
-        const int id = program.id.toInt();
-        if (!program.knownPackage || program.excluded ||
-            (id != 3 && id != 4 && id != 5 && id != 203 && id != 204))
-            continue;
-        variants << i;
-        const bool cis = id == 203 || id == 204;
-        const int score = (!program.localPath.isEmpty() ? 100
-                           : allowedUrl(program.url)    ? 10
-                                                        : 0) +
-                          (cis == russian ? 2 : 0);
-        if (score > best)
-        {
-            best = score;
-            chosen = i;
-        }
+        const QString file = QFileInfo(source).fileName().toLower();
+        for (const Edition &edition : editions)
+            if (file == QLatin1String(edition.file))
+                return &edition;
     }
-    for (int index : variants)
-        if (index != chosen)
+    // A known record without a file name is told by its number in the original catalog.
+    if (program.knownPackage)
+    {
+        const struct { const char *id, *file; } known[] = {{"3", "operablink64.exe"}, {"4", "operablink.exe"},
+            {"5", "operaxp.exe"}, {"203", "opera64cis_wogoogle.exe"}, {"204", "opera86cis_wogoogle.exe"},
+            {"6", "firefox.exe"}, {"30", "360tsnew.exe"}};
+        for (const auto &entry : known)
+            if (program.id == QLatin1String(entry.id))
+                for (const Edition &edition : editions)
+                    if (qstrcmp(entry.file, edition.file) == 0)
+                        return &edition;
+    }
+    return 0;
+}
+void resolvePackageVariants(QVector<Program> &programs, bool russian, int windows, bool x64)
+{
+    for (int family = 1; family <= 3; ++family)
+    {
+        int chosen = -1, best = -1;
+        bool installed = false;
+        QVector<int> variants;
+        for (int i = 0; i < programs.size(); ++i)
         {
-            programs[index].excluded = true;
-            programs[index].localPath.clear();
-            programs[index].reason = QStringLiteral("Another compatible Opera package variant was selected.");
+            const Edition *edition = editionOf(programs[i]);
+            if (!edition || edition->family != family)
+                continue;
+            installed = installed || programs[i].installed;
+            if (programs[i].excluded)
+                continue;
+            variants << i;
+            const bool suited = windows >= edition->from && windows <= edition->to;
+            if ((edition->only && !suited) || (edition->bits && (edition->bits == 64) != x64))
+                continue;
+            const bool local = !programs[i].localPath.isEmpty(), online = allowedUrl(programs[i].url);
+            // The edition made for this older Windows comes before one that may no longer start on it.
+            const bool made = suited && (edition->from > 60 || edition->to < 999) && (local || online);
+            const int score = (programs[i].installed ? 1000 : 0) + (made ? 200 : 0) + (local ? 100 : online ? 10 : 0) +
+                              (edition->region == 0 || (edition->region == 1) == russian ? 2 : 0);
+            if (score > best)
+            {
+                best = score;
+                chosen = i;
+            }
         }
+        for (int index : variants)
+            if (index != chosen)
+            {
+                programs[index].excluded = true;
+                programs[index].localPath.clear();
+                programs[index].reason = QStringLiteral("Another edition of this program suits this computer better.");
+            }
+        if (chosen >= 0)
+            programs[chosen].installed = programs[chosen].installed || installed;
+    }
 }
 QVector<Installed> installedPrograms()
 {

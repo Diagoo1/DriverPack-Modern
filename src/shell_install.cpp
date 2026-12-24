@@ -490,7 +490,7 @@ void DriverPackShell::nativeProgress(const sdiomodern::Event &e)
         const QColor tone=e.outcome==sdiomodern::Outcome::Success?Theme::tint(QColor("#00a88e")):e.outcome==sdiomodern::Outcome::Failure?QColor("#df6579"):Theme::color("link",m_dark);row->setForeground(1,QBrush(tone));QFont stateFont=font();stateFont.setWeight(QFont::Bold);row->setFont(1,stateFont);
         if (resultMark(row->text(1)))
             markItem(row, row->text(1));
-        row->setText(2, QStringLiteral("%1 s").arg(
+        row->setText(2, t("%1 s", "%1 ث").arg(
                             (m_elapsed.elapsed() - m_itemStarted.value(id, m_elapsed.elapsed())) / 1000));
     }
 }
