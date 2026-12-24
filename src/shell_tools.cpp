@@ -343,6 +343,16 @@ void DriverPackShell::reportDialog()
     environment->setPlainText(BugReport::environment(windowsName(),
                                                      QSysInfo::currentCpuArchitecture(), m_language, m_dark) +
                               QStringLiteral("\n") + m_error);
+    if (UiLanguage::isRtl())
+    {
+        QTextOption side = environment->document()->defaultTextOption();
+        side.setTextDirection(Qt::RightToLeft);
+        side.setAlignment(Qt::AlignRight | Qt::AlignAbsolute);
+        environment->document()->setDefaultTextOption(side);
+        description->document()->setDefaultTextOption(side);
+    }
+    // The placeholder of a right-to-left box is painted shifted by this margin and loses its first letter.
+    description->document()->setDocumentMargin(0);
     box->addWidget(environment);
     auto include = new QCheckBox(t("Include detailed component information (hardware IDs and serial numbers)",
                                    "تضمين تفاصيل المكونات (معرّفات الأجهزة والأرقام التسلسلية)"),

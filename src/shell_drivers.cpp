@@ -261,7 +261,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     const QString symbols[] = {QStringLiteral("refresh"), QStringLiteral("download"), QStringLiteral("alert"),
                                QStringLiteral("check")};
     const QString meanings[] = {t("Driver updates", "تحديثات التعريفات"), t("Missing drivers", "تعريفات ناقصة"),
-                                t("Devices with a problem", "أجهزة بها مشكلة"),
+                                t("Device problems", "أجهزة بها مشكلة"),
                                 t("Up to date", "محدّثة")};
     const QColor tones[] = {Tone::update(), Tone::warning(), Tone::bad(), Tone::good()};
     for (int i = 0; i < DriverGroups; ++i)
@@ -394,7 +394,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
                                 choices[i]->setChecked(i < 3);
                         });
                 commands->addWidget(reset);
-                auto apply = action(t("Apply", "تطبيق"), content);
+                auto apply = action(t("Apply", "تطبيق"), content, true);
                 connect(apply, &QPushButton::clicked, &panel, &QDialog::accept);
                 commands->addWidget(apply);
                 layout->addLayout(commands);
@@ -571,15 +571,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
 {
     const auto e = m_catalog->entry(row);
     const bool alternative = candidate >= 0;
-    int chosen = alternative ? candidate : m_remoteChoices.value(e.device.instanceId, e.chosenCandidate);
-    if (!alternative && chosen < 1)
-        for (int j = 1; j < e.candidates.size(); ++j)
-            if (e.candidates[j].valid)
-            {
-                chosen = j;
-                if (e.candidates[j].recommended)
-                    break;
-            }
+    const int chosen = alternative ? candidate : offeredCandidate(e);
     DriverCandidate c;
     if (chosen >= 0 && chosen < e.candidates.size())
         c = e.candidates[chosen];
@@ -642,15 +634,24 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     {
         QStringList heading;
         if (m_settings->value(QStringLiteral("driverpack/view/version"), true).toBool())
-            heading << t("Version: ", "الإصدار: ") + c.version;
+            heading << t("Version: ", "الإصدار: ") + ltr(c.version);
         if (m_settings->value(QStringLiteral("driverpack/view/date"), true).toBool())
-            heading << t("Date: ", "التاريخ: ") + c.date;
+            heading << t("Date: ", "التاريخ: ") + ltr(c.date);
         auto label = copy(ltr(heading.join(QStringLiteral(" / "))), line);
         label->setAttribute(Qt::WA_TransparentForMouseEvents);
         names->addWidget(label);
         QStringList details;
         if (m_settings->value(QStringLiteral("driverpack/view/deviceId"), true).toBool())
             details << c.hardwareId;
+        // The same version in two packages is told apart by the package.
+        for (int j = 1; j < e.candidates.size(); ++j)
+            if (j != candidate && candidate > 0 && e.candidates[j].version == c.version && e.candidates[j].date == c.date)
+            {
+                const QString package = QFileInfo(c.packageSource).fileName();
+                if (!package.isEmpty())
+                    details << package + (c.section.isEmpty() ? QString() : QStringLiteral(" · ") + c.section);
+                break;
+            }
         if (m_additional)
         {
             if (m_settings->value(QStringLiteral("driverpack/view/vendor"), false).toBool())
@@ -809,11 +810,28 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     line->setFixedHeight(qMax(least, line->sizeHint().height()));
     box->addWidget(line);
 }
+// The version a device row speaks about: the user's choice, else the recommended one, else the last valid one.
+int DriverPackShell::offeredCandidate(const DriverEntry &e) const
+{
+    int chosen = m_remoteChoices.value(e.device.instanceId, e.chosenCandidate);
+    if (chosen < 1)
+        for (int j = 1; j < e.candidates.size(); ++j)
+            if (e.candidates[j].valid)
+            {
+                chosen = j;
+                if (e.candidates[j].recommended)
+                    break;
+            }
+    return chosen;
+}
 QDialog *DriverPackShell::detailDialog(int row, int candidate)
 {
     const auto e = m_catalog->entry(row);
     if (candidate < 0)
-        candidate = e.chosenCandidate;
+        candidate = offeredCandidate(e);
+    // Without a match in the library the installed driver is what there is to show.
+    if (candidate < 0 && !e.candidates.isEmpty())
+        candidate = 0;
     DriverCandidate c;
     if (candidate >= 0 && candidate < e.candidates.size())
         c = e.candidates[candidate];

@@ -880,7 +880,7 @@ void DriverPackShell::startPage()
     const auto groups = driverGroups();
     const int waiting = groups[UpdateGroup].size() + groups[MissingGroup].size();
     const int chosen = m_catalog->selectedDrivers() + m_remote.size() + m_programSelection.size();
-    line(chosen ? t("Selected: %1 drivers · %2 programs", "المحدد: %1 تعريف · %2 برنامج")
+    line(chosen ? t("Selected drivers: %1 · programs: %2", "التعريفات المحددة: %1 · البرامج: %2")
                       .arg(chosen - m_programSelection.size())
                       .arg(m_programSelection.size())
          : waiting ? t("Drivers ready to review: %1", "تعريفات جاهزة للمراجعة: %1").arg(waiting)
@@ -931,8 +931,8 @@ void DriverPackShell::startPage()
     };
     tile(QStringLiteral("refresh"), groups[UpdateGroup].size(), t("Driver updates", "تحديثات التعريفات"), Tone::update(), 0, UpdateGroup);
     tile(QStringLiteral("download"), groups[MissingGroup].size(), t("Missing drivers", "تعريفات ناقصة"), Tone::warning(), 0, MissingGroup);
-    tile(QStringLiteral("alert"), groups[ProblemGroup].size(), t("Devices with a problem", "أجهزة بها مشكلة"), Tone::bad(), 0, ProblemGroup);
-    tile(QStringLiteral("apps"), programs, t("Recommended software", "البرامج المتاحة"), QColor("#7c5ce6"), 1, -1);
+    tile(QStringLiteral("alert"), groups[ProblemGroup].size(), t("Device problems", "أجهزة بها مشكلة"), Tone::bad(), 0, ProblemGroup);
+    tile(QStringLiteral("apps"), programs, t("Programs", "البرامج المتاحة"), QColor("#7c5ce6"), 1, -1);
     whole->addLayout(tiles);
     auto designer = new QWidget(body);
     designer->setObjectName(QStringLiteral("designerCapsule"));
@@ -1127,7 +1127,7 @@ void DriverPackShell::updateCounts()
             const int programs = m_programSelection.size(), drivers = count - programs;
             if (auto label = bar->findChild<QLabel *>(QStringLiteral("selectionText")))
                 label->setText(softwareOnly ? t("Selected programs: %1", "البرامج المحددة: %1").arg(programs)
-                                            : t("Selected: %1 drivers · %2 programs", "المحدد: %1 تعريف · %2 برنامج")
+                                            : t("Selected drivers: %1 · programs: %2", "التعريفات المحددة: %1 · البرامج: %2")
                                                   .arg(drivers)
                                                   .arg(programs));
             const bool chosen = (softwareOnly ? programs : count) > 0;

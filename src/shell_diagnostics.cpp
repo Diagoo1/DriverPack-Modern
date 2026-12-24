@@ -282,16 +282,47 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 for (const QString &last : {QStringLiteral("PNPDeviceID"), QStringLiteral("DeviceID"), QStringLiteral("PathName")})
                     if (fields.removeOne(last))
                         fields << last;
+                auto shownValue = [this](QString text)
+                {
+                    if (text.endsWith(QStringLiteral(" 00:00:00")))
+                        text.chop(9); // A date without a time of day.
+                    return text == QStringLiteral("True")    ? t("Yes", "نعم")
+                           : text == QStringLiteral("False") ? t("No", "لا")
+                                                             : text;
+                };
+                // A column that says nothing about any item only pushes the others away.
+                for (int column = fields.size() - 1; column > 0; --column)
+                {
+                    bool useful = false;
+                    for (const auto &item : items)
+                    {
+                        const QString text = item.toObject().value(fields[column]).toString().trimmed();
+                        useful = useful || !(text.isEmpty() || text.compare(QStringLiteral("Unknown"), Qt::CaseInsensitive) == 0 ||
+                                             text == QString::fromUtf8("غير معروف"));
+                    }
+                    if (!useful)
+                        fields.removeAt(column);
+                }
+                // A few items with many details read better side by side than in one very wide line.
+                const bool sideBySide = items.size() <= 3 && fields.size() > 6;
                 auto table = new ProjectTable(card);
                 table->setProperty("diagnosticTable", true);
+                table->setProperty("wholeRecord", sideBySide);
                 table->setObjectName(QStringLiteral("diagnosticRecordTable"));
                 table->setRootIsDecorated(false);
                 table->setAlternatingRowColors(false);
                 table->setUniformRowHeights(true);
                 table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
                 QStringList labels;
-                for (const QString &field : fields)
-                    labels << propertyCaption(field);
+                if (sideBySide)
+                {
+                    labels << propertyCaption(fields[0]);
+                    for (const auto &item : items)
+                        labels << item.toObject().value(fields[0]).toString();
+                }
+                else
+                    for (const QString &field : fields)
+                        labels << propertyCaption(field);
                 table->setHeaderLabels(labels);
                 table->header()->setSectionResizeMode(QHeaderView::Interactive);
                 table->header()->setDefaultSectionSize(145);
@@ -299,16 +330,27 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 table->setColumnWidth(0, 300);
                 const int rowHeight = qMax(42, table->fontMetrics().height() + 20);
                 table->setProperty("rowHeight", rowHeight);
-                table->setFixedHeight(qMin(390, table->header()->minimumHeight() + items.size() * rowHeight + 4));
-                for (const auto &item : items)
+                table->setFixedHeight(qMin(sideBySide ? 900 : 390, table->header()->minimumHeight() + (sideBySide ? fields.size() - 1 : items.size()) * rowHeight + 4));
+                if (sideBySide)
+                    for (int field = 1; field < fields.size(); ++field)
+                    {
+                        auto row = new QTreeWidgetItem(table);
+                        row->setText(0, propertyCaption(fields[field]));
+                        row->setSizeHint(0, QSize(0, rowHeight));
+                        for (int item = 0; item < items.size(); ++item)
+                        {
+                            const QString text = shownValue(items[item].toObject().value(fields[field]).toString());
+                            row->setText(item + 1, text.isEmpty() ? QStringLiteral("—") : text);
+                            row->setToolTip(item + 1, text);
+                        }
+                    }
+                else for (const auto &item : items)
                 {
                     auto row = new QTreeWidgetItem(table);
                     const auto object = item.toObject();
                     for (int column = 0; column < fields.size(); ++column)
                     {
-                        QString text = object.value(fields[column]).toString();
-                        if (text.endsWith(QStringLiteral(" 00:00:00")))
-                            text.chop(9); // A date without a time of day.
+                        const QString text = shownValue(object.value(fields[column]).toString());
                         row->setText(column, text);
                         row->setToolTip(column, text);
                         row->setSizeHint(column, QSize(0, rowHeight));

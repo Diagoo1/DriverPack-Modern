@@ -846,8 +846,14 @@ int DriverPackShell::capture(const QString &folder)
                         navigation->setCurrentIndex(n);
                         events(240);
                         for (auto table : sections->currentWidget()->findChildren<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
+                        {
                             if (table->parentWidget()->height() > table->height() + 110)
                                 return 222;
+                            // A short or side-by-side table shows all its rows at once.
+                            if ((table->topLevelItemCount() <= 6 || table->property("wholeRecord").toBool()) &&
+                                table->verticalScrollBar()->maximum() > 0)
+                                return 226;
+                        }
                         grab().save(QDir(root).filePath(QStringLiteral("diagnostics-section-%1.png").arg(n)));
                     }
                     navigation->setCurrentIndex(0);
@@ -1011,6 +1017,14 @@ int DriverPackShell::capture(const QString &folder)
                 detail->show();
                 events(80);
                 detail->grab().save(QDir(root).filePath(QStringLiteral("driver-information.png")));
+                // The information of a device never opens empty while its library version is known.
+                const auto told = m_catalog->entry(first);
+                const int offered = offeredCandidate(told);
+                bool version = offered < 0 || told.candidates[offered].version.isEmpty();
+                for (auto label : detail->findChildren<QLabel *>())
+                    version = version || label->text().contains(told.candidates[offered].version);
+                if (!version)
+                    return 225;
                 delete detail;
             }
             DrpTransferDialog transfers(m_library, neededPackages(), m_arabic, this);
@@ -1322,6 +1336,11 @@ int DriverPackShell::capture(const QString &folder)
                                 return 223;
                         }
                 }
+                expert(2);
+                events(120);
+                for (auto table : m_pages->currentWidget()->findChildren<QTreeWidget *>())
+                    if (!table->selectedItems().isEmpty())
+                        return 227;
                 // Nothing stays in place: the header and the tabs leave with the rest of the page.
                 for (int page = 0; page < 7; ++page)
                 {

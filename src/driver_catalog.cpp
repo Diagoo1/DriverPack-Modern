@@ -1,4 +1,5 @@
 #include "driver_catalog.h"
+#include <QDate>
 #include <QMap>
 #include "ui_language.h"
 
@@ -42,6 +43,15 @@ bool isReinstallCandidate(const DriverEntry &entry, int index)
     return candidate.valid &&
            ((!installed.isEmpty() && installed == available) ||
             ((installed.isEmpty() || available.isEmpty()) && (candidate.statusBits & 0x040u) != 0));
+}
+// Windows reports month-day-year, the catalog year-month-day; one order is shown and compared.
+static QString plainDate(const QString &date)
+{
+    const QStringList parts = QString(date).replace(QLatin1Char('/'), QLatin1Char('-')).split(QLatin1Char('-'));
+    if (parts.size() != 3 || parts[2].size() != 4)
+        return date;
+    const QDate value(parts[2].toInt(), parts[0].toInt(), parts[1].toInt());
+    return value.isValid() ? value.toString(QStringLiteral("yyyy-MM-dd")) : date;
 }
 int reinstallCandidateIndex(const DriverEntry &entry)
 {
@@ -295,7 +305,7 @@ void DriverCatalog::replaceNative(const sdiomodern::Snapshot &snapshot)
         DriverCandidate installed;
         installed.status = QStringLiteral("installed");
         installed.version = QString::fromStdWString(source.installed.version);
-        installed.date = QString::fromStdWString(source.installed.date);
+        installed.date = plainDate(QString::fromStdWString(source.installed.date));
         installed.provider = QString::fromStdWString(source.installed.provider);
         installed.inf = QString::fromStdWString(source.installed.inf);
         installed.section = QString::fromStdWString(source.installed.section);
@@ -318,7 +328,7 @@ void DriverCatalog::replaceNative(const sdiomodern::Snapshot &snapshot)
             for (std::uint64_t word : candidate.filterVisibility)
                 c.filterVisibility.append(word);
             c.version = QString::fromStdWString(candidate.version);
-            c.date = QString::fromStdWString(candidate.date);
+            c.date = plainDate(QString::fromStdWString(candidate.date));
             c.provider = QString::fromStdWString(candidate.provider);
             c.inf = QString::fromStdWString(candidate.inf);
             c.section = QString::fromStdWString(candidate.section);

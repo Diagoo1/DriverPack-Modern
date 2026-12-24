@@ -126,9 +126,9 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     auto names = new QWidget(row);
     names->setLayout(nameBox);
     names->setMinimumWidth(130);
-    names->setMaximumWidth(260);
+    names->setMaximumWidth(420);
     names->setAttribute(Qt::WA_TransparentForMouseEvents);
-    line->addWidget(names, 3);
+    line->addWidget(names, 4);
     if (!toolkit)
     {
         auto stars = copy(p.rating ? QString(p.rating, QChar(0x2605)) : QStringLiteral("—"), row, "caption");
@@ -160,6 +160,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     }
     auto desc = copy(description, row, "caption");
     desc->setAttribute(Qt::WA_TransparentForMouseEvents);
+    desc->setProperty("wideOnly", 760);
     line->addWidget(desc, 4);
     auto legal = new QWidget(row);
     legal->setFixedWidth(108);
@@ -296,6 +297,14 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
         const auto &p = m_programs[i];
         if (p.excluded || p.toolkit || (security && p.category != QStringLiteral("Antivirus")))
             continue;
+        // Two records of one installer are one program to the user.
+        bool repeated = false;
+        for (const auto &kindRows : rows)
+            for (int other : kindRows)
+                repeated = repeated || (!p.fileName.isEmpty() && m_programs[other].name == p.name &&
+                                        m_programs[other].fileName.compare(p.fileName, Qt::CaseInsensitive) == 0);
+        if (repeated && !m_programSelection.contains(p.id))
+            continue;
         int kind = Kinds - 1;
         for (int k = 0; k < Kinds - 1; ++k)
             if (QString::fromLatin1(kinds[k].members).split(QLatin1Char(' ')).contains(p.category))
@@ -381,10 +390,14 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     category->addItem(t("Antivirus", "مكافحة الفيروسات"), QStringLiteral("Antivirus"));
     category->addItem(t("Browser", "متصفح"), QStringLiteral("Browser"));
     category->addItem(t("Player", "مشغل وسائط"), QStringLiteral("Player"));
-    for (const QString &value :
-         {QStringLiteral("Viewer"), QStringLiteral("Backup"), QStringLiteral("Messenger"),
-          QStringLiteral("System"), QStringLiteral("Archiver"), QStringLiteral("Codec"), QStringLiteral("ImageViewer"), QStringLiteral("Support")})
-        category->addItem(value, value);
+    category->addItem(t("Document viewer", "عارض مستندات"), QStringLiteral("Viewer"));
+    category->addItem(t("Backup", "نسخ احتياطي"), QStringLiteral("Backup"));
+    category->addItem(t("Messaging", "مراسلة"), QStringLiteral("Messenger"));
+    category->addItem(t("System", "النظام"), QStringLiteral("System"));
+    category->addItem(t("File compression", "ضغط الملفات"), QStringLiteral("Archiver"));
+    category->addItem(t("Audio and video codecs", "حزم ترميز الصوت والفيديو"), QStringLiteral("Codec"));
+    category->addItem(t("Image viewer", "عارض صور"), QStringLiteral("ImageViewer"));
+    category->addItem(t("Remote support", "دعم عن بُعد"), QStringLiteral("Support"));
     if (security)
         category->setCurrentIndex(1);
     if (editing)
@@ -403,6 +416,9 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
             at = category->count() - 1;
         }
         category->setCurrentIndex(at);
+        // Long values are read from their start.
+        for (auto edit : formHost->findChildren<QLineEdit *>())
+            edit->setCursorPosition(0);
     }
     auto categoryTitle = copy(t("Category", "الفئة"), formHost, "caption");
     categoryTitle->setContentsMargins(2, 8, 2, 0);

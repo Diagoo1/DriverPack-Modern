@@ -99,6 +99,7 @@ class DriverPackShell : public QWidget
     void nativeFinished(const sdiomodern::InstallReport &);
     void nativeProgress(const sdiomodern::Event &);
     void details(int row, int candidate = -1);
+    int offeredCandidate(const DriverEntry &) const;
     QDialog *detailDialog(int row, int candidate = -1);
     void tools();
     void downloads(bool builder = false);

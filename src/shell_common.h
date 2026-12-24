@@ -376,9 +376,9 @@ class ProjectTable : public QTreeWidget
                 wanted << ideal;
                 total += ideal;
             }
-            for (int col = columnCount() - 1; col > 0 && total > available; --col)
+            for (int col = columnCount() - 1; col >= 0 && total > available; --col)
             {
-                const int spare = qMin(total - available, qMax(0, wanted[col] - 190));
+                const int spare = qMin(total - available, qMax(0, wanted[col] - (col ? 150 : 240)));
                 wanted[col] -= spare;
                 total -= spare;
             }
@@ -395,7 +395,14 @@ class ProjectTable : public QTreeWidget
             }
             const int rowHeight = property("rowHeight").toInt();
             if (rowHeight)
-                setFixedHeight(qMin(390, header()->height() + topLevelItemCount() * rowHeight + 4 + (used > available ? 16 : 0)));
+            {
+                // Everything around the rows is measured, so a short table never needs its own scroll bar.
+                const int around = height() - viewport()->height() -
+                                   (horizontalScrollBar()->isVisible() ? horizontalScrollBar()->height() : 0);
+                const int line = qMax(rowHeight, topLevelItemCount() ? visualItemRect(topLevelItem(0)).height() : 0);
+                setFixedHeight(qMin(property("wholeRecord").toBool() ? 900 : 390,
+                                    around + topLevelItemCount() * line + (used > available ? 16 : 0)));
+            }
         }
         if (columnCount() == 3 && !property("diagnosticTable").toBool())
         {

@@ -26,7 +26,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "belarusian",
@@ -98,7 +98,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "danish",
@@ -107,7 +107,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "dutch",
@@ -116,7 +116,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "english",
@@ -134,7 +134,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "farsi",
@@ -152,7 +152,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "georgian",
@@ -197,7 +197,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "italian",
@@ -251,7 +251,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "polish",
@@ -323,7 +323,7 @@
       "rtl": false,
       "messages": 858,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "thai",
@@ -341,7 +341,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "ukrainian",
@@ -350,7 +350,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "vietnamese",
@@ -359,7 +359,7 @@
       "rtl": false,
       "messages": 903,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     }
   ],
   "nativeReviewRequired": true
