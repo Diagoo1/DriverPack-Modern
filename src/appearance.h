@@ -61,6 +61,8 @@ protected:
     void showEvent(QShowEvent*) Q_DECL_OVERRIDE;
 };
 
+// The deep, softly lit surface behind page headers, the start page and the loading screens.
+void paintStage(QPainter *painter,const QRectF &area,qreal radius,bool mirrored);
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
 // One look for every drop-down, menu and small panel.

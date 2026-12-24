@@ -70,6 +70,16 @@ class DriverPackShell : public QWidget
     void installationPage();
     void finalPage();
     void presentInstallationResult();
+    // Rows of the drivers page by state: updates, missing, devices with a problem, already matched.
+    enum DriverGroup { UpdateGroup, MissingGroup, ProblemGroup, CurrentGroup, DriverGroups };
+    QVector<QVector<int>> driverGroups() const;
+    // The bar under a list that appears once something is selected.
+    QPushButton *selectionBar(QWidget *page, bool softwareOnly);
+    bool reviewSelection(bool drivers, const QSet<QString> &software, bool restore,
+                         const QString &captureFile = QString());
+    // 1 finished, -1 failed, 0 neither.
+    int resultMark(const QString &state) const;
+    void markItem(QTreeWidgetItem *item, const QString &state);
     bool confirmWithoutRestore(const QString &captureFile=QString());
     void loadSoftware();
     void logDialog();
@@ -114,6 +124,7 @@ class DriverPackShell : public QWidget
     void setDriver(int row, bool);
     void selectRecommended();
     void toggleSidebar();
+    void fitSidebar();
     void toggleSoftware(const QString &, bool);
     QWidget *pageBody(QWidget *, QVBoxLayout **);
     QPushButton *action(const QString &, QWidget *, bool primary = false);
@@ -130,6 +141,8 @@ class DriverPackShell : public QWidget
     void applyOptions();
     void restoreDefaults();
     bool m_batchSelecting = false;
+    int m_driverFilter = -1;
+    bool m_narrow = false;
     bool m_downloadOnly = false, m_resultDownloadOnly = false, m_restoreFailed = false, m_restoreSkipped=false;
     sdiomodern::InstallPlan m_activeInstallPlan;
     bool m_cancelSoftware = false, m_softwareOnly = false, m_setupStopped = false;

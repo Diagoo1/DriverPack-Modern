@@ -185,7 +185,12 @@ void RoundedActivityBar::paintEvent(QPaintEvent *){
     gradient.setColorAt(0,hero?Theme::tint(QColor("#31bfd1")):Theme::color("headerStart",dark));
     gradient.setColorAt(1,hero?Theme::tint(QColor("#4bddb6")):Theme::color("accent",dark));
     painter.setPen(Qt::NoPen);painter.setBrush(gradient);painter.drawRoundedRect(fill,radius,radius);
-    if(!busy && isTextVisible()){painter.setPen(hero?QColor(Qt::white):Theme::color("text",dark));painter.drawText(rect(),Qt::AlignCenter,text());}
+    if(!busy && isTextVisible()){
+        QFont face=font();face.setWeight(QFont::Bold);painter.setFont(face);
+        painter.setPen(hero?QColor(Qt::white):Theme::color("text",dark));painter.drawText(rect(),Qt::AlignCenter,text());
+        // Over the bright fill the same number is dark, so it reads at every value.
+        painter.setClipRect(fill,Qt::IntersectClip);painter.setPen(hero?QColor("#05303a"):QColor(Qt::white));painter.drawText(rect(),Qt::AlignCenter,text());
+    }
 }
 
 ActionButton::ActionButton(const QString &text, QWidget *parent)
@@ -427,29 +432,58 @@ static void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, con
     }
     painter->restore();
 }
+void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    const QColor shade(4, 14, 22);
+    const QColor first = Theme::mix(Theme::color("heroStart"), shade, .42),
+                 last = Theme::mix(Theme::color("heroEnd"), shade, .46);
+    const qreal lead = mirrored ? area.right() : area.left(), trail = mirrored ? area.left() : area.right();
+    QPainterPath clip;
+    clip.addRoundedRect(area, radius, radius);
+    painter->setClipPath(clip);
+    QLinearGradient base(lead, area.top(), trail, area.bottom());
+    base.setColorAt(0, first);
+    base.setColorAt(1, last);
+    painter->fillRect(area, base);
+    // Two soft lights: a wide one at the far top corner and a faint one below the title.
+    QColor light = Theme::color("heroEnd").lighter(150);
+    const qreal reach = qMax(area.height() * 1.7, qMin(area.width() * .5, qreal(620)));
+    QRadialGradient glow(QPointF(trail, area.top()), reach);
+    light.setAlpha(120);
+    glow.setColorAt(0, light);
+    light.setAlpha(0);
+    glow.setColorAt(1, light);
+    painter->fillRect(area, glow);
+    light = Theme::color("heroStart").lighter(165);
+    QRadialGradient low(QPointF(lead + (trail - lead) * .18, area.bottom()), reach * .8);
+    light.setAlpha(70);
+    low.setColorAt(0, light);
+    light.setAlpha(0);
+    low.setColorAt(1, light);
+    painter->fillRect(area, low);
+    paintWaves(painter, area, mirrored, Theme::color("accentSoft"));
+    painter->setClipping(false);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(QColor(255, 255, 255, 26), 1));
+    if (radius > 0)
+        painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
+    painter->restore();
+}
 void AccentCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
-    const bool rtl = layoutDirection() == Qt::RightToLeft;
-    QLinearGradient g(rtl ? width() : 0, 0, rtl ? 0 : width(), height());
-    g.setColorAt(0, Theme::color("heroStart"));
-    g.setColorAt(.6, Theme::color("heroMiddle"));
-    g.setColorAt(1, Theme::color("heroEnd"));
-    QPainterPath clip;
-    clip.addRoundedRect(QRectF(rect()), 16, 16);
-    p.fillPath(clip, g);
-    p.setClipPath(clip);
-    paintWaves(&p, rect(), rtl, Theme::color("accentSoft"));
+    paintStage(&p, QRectF(rect()), 18, layoutDirection() == Qt::RightToLeft);
 }
 void SurfaceCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const bool dark = darkSurface(this);
-    p.setPen(QPen(Theme::color(dark ? "surface" : "border", dark), 1));
+    p.setPen(QPen(Theme::color("border", dark), 1));
     p.setBrush(Theme::color("surface", dark));
-    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 14, 14);
+    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
 }
 ProjectMenu::ProjectMenu(QWidget *parent) : QMenu(parent), m_highlightY(-1), m_slide(this, "highlightY", this)
 {

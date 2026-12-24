@@ -1,6 +1,7 @@
 #include "ui_font.h"
 #include "ui_elements.h"
 #include "theme.h"
+#include "appearance.h"
 #include "ui_language.h"
 #include "vector_icons.h"
 #include <QPainter>
@@ -211,15 +212,15 @@ void Splash::begin()
 void Splash::paintEvent(QPaintEvent *)
 {
     QPainter p(this); p.setRenderHint(QPainter::Antialiasing,true);
-    QLinearGradient g(rect().topLeft(),rect().topRight());
-    g.setColorAt(0,Theme::tint(QColor("#064D73"))); g.setColorAt(1,Theme::tint(QColor("#0BCBB9")));
-    p.setPen(Qt::NoPen);p.setBrush(g);p.drawRoundedRect(QRectF(rect()),24,24);
+    paintStage(&p,QRectF(rect()),24,false);
+    QColor light=Theme::color("accentSoft");QRadialGradient halo(QPointF(width()/2.,160),230);
+    light.setAlpha(56);halo.setColorAt(0,light);light.setAlpha(0);halo.setColorAt(1,light);p.fillRect(rect().adjusted(2,2,-2,-2),halo);
     QPixmap logo(QStringLiteral(":/sdio/assets/driverpack-emblem.png"));
     const qreal dpr=devicePixelRatioF();
     logo=logo.scaled(qRound(152*dpr),qRound(152*dpr),Qt::KeepAspectRatio,Qt::SmoothTransformation);
     logo.setDevicePixelRatio(dpr);
     p.drawPixmap((width()-152)/2,84,logo);
-    QFont title = font(); title.setPointSize(34); title.setWeight(QFont::Bold);
+    QFont title = font(); title.setPixelSize(42); title.setWeight(QFont::Bold);
     p.setFont(title); p.setPen(Theme::tint(QColor("#E8FAFA")));
     p.drawText(QRect(0,255,width(),65),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
     QFont version=font();version.setPixelSize(14);p.setFont(version);p.setPen(Theme::tint(QColor("#C7F1EF")));p.drawText(QRect(0,329,width(),28),Qt::AlignCenter,QStringLiteral("Beta 0.22.9"));
@@ -227,7 +228,7 @@ void Splash::paintEvent(QPaintEvent *)
     p.setPen(Theme::tint(QColor("#E5F8F8")));
     p.drawText(QRect(0,385,width(),25),Qt::AlignCenter,UiLanguage::text(QStringLiteral("Preparing your workspace...")));
     const QRect bar(194,436,462,9);
-    p.setPen(Qt::NoPen); p.setBrush(Theme::tint(QColor("#08708C"))); p.drawRoundedRect(bar,4,4);
+    p.setPen(Qt::NoPen); p.setBrush(QColor(255,255,255,34)); p.drawRoundedRect(bar,4,4);
     QLinearGradient progress(bar.topLeft(),bar.topRight());progress.setColorAt(0,Theme::tint(QColor("#5DE8EE")));progress.setColorAt(1,Theme::tint(QColor("#4BE3A8")));p.setBrush(progress);
     p.drawRoundedRect(QRect(bar.x(),bar.y(),qMax(10,bar.width()*m_progress/100),bar.height()),4,4);
     QFont credit=font();credit.setPixelSize(13);credit.setWeight(QFont::Normal);p.setFont(credit);p.setPen(Theme::tint(QColor("#DCF8F3")));p.drawText(QRect(0,467,width(),24),Qt::AlignCenter,UiLanguage::language()==QStringLiteral("arabic")?QString::fromUtf8("تصميم وتطوير الواجهة: طارق صادق · جميع الحقوق محفوظة © 2026"):QStringLiteral("Interface design & development: Tarek Sadek · © 2026"));

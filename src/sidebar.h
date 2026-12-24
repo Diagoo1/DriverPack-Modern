@@ -63,6 +63,7 @@ signals:
 
 public slots:
     void toggleCollapsed();
+    bool isCollapsed() const { return m_collapsed; }
 
 protected:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;

@@ -32,7 +32,7 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, co
     if (!rows.isEmpty())
         headerLine->insertWidget(1, countChip(rows.size(), header), 0, Qt::AlignVCenter);
     headerLine->insertWidget(0, all);
-    headerLine->setContentsMargins(16, 12, 18, 0);
+    headerLine->setContentsMargins(16, 12, 16, 0);
     connect(all, &QCheckBox::clicked, this,
             [this, all, ids]()
             {
@@ -109,7 +109,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     line->addWidget(programIcon);
     auto nameBox = new QVBoxLayout;
     auto name = copy(ltr(p.name), row);
-    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:19px;")));
+    name->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:700;")));
     nameBox->addWidget(name);
     nameBox->addWidget(copy(p.publisher.isEmpty() && toolkit
                                 ? t("Device and driver utilities", "أدوات الجهاز والتعريفات")
@@ -125,8 +125,10 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     {
         auto stars = copy(p.rating ? QString(p.rating, QChar(0x2605)) : QStringLiteral("—"), row, "caption");
         stars->setMinimumWidth(90);
+        stars->setStyleSheet(QStringLiteral("color:%1;").arg(m_dark ? QStringLiteral("#e8b04a") : QStringLiteral("#b9770e")));
         stars->setToolTip(t("Rating recorded in this DriverPack software catalog",
                             "التقييم المسجل في كتالوج برامج درايفر باك"));
+        stars->setProperty("wideOnly", 860);
         line->addWidget(stars, 1);
     }
     QString description = p.description;
@@ -205,7 +207,13 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     if (downloadable)
         state->setToolTip(t("Not downloaded", "غير محمّل"));
     if (statusOnly) // A state, not a command.
-        state->setStyleSheet(Theme::tinted(QStringLiteral("background:transparent;border:0;")));
+        state->setStyleSheet(QStringLiteral("background:transparent;border:0;font-weight:700;color:%1;")
+                                 .arg((p.installed ? Tone::ink(Tone::good(), m_dark) : Theme::color("muted", m_dark)).name()));
+    else
+    {
+        state->setProperty("projectAction", false);
+        state->setObjectName(QStringLiteral("softAccent"));
+    }
     state->setFixedWidth(qMax(150, state->fontMetrics().width(state->text()) + 44));
     state->setEnabled(!statusOnly);
     connect(state, &QPushButton::clicked, this,
@@ -262,23 +270,13 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
     add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Qt::white, 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
     header->addWidget(add, 0, Qt::AlignVCenter);
-    m_softwarePrimary = action(QString(), hero, true);
-    m_softwarePrimary->setMinimumWidth(290);
-    m_softwarePrimary->setIcon(
-        VectorIcons::icon(QStringLiteral("spark"), Theme::tint(QColor("#0b5c66")), 24));
-    m_softwarePrimary->setIconSize(QSize(24, 24));
-    header->addWidget(m_softwarePrimary, 0, Qt::AlignVCenter);
     box->addWidget(hero);
+    m_softwarePrimary = selectionBar(page, true);
     connect(m_softwarePrimary, &QPushButton::clicked, this,
             [this]()
             {
                 if (m_programSelection.isEmpty())
-                {
-                    showMessage(t("Select programs", "تحديد البرامج"),
-                                t("Choose one or more programs from the list first.",
-                                  "اختر برنامجًا واحدًا أو أكثر من القائمة أولًا."));
                     return;
-                }
                 m_softwareOnly = true;
                 startInstall();
                 m_softwareOnly = false;

@@ -286,6 +286,7 @@ void DriverPackShell::refreshChrome()
 void DriverPackShell::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
+    fitSidebar();
     if (m_tools && m_header)
         m_tools->setGeometry(0, m_header->height(), width(), height() - m_header->height());
 }

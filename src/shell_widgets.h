@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#ifndef DRIVERPACK_SHELL_WIDGETS_H
+#define DRIVERPACK_SHELL_WIDGETS_H
+// Cards used from the start page to the result page: number tiles, icon tiles, state pills and steps.
+#include "appearance.h"
+#include "theme.h"
+#include "vector_icons.h"
+#include <QAbstractButton>
+#include <QApplication>
+#include <QLabel>
+#include <QPainter>
+#include <QVariantAnimation>
+
+namespace shellui
+{
+// State colours. They mean the same thing on every page and do not follow the chosen accent.
+namespace Tone
+{
+inline QColor update() { return Theme::color("accent"); }
+inline QColor good() { return QColor("#2f9e62"); }
+inline QColor warning() { return QColor("#d98a1f"); }
+inline QColor bad() { return QColor("#d9506a"); }
+inline QColor quiet() { return QColor("#7d8d99"); }
+// Text and icons in a tone stay readable on the cards of both themes.
+inline QColor ink(const QColor &tone, bool dark) { return Theme::mix(tone, dark ? Qt::white : Qt::black, dark ? .45 : .28); }
+inline QColor wash(const QColor &tone, bool dark) { return Theme::mix(Theme::color("surface", dark), tone, dark ? .26 : .12); }
+inline QColor device(const QString &icon)
+{
+    if (icon == QStringLiteral("monitor") || icon == QStringLiteral("camera"))
+        return QColor("#7c5ce6");
+    if (icon == QStringLiteral("network") || icon == QStringLiteral("bluetooth"))
+        return QColor("#3b7be0");
+    if (icon == QStringLiteral("audio"))
+        return QColor("#d2578c");
+    if (icon == QStringLiteral("storage") || icon == QStringLiteral("battery") || icon == QStringLiteral("usb"))
+        return warning();
+    if (icon == QStringLiteral("mouse") || icon == QStringLiteral("keyboard") || icon == QStringLiteral("printer"))
+        return good();
+    return update();
+}
+} // namespace Tone
+
+inline void paintIconTile(QPainter *painter, const QRectF &area, const QString &icon, const QColor &tone, bool dark)
+{
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(Tone::wash(tone, dark));
+    painter->drawRoundedRect(area, area.width() * .28, area.width() * .28);
+    const qreal side = area.width() * .52;
+    VectorIcons::paint(painter, icon, QRectF(area.center().x() - side / 2, area.center().y() - side / 2, side, side),
+                       Tone::ink(tone, dark));
+}
+// An icon on a soft square of its own colour.
+class IconTile : public QWidget
+{
+    QString icon;
+    QColor tone;
+
+  public:
+    IconTile(const QString &name, const QColor &color, QWidget *parent, int side = 46)
+        : QWidget(parent), icon(name), tone(color)
+    {
+        setFixedSize(side, side);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        paintIconTile(&painter, QRectF(rect()), icon, tone, Theme::isDark(this));
+    }
+};
+// One word about the state of a row.
+class StatePill : public QWidget
+{
+    QString text;
+    QColor tone;
+
+  public:
+    StatePill(const QString &value, const QColor &color, QWidget *parent) : QWidget(parent), text(value), tone(color)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        QFont face = font();
+        face.setPixelSize(12);
+        face.setWeight(QFont::Bold);
+        setFont(face);
+        setFixedSize(QFontMetrics(face).width(text) + 20, 22);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool dark = Theme::isDark(this);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Tone::wash(tone, dark));
+        painter.drawRoundedRect(QRectF(rect()), height() / 2., height() / 2.);
+        QFont face = font();
+        face.setPixelSize(12);
+        face.setWeight(QFont::Bold);
+        painter.setFont(face);
+        painter.setPen(Tone::ink(tone, dark));
+        painter.drawText(rect(), Qt::AlignCenter, text);
+    }
+};
+// A number with its meaning. Clickable tiles open or filter the matching list.
+class StatTile : public QAbstractButton
+{
+    QString icon, number, label;
+    QColor tone;
+    QVariantAnimation hover;
+    qreal amount = 0;
+    bool link;
+    void animate(qreal target)
+    {
+        hover.stop();
+        if (qApp->property("reduceMotion").toBool())
+        {
+            amount = target;
+            update();
+            return;
+        }
+        hover.setStartValue(amount);
+        hover.setEndValue(target);
+        hover.start();
+    }
+
+  public:
+    StatTile(const QString &symbol, const QString &value, const QString &caption, const QColor &color, QWidget *parent,
+             bool clickable = true)
+        : QAbstractButton(parent), icon(symbol), number(value), label(caption), tone(color), hover(this), link(clickable)
+    {
+        setObjectName(QStringLiteral("statTile"));
+        setText(value + QLatin1Char(' ') + caption);
+        setAccessibleName(text());
+        setProperty("ownHover", true);
+        setFixedHeight(84);
+        setMinimumWidth(130);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setFocusPolicy(clickable ? Qt::StrongFocus : Qt::NoFocus);
+        if (clickable)
+            setCursor(Qt::PointingHandCursor);
+        else
+            setAttribute(Qt::WA_TransparentForMouseEvents);
+        hover.setDuration(150);
+        hover.setEasingCurve(QEasingCurve::OutCubic);
+        connect(&hover, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value)
+                {
+                    amount = value.toReal();
+                    update();
+                });
+    }
+    QSize sizeHint() const Q_DECL_OVERRIDE { return QSize(220, 84); }
+
+  protected:
+    void enterEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        if (link && isEnabled())
+            animate(1);
+        QAbstractButton::enterEvent(event);
+    }
+    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE
+    {
+        animate(0);
+        QAbstractButton::leaveEvent(event);
+    }
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
+        const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+        const QColor color = isEnabled() ? tone : Tone::quiet();
+        QColor face = Theme::color("surface", dark);
+        if (isChecked())
+            face = Tone::wash(tone, dark);
+        face = Theme::mix(face, Theme::color("elevated", dark), focused ? 1 : amount);
+        painter.setPen(QPen(Theme::color("border", dark), 1));
+        painter.setBrush(face);
+        painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
+        const bool tight = width() < 200;
+        const int side = tight ? 38 : 44, pad = tight ? 12 : 18;
+        paintIconTile(&painter, QRectF(rtl ? width() - pad - side : pad, (height() - side) / 2, side, side), icon, color,
+                      dark);
+        const int start = pad + side + (tight ? 10 : 14), end = tight ? 8 : 12;
+        const QRect area = rtl ? QRect(end, 0, width() - start - end, height()) : QRect(start, 0, width() - start - end, height());
+        const int align = Qt::AlignAbsolute | (rtl ? Qt::AlignRight : Qt::AlignLeft);
+        QFont big = font();
+        big.setPixelSize(24);
+        big.setWeight(QFont::Bold);
+        painter.setFont(big);
+        painter.setPen(isEnabled() ? Theme::color("text", dark) : Theme::color("muted", dark));
+        painter.drawText(area.adjusted(0, 14, 0, -height() / 2 + 4), align | Qt::AlignVCenter,
+                         painter.fontMetrics().elidedText(number, Qt::ElideRight, area.width()));
+        QFont small = font();
+        small.setPixelSize(tight ? 12 : 13);
+        small.setWeight(QFont::Normal);
+        painter.setFont(small);
+        painter.setPen(Theme::color("muted", dark));
+        painter.drawText(area.adjusted(0, height() / 2 + 6, 0, -14), align | Qt::AlignVCenter,
+                         painter.fontMetrics().elidedText(label, Qt::ElideRight, area.width()));
+    }
+};
+// The round sign at the start of a lit page header.
+class HeroEmblem : public QWidget
+{
+    QString icon;
+    QColor ink;
+
+  public:
+    HeroEmblem(const QString &name, const QColor &color, QWidget *parent, int side = 54)
+        : QWidget(parent), icon(name), ink(color)
+    {
+        setFixedSize(side, side);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QColor wash = ink;
+        wash.setAlpha(46);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(wash);
+        painter.drawEllipse(QRectF(rect()));
+        const qreal inset = width() * .25;
+        VectorIcons::paint(&painter, icon, QRectF(rect()).adjusted(inset, inset, -inset, -inset), ink);
+    }
+};
+// One step of the installation, with its number and state.
+class StageStep : public QWidget
+{
+  public:
+    enum State { Waiting, Active, Done, Skipped };
+    StageStep(int index, const QString &title, const QStringList &stateNames, QWidget *parent)
+        : QWidget(parent), number(index), heading(title), names(stateNames)
+    {
+        setFixedHeight(72);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+    State state() const { return current; }
+    void setState(State value)
+    {
+        current = value;
+        update();
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
+        const QColor tone = current == Done ? Tone::good() : current == Skipped ? Tone::warning() : Tone::update();
+        const bool quiet = current == Waiting;
+        painter.setPen(QPen(Theme::color("border", dark), 1));
+        painter.setBrush(current == Active ? Tone::wash(tone, dark) : Theme::color("surface", dark));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
+        const QRectF circle(rtl ? width() - 16 - 38 : 16, (height() - 38) / 2., 38, 38);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(quiet ? Theme::color("elevated", dark) : current == Active ? tone : Tone::wash(tone, dark));
+        painter.drawEllipse(circle);
+        QFont face = font();
+        face.setPixelSize(15);
+        face.setWeight(QFont::Bold);
+        painter.setFont(face);
+        if (current == Done || current == Skipped)
+            VectorIcons::paint(&painter, current == Done ? QStringLiteral("check") : QStringLiteral("minimize"),
+                               circle.adjusted(10, 10, -10, -10), Tone::ink(tone, dark));
+        else
+        {
+            painter.setPen(quiet ? Theme::color("muted", dark) : QColor(Qt::white));
+            painter.drawText(circle, Qt::AlignCenter, QString::number(number));
+        }
+        const QRect area = rtl ? QRect(12, 0, width() - 80, height()) : QRect(68, 0, width() - 80, height());
+        const int align = Qt::AlignAbsolute | Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft);
+        painter.setPen(Theme::color("text", dark));
+        painter.drawText(area.adjusted(0, 12, 0, -34), align,
+                         painter.fontMetrics().elidedText(heading, Qt::ElideRight, area.width()));
+        face.setPixelSize(12);
+        face.setWeight(QFont::Normal);
+        painter.setFont(face);
+        painter.setPen(quiet ? Theme::color("muted", dark) : Tone::ink(tone, dark));
+        painter.drawText(area.adjusted(0, 38, 0, -12), align, names.value(int(current)));
+    }
+
+  private:
+    int number;
+    QString heading;
+    QStringList names;
+    State current = Waiting;
+};
+} // namespace shellui
+#endif

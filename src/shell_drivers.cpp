@@ -8,7 +8,8 @@ void DriverPackShell::section(QVBoxLayout *box, const QString &title, const QVec
     group->setObjectName(QStringLiteral("drpGroup"));
     auto bar = new QHBoxLayout(group);
     // The group's check box lines up with the check boxes of its rows.
-    bar->setContentsMargins(4, 12, rows.isEmpty() ? 18 : 79, 0);
+    const int tail = rows.isEmpty() ? 18 : 68;
+    bar->setContentsMargins(UiLanguage::isRtl() ? tail : 4, 12, UiLanguage::isRtl() ? 4 : tail, 0);
     bar->setSpacing(10);
     auto name = copy(title, group, "section");
     name->setWordWrap(false);
@@ -18,7 +19,9 @@ void DriverPackShell::section(QVBoxLayout *box, const QString &title, const QVec
     bar->addStretch(1);
     if (!rows.isEmpty())
     {
-        auto all = new GroupCheck(group);
+        if (rows.size() > 1)
+        bar->addWidget(copy(t("Select all", "تحديد الكل"), group, "caption"), 0, Qt::AlignVCenter);
+    auto all = new GroupCheck(group);
         all->setObjectName(QStringLiteral("driverGroupToggle"));
         QVariantList ids;
         for (int row : rows)
@@ -61,6 +64,72 @@ void DriverPackShell::section(QVBoxLayout *box, const QString &title, const QVec
     }
     box->addWidget(group);
 }
+QVector<QVector<int>> DriverPackShell::driverGroups() const
+{
+    QVector<QVector<int>> groups(DriverGroups);
+    for (int i = 0; i < m_catalog->size(); ++i)
+    {
+        const auto &e = m_catalog->entryRef(i);
+        bool has = false;
+        for (const auto &c : e.candidates)
+            has = has || c.engineToken;
+        if (!e.installedDriverPresent && has)
+            groups[MissingGroup] << i;
+        else if (driverStatus(e) == QStringLiteral("Upgrade"))
+            groups[UpdateGroup] << i;
+        else if (e.device.hasProblem)
+            groups[ProblemGroup] << i;
+        else if (has)
+            groups[CurrentGroup] << i;
+    }
+    return groups;
+}
+QPushButton *DriverPackShell::selectionBar(QWidget *page, bool softwareOnly)
+{
+    auto bar = new SurfaceCard(page);
+    bar->setObjectName(QStringLiteral("selectionBar"));
+    bar->setProperty("softwareOnly", softwareOnly);
+    auto line = new QHBoxLayout(bar);
+    line->setContentsMargins(16, 12, 12, 12);
+    line->setSpacing(14);
+    line->addWidget(new IconTile(QStringLiteral("check"), Tone::good(), bar, 42));
+    auto words = new QVBoxLayout;
+    words->setSpacing(2);
+    auto count = copy(QString(), bar, "selectionText");
+    count->setStyleSheet(QStringLiteral("font-size:15px;font-weight:700;"));
+    words->addWidget(count);
+    words->addWidget(copy(t("You review everything once more before it starts.", "ستراجع كل شيء مرة أخرى قبل البدء."), bar, "caption"));
+    line->addLayout(words, 1);
+    auto clear = action(t("Clear selection", "إلغاء التحديد"), bar);
+    clear->setFixedHeight(48);
+    connect(clear, &QPushButton::clicked, this,
+            [this, softwareOnly]()
+            {
+                if (busy())
+                    return;
+                m_programSelection.clear();
+                if (!softwareOnly)
+                {
+                    m_remote.clear();
+                    m_remoteChoices.clear();
+                    m_catalog->selectAll(false);
+                }
+                updateCounts();
+            });
+    line->addWidget(clear);
+    auto install = action(QString(), bar, true);
+    install->setFixedHeight(48);
+    install->setStyleSheet(QStringLiteral("font-size:16px;"));
+    install->setIcon(VectorIcons::icon(QStringLiteral("install"), Qt::white, 22));
+    install->setIconSize(QSize(22, 22));
+    line->addWidget(install);
+    bar->hide();
+    auto margin = new QHBoxLayout;
+    margin->setContentsMargins(28, 10, 28, 14);
+    margin->addWidget(bar);
+    static_cast<QVBoxLayout *>(page->layout())->addLayout(margin);
+    return install;
+}
 void DriverPackShell::buildDrivers(QWidget *page)
 {
     QVBoxLayout *box;
@@ -73,7 +142,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
     auto header = new QHBoxLayout(hero);
     header->setContentsMargins(26, 24, 26, 24);
-    header->setSpacing(24);
+    header->setSpacing(12);
     auto headings = new QVBoxLayout;
     headings->setSpacing(6);
     headings->addWidget(copy(t("Drivers for this computer", "تعريفات هذا الكمبيوتر"), hero, "title"));
@@ -81,16 +150,63 @@ void DriverPackShell::buildDrivers(QWidget *page)
                                "اختر ما تريد تثبيته، وستتم مراجعة كل شيء قبل البدء."),
                              hero, "caption"));
     header->addLayout(headings, 1);
-    m_primary = action(QString(), hero, true);
-    m_primary->setMinimumWidth(290);
-    m_primary->setIcon(VectorIcons::icon(QStringLiteral("download"), Theme::tint(QColor("#0b5c66")), 24));
+    auto suggested = action(t("Select recommended", "تحديد الموصى به"), hero);
+    suggested->setFixedHeight(54);
+    suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Qt::white, 20));
+    connect(suggested, &QPushButton::clicked, this,
+            [this]()
+            {
+                if (!busy())
+                    selectRecommended();
+            });
+    header->addWidget(suggested, 0, Qt::AlignVCenter);
+    m_primary = action(t("Scan this computer", "فحص هذا الكمبيوتر"), hero, true);
+    m_primary->setIcon(VectorIcons::icon(QStringLiteral("scan"), Qt::white, 24));
     m_primary->setIconSize(QSize(24, 24));
     header->addWidget(m_primary, 0, Qt::AlignVCenter);
     box->addWidget(hero);
-    box->addSpacing(4);
-    connect(m_primary, &QPushButton::clicked, this, [this]() { startInstall(); });
-    auto options = new QHBoxLayout;
-    options->setContentsMargins(4, 0, 4, 0);
+    connect(m_primary, &QPushButton::clicked, this,
+            [this]()
+            {
+                if (!m_capture && !m_demo)
+                    beginScan();
+            });
+    const auto groups = driverGroups();
+    if (m_driverFilter >= 0 && groups[m_driverFilter].isEmpty())
+        m_driverFilter = -1;
+    auto tiles = new QHBoxLayout;
+    tiles->setSpacing(12);
+    const QString symbols[] = {QStringLiteral("refresh"), QStringLiteral("download"), QStringLiteral("alert"),
+                               QStringLiteral("check")};
+    const QString meanings[] = {t("Driver updates", "تحديثات التعريفات"), t("Missing drivers", "تعريفات ناقصة"),
+                                t("Devices with a problem", "أجهزة بها مشكلة"),
+                                t("Up to date", "محدّثة")};
+    const QColor tones[] = {Tone::update(), Tone::warning(), Tone::bad(), Tone::good()};
+    for (int i = 0; i < DriverGroups; ++i)
+    {
+        auto tile = new StatTile(symbols[i], QString::number(groups[i].size()), meanings[i], tones[i], body);
+        tile->setCheckable(true);
+        tile->setChecked(m_driverFilter == i);
+        tile->setEnabled(!groups[i].isEmpty());
+        tile->setToolTip(m_driverFilter == i ? t("Show the whole list", "عرض القائمة كلها")
+                                             : t("Show only this group", "عرض هذه المجموعة فقط"));
+        connect(tile, &QAbstractButton::clicked, this,
+                [this, i]()
+                {
+                    m_driverFilter = m_driverFilter == i ? -1 : i;
+                    QTimer::singleShot(0, this,
+                                       [this]()
+                                       {
+                                           if (m_page == 0 && m_root->currentWidget() == m_expert)
+                                               expert(0);
+                                       });
+                });
+        tiles->addWidget(tile, 1);
+    }
+    box->addLayout(tiles);
+    auto toolbar = new SurfaceCard(body);
+    auto options = new QHBoxLayout(toolbar);
+    options->setContentsMargins(16, 10, 16, 10);
     options->setSpacing(28);
     auto installed = new DrpSwitch(
         t("View the installed and alternative drivers", "عرض التعريفات المثبتة والبديلة"), body);
@@ -130,14 +246,19 @@ void DriverPackShell::buildDrivers(QWidget *page)
     options->addWidget(installed);
     options->addWidget(additional);
     options->addStretch(1);
-    box->addLayout(options);
-    auto settingsLink = action(t("Software and driver utilities can be enabled or disabled in Settings",
-                                 "يمكن تفعيل البرامج وأدوات التعريفات أو إخفاؤها من الإعدادات"),
-                               body);
-    settingsLink->setObjectName(QStringLiteral("link"));
+    auto settingsLink = action(QString(), toolbar);
+    settingsLink->setObjectName(QStringLiteral("rowIconAction"));
+    settingsLink->setProperty("projectAction", false);
+    settingsLink->setProperty("ownHover", true);
+    settingsLink->setFixedSize(40, 40);
+    settingsLink->setIcon(VectorIcons::icon(QStringLiteral("settings"), Theme::color("muted", m_dark), 21));
+    settingsLink->setIconSize(QSize(21, 21));
+    settingsLink->setToolTip(t("Software and driver utilities can be enabled or disabled in Settings",
+                               "يمكن تفعيل البرامج وأدوات التعريفات أو إخفاؤها من الإعدادات"));
+    settingsLink->setAccessibleName(settingsLink->toolTip());
     connect(settingsLink, &QPushButton::clicked, this, [this]() { expert(5); });
-    settingsLink->setContentsMargins(4, 0, 4, 0);
-    box->addWidget(settingsLink);
+    options->addWidget(settingsLink);
+    box->addWidget(toolbar);
     if (m_additional)
     {
         auto fields = action(t("Additional information fields ▾", "حقول المعلومات الإضافية ▾"), body);
@@ -207,23 +328,13 @@ void DriverPackShell::buildDrivers(QWidget *page)
             });
         box->addWidget(fields, 0, Qt::AlignTrailing);
     }
-    QVector<int> missing, updates, current, broken;
-    for (int i = 0; i < m_catalog->size(); ++i)
+    auto shown = [&](int group)
     {
-        const auto &e = m_catalog->entryRef(i);
-        bool has = false;
-        for (const auto &c : e.candidates)
-            if (c.engineToken)
-                has = true;
-        if (!e.installedDriverPresent && has)
-            missing << i;
-        else if (driverStatus(e) == QStringLiteral("Upgrade"))
-            updates << i;
-        else if (e.device.hasProblem)
-            broken << i;
-        else if (m_showInstalled && has)
-            current << i;
-    }
+        const bool open = m_driverFilter < 0 ? group != CurrentGroup || m_showInstalled : m_driverFilter == group;
+        return open ? groups[group] : QVector<int>();
+    };
+    const auto missing = shown(MissingGroup), updates = shown(UpdateGroup), current = shown(CurrentGroup),
+               broken = shown(ProblemGroup);
     auto list = [&](const QString &title, const QVector<int> &rows)
     {
         if (rows.isEmpty())
@@ -235,7 +346,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
             family->setObjectName(QStringLiteral("driverFamily"));
             family->setProperty("tone", QStringLiteral("blue"));
             auto familyBox = new QVBoxLayout(family);
-            familyBox->setContentsMargins(10, compact() ? 2 : 6, 10, compact() ? 5 : 10);
+            familyBox->setContentsMargins(5, 5, 5, 5);
             familyBox->setSpacing(4);
             familyBox->setAlignment(Qt::AlignTop);
             driverRow(familyBox, i);
@@ -258,7 +369,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     list(t("Driver updates", "تحديثات التعريفات"), updates);
     list(t("Installed and alternative drivers", "التعريفات المثبتة والبديلة"), current);
     list(t("Devices with a problem", "أجهزة بها مشكلة"), broken);
-    if (missing.isEmpty() && updates.isEmpty() && !m_showInstalled)
+    if (missing.isEmpty() && updates.isEmpty() && !m_showInstalled && m_driverFilter < 0)
     {
         int matched = 0, alternatives = 0;
         QString newest;
@@ -307,18 +418,16 @@ void DriverPackShell::buildDrivers(QWidget *page)
         content->addWidget(view, 0, Qt::AlignVCenter);
         box->addWidget(coverage);
     }
-    if (m_settings->value(QStringLiteral("driverpack/showSoftware"), true).toBool())
+    if (m_driverFilter < 0 && m_settings->value(QStringLiteral("driverpack/showSoftware"), true).toBool())
     {
         section(box, t("Driver toolkits", "أدوات التعريفات"));
         for (int i = 0; i < m_programs.size(); ++i)
             if (m_programs[i].toolkit && !m_programs[i].excluded)
                 programRow(box, i, true);
     }
-    m_footerPrimary = action(QString(), body, true);
-    m_footerPrimary->setMaximumWidth(500);
-    connect(m_footerPrimary, &QPushButton::clicked, this, [this]() { startInstall(); });
-    box->addWidget(m_footerPrimary, 0, Qt::AlignLeading);
     box->addStretch();
+    m_footerPrimary = selectionBar(page, false);
+    connect(m_footerPrimary, &QPushButton::clicked, this, [this]() { startInstall(); });
     updateCounts();
 }
 void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
@@ -344,7 +453,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     line->setObjectName(QStringLiteral("driverChoiceRow"));
     auto layout = new QHBoxLayout(line);
     layout->setContentsMargins(alternative ? 34 : 15, pad, 15, pad);
-    layout->setSpacing(20);
+    layout->setSpacing(alternative ? 20 : 14);
     auto tick = alternative ? static_cast<QAbstractButton *>(new QRadioButton(line))
                             : static_cast<QAbstractButton *>(new QCheckBox(line));
     if (auto radio = qobject_cast<QRadioButton *>(tick))
@@ -390,13 +499,8 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
                         static_cast<DriverAlternatives *>(panel)->setOpen(open, true);
                 });
         layout->addWidget(expand);
-        auto icon = copy(QString(), line);
-        icon->setPixmap(
-            VectorIcons::icon(deviceIcon(e.device.deviceClass), Theme::tint(QColor(QStringLiteral("#20b6dc"))), 28)
-                .pixmap(28, 28));
-        icon->setFixedWidth(32);
-        icon->setAttribute(Qt::WA_TransparentForMouseEvents);
-        layout->addWidget(icon);
+        const QString symbol = deviceIcon(e.device.deviceClass);
+        layout->addWidget(new IconTile(symbol, Tone::device(symbol), line, compact() ? 38 : 48));
     }
     auto names = new QVBoxLayout;
     const QString klass = e.device.deviceClass.toLower();
@@ -452,8 +556,17 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
         titleLine->setSpacing(10);
         auto title =
             new OneLineLabel(category + QStringLiteral(" · ") + e.device.manufacturer, line, "body");
-        title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
+        title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:16px;font-weight:700;")));
         titleLine->addWidget(title);
+        const QString status = driverStatus(e);
+        const bool absent = !e.installedDriverPresent && c.engineToken;
+        titleLine->addWidget(
+            absent                                      ? new StatePill(t("Missing", "ناقص"), Tone::warning(), line)
+            : status == QStringLiteral("Upgrade")       ? new StatePill(t("Update", "تحديث"), Tone::update(), line)
+            : e.device.hasProblem                       ? new StatePill(t("Problem", "مشكلة"), Tone::bad(), line)
+            : status == QStringLiteral("Reinstall")     ? new StatePill(t("Reinstall", "إعادة تثبيت"), Tone::quiet(), line)
+            : status == QStringLiteral("Downgrade")     ? new StatePill(t("Downgrade", "إصدار أقدم"), Tone::warning(), line)
+                                                        : new StatePill(t("Installed", "مثبت"), Tone::good(), line));
         if (!c.local && c.engineToken)
         {
             auto missing = copy(t("[Not downloaded]", "[غير محمّل]"), line, "caption");
@@ -491,27 +604,39 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     }
     else
     {
-        auto current =
-            copy(t("Current version", "الإصدار الحالي") + QLatin1Char('\n') + e.device.driverVersion, line,
-                 "caption");
-        current->setMinimumWidth(130);
-        current->setWordWrap(false);
-        layout->addWidget(current);
-        QString state = driverStatus(e);
-        if (state == QStringLiteral("Upgrade"))
-            state = t("Update", "تحديث");
-        else if (state == QStringLiteral("Missing"))
-            state = t("Installation", "تثبيت");
-        else if (state == QStringLiteral("Reinstall"))
-            state = t("Reinstall", "إعادة تثبيت");
-        else if (state == QStringLiteral("Downgrade"))
-            state = t("Downgrade", "إصدار أقدم");
-        else
-            state = t("Installed", "مثبت");
-        auto available = copy(state + QLatin1Char('\n') + c.version, line, "caption");
-        available->setMinimumWidth(115);
-        available->setWordWrap(false);
-        layout->addWidget(available);
+        // The installed version, an arrow and the version in the library, in fixed columns.
+        auto column = [&](const QString &label, const QString &value, bool strong)
+        {
+            auto cell = new QWidget(line);
+            cell->setAttribute(Qt::WA_TransparentForMouseEvents);
+            cell->setFixedWidth(136);
+            auto pair = new QVBoxLayout(cell);
+            pair->setContentsMargins(0, 0, 0, 0);
+            pair->setSpacing(3);
+            auto name = new OneLineLabel(label, cell, "caption");
+            name->setStyleSheet(QStringLiteral("font-size:12px;"));
+            auto number = new OneLineLabel(value.isEmpty() ? QStringLiteral("—") : ltr(value), cell, "body");
+            number->setStyleSheet(QStringLiteral("font-size:14px;font-weight:%1;color:%2;")
+                                      .arg(strong ? QStringLiteral("700") : QStringLiteral("400"),
+                                           Theme::color(strong ? "link" : "text", m_dark).name()));
+            pair->addStretch(1);
+            pair->addWidget(name);
+            pair->addWidget(number);
+            pair->addStretch(1);
+            layout->addWidget(cell);
+            return cell;
+        };
+        column(t("Current version", "الإصدار الحالي"), e.device.driverVersion, false)->setProperty("wideOnly", 780);
+        auto arrow = new QLabel(line);
+        arrow->setAttribute(Qt::WA_TransparentForMouseEvents);
+        arrow->setFixedWidth(20);
+        arrow->setProperty("wideOnly", 780);
+        QPixmap point = VectorIcons::pixmap(QStringLiteral("chevron-right"), Theme::color("muted", m_dark), 18);
+        if (UiLanguage::isRtl())
+            point = QPixmap::fromImage(point.toImage().mirrored(true, false));
+        arrow->setPixmap(point);
+        layout->addWidget(arrow);
+        column(t("In the library", "في المكتبة"), c.version, driverStatus(e) == QStringLiteral("Upgrade") || !e.installedDriverPresent);
         layout->addWidget(tick);
     }
     auto more = action(QStringLiteral("⋮"), line);

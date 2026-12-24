@@ -55,7 +55,7 @@ void DriverPackShell::buildOffline(QWidget *page)
     box->addWidget(hero);
     auto download = action(t("Download DriverPack Offline…", "تنزيل درايفر باك أوفلاين…"), hero, true);
     download->setMaximumWidth(520);
-    download->setIcon(VectorIcons::icon(QStringLiteral("download"), Theme::tint(QColor("#0b5c66")), 24));
+    download->setIcon(VectorIcons::icon(QStringLiteral("download"), QColor(Qt::white), 24));
     download->setIconSize(QSize(24, 24));
     heroLine->addWidget(download, 0, Qt::AlignVCenter);
     QString catalogPath = QString::fromUtf8(qgetenv("DRIVERPACK_PREVIEW_CATALOG"));
@@ -91,7 +91,7 @@ void DriverPackShell::buildOffline(QWidget *page)
     categoryCard->setProperty("tone", QStringLiteral("blue"));
     auto categories = new QGridLayout(categoryCard);
     categories->setContentsMargins(24, 22, 24, 22);
-    categories->setHorizontalSpacing(30);
+    categories->setHorizontalSpacing(14);
     categories->setVerticalSpacing(24);
     const char *en[] = {"Programs",     "Chipset",      "Monitor",     "TV-Tuner",     "Video card",
                         "Network card", "Printer",      "Webcam",      "Other device", "Controller",
@@ -133,7 +133,8 @@ void DriverPackShell::buildOffline(QWidget *page)
     connect(library, &QPushButton::clicked, this, [this]() { chooseLibrary(); });
     commands->addWidget(library);
     auto portable =
-        action(t("Copy this offline build to USB…", "نسخ المكتبة الأوفلاين إلى USB…"), libraryCard);
+        action(t("Copy to USB…", "نسخ إلى USB…"), libraryCard);
+    portable->setToolTip(t("Copy this offline build to USB…", "نسخ المكتبة الأوفلاين إلى USB…"));
     portable->setIcon(VectorIcons::icon(QStringLiteral("usb"), Theme::tint(QColor("#00aaa9")), 18));
     connect(portable, &QPushButton::clicked, this,
             [this]()

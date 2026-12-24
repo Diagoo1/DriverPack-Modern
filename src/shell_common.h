@@ -26,6 +26,7 @@
 #include "sidebar.h"
 #include "searchable_language_combo.h"
 #include "ui_elements.h"
+#include "shell_widgets.h"
 #include "automation_plan.h"
 #include "ui_font.h"
 #include "ui_language.h"
@@ -114,6 +115,17 @@ class ClickRow : public QFrame
     }
 
   protected:
+    // In a narrow window the name keeps its room and the installed version steps aside.
+    void resizeEvent(QResizeEvent *e) Q_DECL_OVERRIDE
+    {
+        QFrame::resizeEvent(e);
+        for (auto part : findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
+        {
+            const int needed = part->property("wideOnly").toInt();
+            if (needed && part->isHidden() == (width() >= needed))
+                part->setVisible(width() >= needed);
+        }
+    }
     void mouseReleaseEvent(QMouseEvent *e) Q_DECL_OVERRIDE
     {
         if (suppressRelease)
@@ -147,13 +159,7 @@ protected:
     {
         QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
         painter.setClipPath(windowClip(this,18));
-        const bool dark=Theme::isDark(this);
-        QLinearGradient fill(rect().topLeft(),rect().bottomRight());
-        fill.setColorAt(0,Theme::tint(QColor(dark?"#102f42":"#075572")));
-        fill.setColorAt(1,Theme::tint(QColor(dark?"#0c5058":"#078c87")));
-        painter.fillRect(rect(),fill);
-        painter.setPen(QPen(Theme::tint(QColor(139,237,226,dark?13:20)),1));painter.setBrush(Qt::NoBrush);
-        for(int n=0;n<3;++n) { const int radius=150+n*65;painter.drawEllipse(QPointF(width()-35,35),radius,radius); }
+        paintStage(&painter,QRectF(rect()),0,layoutDirection()==Qt::RightToLeft);
     }
 };
 class TableDelegate : public QStyledItemDelegate
@@ -353,27 +359,40 @@ class WelcomeCard : public SurfaceCard
     explicit WelcomeCard(QWidget *parent) : SurfaceCard(parent) {}
 
   protected:
+    // Without enough height the emblem gives its place to the text and the buttons.
+    void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
+    {
+        SurfaceCard::resizeEvent(event);
+        auto emblem = findChild<QLabel *>(QStringLiteral("welcomeEmblem"));
+        if (emblem && emblem->isHidden() == (height() >= 500))
+            emblem->setVisible(height() >= 500);
+    }
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE
     {
-        SurfaceCard::paintEvent(event);
+        Q_UNUSED(event);
         QPainter painter(this);
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        paintStage(&painter, QRectF(rect()), 22, rtl);
         painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF face = QRectF(rect()).adjusted(1, 1, -1, -3);
-        QPainterPath clip;
-        clip.addRoundedRect(face, 20, 20);
-        painter.setClipPath(clip);
-        const QRectF banner(face.left(), face.top(), face.width(), 218);
-        QLinearGradient fill(banner.topLeft(), banner.topRight());
-        fill.setColorAt(0, Theme::tint(QColor("#064d72")));
-        fill.setColorAt(.6, Theme::tint(QColor("#096b78")));
-        fill.setColorAt(1, Theme::tint(QColor("#07877d")));
-        painter.fillRect(banner, fill);
+        // A quiet halo behind the emblem.
+        QColor light = Theme::color("accentSoft");
+        const auto emblem = findChild<QLabel *>(QStringLiteral("welcomeEmblem"));
+        if (emblem && emblem->isHidden())
+            return;
+        const QPointF middle = emblem ? QRectF(emblem->geometry()).center() : QPointF(width() / 2., 110);
+        QRadialGradient halo(middle, 190);
+        light.setAlpha(46);
+        halo.setColorAt(0, light);
+        light.setAlpha(0);
+        halo.setColorAt(1, light);
+        painter.fillRect(rect().adjusted(1, 1, -1, -1), halo);
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(Theme::tint(QColor(133, 245, 232, 18)), 1.2));
-        for (int i = 0; i < 4; ++i)
-            painter.drawEllipse(QPointF(banner.right() - 35, banner.top() + 20), 90 + i * 48, 90 + i * 48);
-        painter.setPen(QPen(QColor(255, 255, 255, 14), 1));
-        painter.drawLine(QPointF(banner.left(), banner.bottom()), banner.bottomRight());
+        for (int i = 0; i < 3; ++i)
+        {
+            light.setAlpha(34 - i * 10);
+            painter.setPen(QPen(light, 1));
+            painter.drawEllipse(middle, 62 + i * 26, 62 + i * 26);
+        }
     }
 };
 class ContentLoader : public QWidget
@@ -690,7 +709,7 @@ class DriverChevron : public QAbstractButton
         painter.translate(rect().center());
         painter.rotate(layoutDirection() == Qt::RightToLeft ? 180 - 90 * amount : 90 * amount);
         VectorIcons::paint(&painter, QStringLiteral("chevron-right"), QRectF(-9, -9, 18, 18),
-                           Theme::color("accent", Theme::isDark(this)));
+                           Theme::color("link", Theme::isDark(this)));
     }
 };
 class DriverAlternatives : public QWidget

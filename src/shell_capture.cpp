@@ -499,8 +499,13 @@ int DriverPackShell::capture(const QString &folder)
             first = i;
             break;
         }
+    // The two languages can run side by side as "en" and "ar"; without a part both run here.
+    const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
+    const int combinations = part.isEmpty() ? 4 : 2;
     for (int locale = 0; locale < 2; ++locale)
     {
+        if (!part.isEmpty() && part != (locale ? "ar" : "en"))
+            continue;
         setLanguage(locale == 1);
         for (int dark = 0; dark < 2; ++dark)
         {
@@ -1195,6 +1200,84 @@ int DriverPackShell::capture(const QString &folder)
                 m_showInstalled = false;
                 m_expanded.clear();
             }
+            if (first >= 0)
+            {
+                // The bar under the list appears with the selection, and the review shows the same items.
+                m_driverFilter = -1;
+                expert(0);
+                int pick = -1;
+                for (int i = 0; i < m_catalog->size() && pick < 0; ++i)
+                    if (groupCandidate(m_catalog, i) >= 0)
+                        pick = i;
+                setDriver(pick < 0 ? first : pick, true);
+                events(80);
+                auto bar = m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("selectionBar"));
+                if (pick >= 0 && (m_catalog->selectedDrivers() + m_remote.size() == 0 || !bar || !bar->isVisible()))
+                    return 211;
+                if (auto all = m_pages->currentWidget()->findChild<QCheckBox *>(QStringLiteral("driverGroupToggle")))
+                    for (auto tick : m_pages->currentWidget()->findChildren<QCheckBox *>())
+                        if (tick->property("driverRowIndex").isValid() && tick->isVisible() &&
+                            qAbs(tick->mapToGlobal(tick->rect().center()).x() - all->mapToGlobal(all->rect().center()).x()) > 2)
+                            return 215;
+                grab().save(QDir(root).filePath(QStringLiteral("drivers-selected.png")));
+                QSet<QString> sample;
+                if (!m_programs.isEmpty())
+                    sample.insert(m_programs.first().id);
+                reviewSelection(true, sample, true, QDir(root).filePath(QStringLiteral("install-review.png")));
+                setDriver(pick < 0 ? first : pick, false);
+                m_programSelection.clear();
+                updateCounts();
+                if (bar && bar->isVisible())
+                    return 212;
+                const auto counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
+                if (counted.size() != DriverGroups)
+                    return 213;
+                counted[UpdateGroup]->click();
+                events(120);
+                if (m_driverFilter != (driverGroups()[UpdateGroup].isEmpty() ? -1 : UpdateGroup))
+                    return 214;
+                grab().save(QDir(root).filePath(QStringLiteral("drivers-filtered.png")));
+                m_driverFilter = -1;
+                // The smallest window still shows every device name.
+                const QSize full = size();
+                resize(minimumSize());
+                expert(0);
+                events(200);
+                for (auto label : m_pages->currentWidget()->findChildren<QLabel *>(QStringLiteral("body")))
+                    if (label->isVisible() && label->width() < 60 && label->parentWidget()->objectName() == QStringLiteral("driverChoiceRow"))
+                        return 216;
+                grab().save(QDir(root).filePath(QStringLiteral("drivers-smallest.png")));
+                for (int page : {0, 1, 4, 5})
+                {
+                    expert(page);
+                    events(120);
+                    auto area = m_pages->currentWidget()->findChild<QScrollArea *>();
+                    if (area && area->horizontalScrollBar()->maximum() > 0)
+                    {
+                        // Names the widest parts, so the cause is known without another run.
+                        QStringList wide;
+                        for (auto part : area->widget()->findChildren<QWidget *>())
+                            if (part->isVisible() && part->minimumSizeHint().width() > 420)
+                                wide << part->objectName() + QLatin1Char(' ') + QString::number(part->minimumSizeHint().width());
+                        QFile report(QDir(root).filePath(QStringLiteral("overflow.txt")));
+                        if (report.open(QIODevice::WriteOnly))
+                            report.write(QStringLiteral("page %1 viewport %2 body %3\n%4")
+                                             .arg(page).arg(area->viewport()->width()).arg(area->widget()->width())
+                                             .arg(wide.join(QLatin1Char('\n'))).toUtf8());
+                        grab().save(QDir(root).filePath(QStringLiteral("overflow.png")));
+                        return 217;
+                    }
+                }
+                expert(1);
+                events(120);
+                grab().save(QDir(root).filePath(QStringLiteral("software-smallest.png")));
+                m_root->setCurrentWidget(m_start);
+                events(120);
+                grab().save(QDir(root).filePath(QStringLiteral("start-smallest.png")));
+                resize(full);
+                expert(0);
+                events(120);
+            }
             m_resultNames = QStringList()
                             << t("Layout preview — no installation started", "معاينة الشكل — لم يبدأ تثبيت");
             m_resultRows.clear();
@@ -1222,7 +1305,7 @@ int DriverPackShell::capture(const QString &folder)
             m_restoreFailed=false;m_resultFailed=false;m_error.clear();
         }
     }
-    if (dragChecks < 4 || cellChecks < 4 || expansionChecks < 4)
+    if (dragChecks < combinations || cellChecks < combinations || expansionChecks < combinations)
         return 89;
     QFile proof(QDir(folder).filePath(QStringLiteral("ui-behavior-checks.json")));
     if (proof.open(QIODevice::WriteOnly))
