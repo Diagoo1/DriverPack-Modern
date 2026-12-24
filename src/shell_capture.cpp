@@ -501,6 +501,8 @@ int DriverPackShell::capture(const QString &folder)
         }
     // The four looks can run side by side: "en", "ar" or one look such as "ar-dark"; without a part all run here.
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
+    if (part.startsWith("layout-"))
+        return captureLayout(folder, QString::fromLatin1(part.mid(7)));
     const int combinations = part.isEmpty() ? 4 : part.contains('-') ? 1 : 2;
     for (int locale = 0; locale < 2; ++locale)
     {
@@ -1449,4 +1451,67 @@ int DriverPackShell::gallery(const QString &folder) {
         m_resultNames=QStringList()<<t("Sample network driver — preview","تعريف شبكة توضيحي — معاينة");m_resultRows.clear();m_resultRows.insert(QStringLiteral("sample"),0);m_resultStates.clear();installationPage();m_clock->stop();m_installBar->setRange(0,100);m_installBar->setValue(45);m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));snap(QDir(root).filePath(QStringLiteral("12-installation-preview.png")));
     }
     return 0;
+}
+// Opens every page in one language at the usual and the smallest size and names every text that does not fit.
+int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
+{
+    auto wait = [](int milliseconds)
+    {
+        QEventLoop loop;
+        QTimer::singleShot(milliseconds, &loop, SLOT(quit()));
+        loop.exec();
+    };
+    applyLanguage(locale);
+    if (m_language != locale)
+        return 230;
+    QStringList problems;
+    const QSize usual = size();
+    for (int small = 0; small < 2; ++small)
+    {
+        resize(small ? minimumSize() : usual);
+        for (int page = -1; page < 7; ++page)
+        {
+            if (page < 0)
+            {
+                startPage();
+                m_root->setCurrentWidget(m_start);
+            }
+            else
+                expert(page);
+            wait(260);
+            QWidget *shown = page < 0 ? m_start : m_pages->currentWidget();
+            auto tabs = shown->findChild<QTabWidget *>();
+            for (int tab = 0; tab < (tabs ? tabs->count() : 1); ++tab)
+            {
+                if (tabs)
+                {
+                    tabs->setCurrentIndex(tab);
+                    wait(260);
+                }
+                const QString place = QStringLiteral("%1-%2-%3").arg(QLatin1String(small ? "small" : "usual")).arg(page).arg(tab);
+                auto note = [&](const char *what, const QString &text)
+                { problems << place + QLatin1Char(' ') + QString::fromLatin1(what) + QStringLiteral(": ") + text; };
+                for (auto area : shown->findChildren<QScrollArea *>())
+                    if (area->isVisible() && area->horizontalScrollBar()->maximum() > 0)
+                        note("sideways scrolling", area->objectName());
+                for (auto label : shown->findChildren<QLabel *>())
+                {
+                    if (!label->isVisible() || label->text().isEmpty() || dynamic_cast<OneLineLabel *>(label))
+                        continue;
+                    if (label->wordWrap() ? label->heightForWidth(label->width()) > label->height() + 2
+                                          : label->sizeHint().width() > label->width() + 2)
+                        note("cut text", label->text());
+                }
+                for (auto button : shown->findChildren<QPushButton *>())
+                    if (button->isVisible() && !button->text().isEmpty() && button->sizeHint().width() > button->width() + 2)
+                        note("cut button", button->text());
+                grab().save(QDir(folder).filePath(place + QStringLiteral(".png")));
+            }
+        }
+    }
+    resize(usual);
+    QFile report(QDir(folder).filePath(QStringLiteral("layout.txt")));
+    if (report.open(QIODevice::WriteOnly))
+        report.write(problems.join(QLatin1Char('\n')).toUtf8());
+    return problems.isEmpty() ? 0 : 229;
 }

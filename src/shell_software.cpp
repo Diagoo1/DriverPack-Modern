@@ -259,7 +259,13 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
                                          downloadable ? Theme::color("link", m_dark) : QColor(Qt::white), 17));
         state->setIconSize(QSize(17, 17));
     }
-    state->setFixedWidth(qMax(150, state->fontMetrics().width(state->text()) + 44));
+    // As wide as the longest of the names in this language, so the buttons of all rows are equal.
+    state->ensurePolished();
+    int widest = 0;
+    for (const QString &name : {t("✓  Installed", "✓  مثبت"), t("Download", "تنزيل"), t("Install", "تثبيت"),
+                                t("Not downloaded", "غير محمّل")})
+        widest = qMax(widest, state->fontMetrics().width(name));
+    state->setFixedWidth(qBound(150, widest + 66, 230));
     state->setEnabled(!statusOnly);
     connect(state, &QPushButton::clicked, this,
             [this, p]()

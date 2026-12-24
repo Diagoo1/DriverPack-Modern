@@ -47,6 +47,10 @@ QWidget *DriverPackShell::pageHero(QWidget *page, const QString &icon, const QSt
     words->addWidget(copy(title, hero, "title"));
     words->addWidget(copy(note, hero, "caption"));
     (*line)->addLayout(words, 1);
+    auto foot = new QHBoxLayout;
+    foot->setSpacing(12);
+    stack->addLayout(foot);
+    hero->setLines(*line, foot);
     // The band is the first thing on the page and scrolls away with it.
     auto scroll = page->findChild<QScrollArea *>(QStringLiteral("drpPageScroll"));
     static_cast<QVBoxLayout *>(scroll->widget()->layout())->insertWidget(0, hero);

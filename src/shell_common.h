@@ -92,6 +92,14 @@ inline int groupCandidate(const DriverCatalog *catalog, int row, int preferred =
         }
     return first;
 }
+// How much of a page lies outside its scroll area; a part of the page measures itself without it.
+inline int hiddenWidth(const QWidget *part)
+{
+    for (QWidget *up = part->parentWidget(); up; up = up->parentWidget())
+        if (auto area = qobject_cast<QScrollArea *>(up))
+            return area->widget() ? qMax(0, area->widget()->width() - area->viewport()->width()) : 0;
+    return 0;
+}
 class ClickRow : public QFrame
 {
   public:
@@ -148,11 +156,12 @@ class ClickRow : public QFrame
     void resizeEvent(QResizeEvent *e) Q_DECL_OVERRIDE
     {
         QFrame::resizeEvent(e);
+        const int space = width() - hiddenWidth(this);
         for (auto part : findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
         {
             const int needed = part->property("wideOnly").toInt();
-            if (needed && part->isHidden() == (width() >= needed))
-                part->setVisible(width() >= needed);
+            if (needed && part->isHidden() == (space >= needed))
+                part->setVisible(space >= needed);
         }
     }
     void mouseReleaseEvent(QMouseEvent *e) Q_DECL_OVERRIDE
@@ -1341,6 +1350,8 @@ class StageBand : public AccentCard
 class PageHero : public StageBand
 {
     HeroEmblem *sign;
+    QHBoxLayout *line = 0, *foot = 0;
+    QList<QPushButton *> buttons;
 
   public:
     PageHero(const QString &icon, QWidget *parent) : StageBand(parent)
@@ -1349,6 +1360,11 @@ class PageHero : public StageBand
         sign = new HeroEmblem(icon, Theme::color("accentSoft"), this, 52);
     }
     HeroEmblem *emblem() const { return sign; }
+    void setLines(QHBoxLayout *title, QHBoxLayout *under)
+    {
+        line = title;
+        foot = under;
+    }
 
   protected:
     // The sign and the second line step aside when the title and buttons need the room.
@@ -1363,6 +1379,38 @@ class PageHero : public StageBand
                 note->setVisible(roomy);
             if (auto title = findChild<QLabel *>(QStringLiteral("title"), Qt::FindDirectChildrenOnly))
                 title->setStyleSheet(roomy ? QString() : QStringLiteral("font-size:20px;"));
+        }
+        placeButtons();
+    }
+    // Buttons with long names in some languages move under the title instead of pushing the page wider.
+    void placeButtons()
+    {
+        if (!line || !foot)
+            return;
+        if (buttons.isEmpty())
+            for (int i = 0; i < line->count(); ++i)
+                if (auto button = qobject_cast<QPushButton *>(line->itemAt(i)->widget()))
+                    buttons << button;
+        if (buttons.isEmpty())
+            return;
+        const int space = width() - hiddenWidth(this);
+        int room = 72;
+        if (auto title = findChild<QLabel *>(QStringLiteral("title"), Qt::FindDirectChildrenOnly))
+            room += qMax(230, title->minimumSizeHint().width());
+        if (!sign->isHidden())
+            room += sign->width() + 28;
+        for (auto button : buttons)
+            room += button->sizeHint().width() + line->spacing();
+        const bool under = foot->count() > 0;
+        if (under == (room > space))
+            return;
+        for (auto button : buttons)
+        {
+            (under ? foot : line)->removeWidget(button);
+            if (under)
+                line->addWidget(button, 0, Qt::AlignVCenter);
+            else
+                foot->addWidget(button, 1);
         }
     }
 };
