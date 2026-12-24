@@ -105,6 +105,10 @@ class DriverPackShell : public QWidget
     void tools();
     void downloads(bool builder = false);
     void chooseLibrary();
+    void openLibrary(const QString &folder);
+    void lookForLibrary();
+    void showMissingLibrary(const QString &found);
+    void recoveryButtons(const QString &first, const QString &second);
     void windowsTool(const QString &, const QStringList & = QStringList());
     void setLanguage(bool);
     void applyLanguage(const QString &);

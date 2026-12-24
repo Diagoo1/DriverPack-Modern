@@ -2,6 +2,8 @@
 #include "../native/driverpack_archive.h"
 #include "../src/driverpack_view.h"
 #include "../src/offline_paths.h"
+#include "../src/library_finder.h"
+#include "../native/driverpack_archive.h"
 #include "../src/drop_target.h"
 #include "../src/portable_library.h"
 #include "../src/workflow_queue.h"
@@ -116,6 +118,20 @@ int main(int argc, char **argv)
         write(drivers + QStringLiteral("/ads.exe"), QByteArray("excluded"));
         write(drivers + QStringLiteral("/unrelated.7z"), QByteArray("excluded"));
         check(DriverPackLibrary::locate(root).valid(), "library root pairs paths");
+        {
+            QTemporaryDir disk;
+            const QDir top(disk.path());
+            const std::atomic<bool> go(false), halted(true);
+            const QStringList places(disk.path());
+            check(DriverPackLibrary::findRoot(places, 5000, go).isEmpty(), "no library on an empty disk");
+            const QString library = top.filePath(QStringLiteral("Prog/My DriverPack"));
+            check(top.mkpath(QStringLiteral("Prog/My DriverPack/index")), "library search fixture");
+            write(library + QStringLiteral("/index/db.sqlite"), "x");
+            check(DriverPackLibrary::findRoot(places, 5000, go).isEmpty(), "an index without packages is no library");
+            check(top.mkpath(QStringLiteral("Prog/My DriverPack/drivers")), "library packages fixture");
+            check(DriverPackLibrary::findRoot(places, 5000, go) == library, "library found two folders deep");
+            check(DriverPackLibrary::findRoot(places, 5000, halted).isEmpty(), "library search can be stopped");
+        }
         check(DriverPackLibrary::locate(drivers).database.endsWith(QStringLiteral("/index/db.sqlite")),
               "drivers choice pairs database");
         check(DriverPackLibrary::locate(index + QStringLiteral("/db.sqlite")).drivers == drivers,

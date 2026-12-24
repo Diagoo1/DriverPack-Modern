@@ -916,8 +916,6 @@
     "Choose library…": "Scegli libreria…",
     "Design & development · Tarek Sadek  |  0.22.9 Beta": "Design e sviluppo · Tarek Sadek  |  0.22.9 Beta",
     "This tool needs SDIO indexes or snapshots. DriverPack uses its own SQLite library.": "Questo strumento richiede indici o snapshot SDIO. DriverPack usa la propria libreria SQLite.",
-    "Choose your offline library": "Scegli la libreria offline",
-    "Choose a DriverPack offline library containing index/db.sqlite and drivers.\nNo library is bundled inside this executable.": "Scegli una libreria offline di DriverPack che contenga index/db.sqlite e drivers.\nQuesto eseguibile non include alcuna libreria.",
     "Matching driver packages": "Ricerca dei pacchetti driver",
     "Please wait while the offline library is matched to this computer.": "Attendi mentre la libreria offline viene confrontata con questo computer.",
     "Automatic configuring of": "Configurazione automatica di",
@@ -1305,7 +1303,6 @@
     "Windows could not open %1.": "Windows non ha potuto aprire %1.",
     "Choose DriverPack library": "Scegli la libreria DriverPack",
     "DriverPack library": "Libreria DriverPack",
-    "The folder must contain index/db.sqlite and drivers. SDI/SDIO .bin indexes belong to a different project.": "La cartella deve contenere index/db.sqlite e drivers. Gli indici .bin di SDI/SDIO appartengono a un altro progetto.",
     "Choose one; two antivirus programs slow each other down": "Scegline uno solo: due antivirus si rallentano a vicenda",
     "Select or clear available programs": "Seleziona o deseleziona i programmi disponibili",
     "Select %1": "Seleziona %1",
@@ -1591,7 +1588,19 @@
     "Manual": "Manuale",
     "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Il pacchetto driver è danneggiato o incompleto. Scaricalo di nuovo. Nulla è stato installato.",
     "Files saved": "File salvati",
-    "The driver files are ready in this folder:\n\n%1": "I file dei driver sono pronti in questa cartella:\n\n%1"
+    "The driver files are ready in this folder:\n\n%1": "I file dei driver sono pronti in questa cartella:\n\n%1",
+    "The library index is damaged or incomplete. Copy or download the library again.": "L'indice della libreria è danneggiato o incompleto. Copia o scarica di nuovo la libreria.",
+    "Another program is using this library file. Close it, then try again: %1": "Un altro programma sta usando questo file della libreria. Chiudilo e riprova: %1",
+    "Cannot open this library file: %1": "Impossibile aprire questo file della libreria: %1",
+    "The library index was not found: %1": "Indice della libreria non trovato: %1",
+    "Use this library": "Usa questa libreria",
+    "Looking for your driver library": "Ricerca della libreria di driver",
+    "Checking the disks and USB drives of this computer…": "Controllo dei dischi e delle unità USB di questo computer…",
+    "Choose your driver library": "Scegli la libreria di driver",
+    "No driver library was found on this computer. Connect the disk or USB drive that holds it, or choose its folder. It has two folders inside: drivers and index.": "Nessuna libreria di driver trovata su questo computer. Collega il disco o l'unità USB che la contiene, oppure scegli la sua cartella. Contiene due cartelle: drivers e index.",
+    "Driver library found": "Libreria di driver trovata",
+    "It is in this folder:\n%1": "Si trova in questa cartella:\n%1",
+    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "In questa cartella non c'è una libreria di driver. Scegli la cartella che contiene drivers e index."
   },
   "driverpackLiteralLabels": 45
 }

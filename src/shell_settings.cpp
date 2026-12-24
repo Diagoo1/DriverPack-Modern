@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the Settings page and what its choices apply.
 #include "shell_common.h"
+#include "library_finder.h"
 #include "accent_picker.h"
 
 QWidget *DriverPackShell::settingRow(QVBoxLayout *box, const QString &icon, const QString &title,
@@ -536,18 +537,26 @@ void DriverPackShell::chooseLibrary()
     if (root.isEmpty())
         return;
     QString candidate = root;
-    if (QFileInfo(root).fileName().compare(QStringLiteral("drivers"), Qt::CaseInsensitive) == 0 ||
-        QFileInfo(root).fileName().compare(QStringLiteral("index"), Qt::CaseInsensitive) == 0)
-        candidate = QFileInfo(root).absolutePath();
-    if (!QFileInfo(QDir(candidate).filePath(QStringLiteral("index/db.sqlite"))).isFile())
+    // One of its two folders, or the folder that holds the library, is a clear enough choice.
+    const std::atomic<bool> stop(false);
+    if (!DriverPackLibrary::isRoot(root))
+        candidate = DriverPackLibrary::isRoot(QFileInfo(root).absolutePath())
+                        ? QFileInfo(root).absolutePath()
+                        : DriverPackLibrary::findRoot(QStringList(root), 1500, stop);
+    if (candidate.isEmpty())
     {
         showMessage(
             t("DriverPack library", "مكتبة درايفر باك"),
-            t("The folder must contain index/db.sqlite and drivers. SDI/SDIO .bin indexes belong to a "
-              "different project.",
-              "يجب أن يحتوي المجلد index/db.sqlite وdrivers. فهارس SDI/SDIO ذات صيغة bin تخص مشروعًا آخر."));
+            t("There is no driver library in this folder. Choose the folder that holds drivers and index.",
+              "لا توجد مكتبة تعريفات في هذا المجلد. اختر المجلد الذي يحتوي drivers وindex."));
         return;
     }
+    openLibrary(candidate);
+}
+void DriverPackShell::openLibrary(const QString &candidate)
+{
+    if (busy() || candidate.isEmpty())
+        return;
     m_library = candidate;
     m_settings->setValue(QStringLiteral("driverpack/library"), candidate);
     m_settings->setValue(QStringLiteral("driverpack/libraryOwner"), QCoreApplication::applicationDirPath());

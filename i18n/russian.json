@@ -953,8 +953,6 @@
     "Choose library…": "Выбрать библиотеку…",
     "Design & development · Tarek Sadek  |  0.22.9 Beta": "Дизайн и разработка · Tarek Sadek  |  0.22.9 Beta",
     "This tool needs SDIO indexes or snapshots. DriverPack uses its own SQLite library.": "Для этого средства нужны индексы или снимки SDIO. DriverPack использует собственную библиотеку SQLite.",
-    "Choose your offline library": "Выберите автономную библиотеку",
-    "Choose a DriverPack offline library containing index/db.sqlite and drivers.\nNo library is bundled inside this executable.": "Выберите автономную библиотеку DriverPack, содержащую index/db.sqlite и drivers.\nВ этот исполняемый файл библиотека не входит.",
     "Matching driver packages": "Подбор пакетов драйверов",
     "Please wait while the offline library is matched to this computer.": "Подождите, пока для этого компьютера подбираются драйверы из автономной библиотеки.",
     "Automatic configuring of": "Автоматическая настройка",
@@ -1337,7 +1335,6 @@
     "Windows could not open %1.": "Windows не удалось открыть %1.",
     "Choose DriverPack library": "Выбор библиотеки DriverPack",
     "DriverPack library": "Библиотека DriverPack",
-    "The folder must contain index/db.sqlite and drivers. SDI/SDIO .bin indexes belong to a different project.": "Папка должна содержать index/db.sqlite и drivers. Индексы .bin из SDI/SDIO относятся к другому проекту.",
     "Choose one; two antivirus programs slow each other down": "Выберите один: два антивируса замедляют друг друга",
     "Select or clear available programs": "Выбрать доступные программы или снять выбор",
     "Select %1": "Выбрать %1",
@@ -1619,7 +1616,19 @@
     "Manual": "Вручную",
     "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Пакет драйверов повреждён или неполон. Загрузите его снова. Ничего не установлено.",
     "Files saved": "Файлы сохранены",
-    "The driver files are ready in this folder:\n\n%1": "Файлы драйверов готовы в этой папке:\n\n%1"
+    "The driver files are ready in this folder:\n\n%1": "Файлы драйверов готовы в этой папке:\n\n%1",
+    "The library index is damaged or incomplete. Copy or download the library again.": "Индекс библиотеки повреждён или неполон. Скопируйте или загрузите библиотеку снова.",
+    "Another program is using this library file. Close it, then try again: %1": "Этот файл библиотеки используется другой программой. Закройте её и повторите попытку: %1",
+    "Cannot open this library file: %1": "Не удалось открыть файл библиотеки: %1",
+    "The library index was not found: %1": "Индекс библиотеки не найден: %1",
+    "Use this library": "Использовать эту библиотеку",
+    "Looking for your driver library": "Поиск библиотеки драйверов",
+    "Checking the disks and USB drives of this computer…": "Проверка дисков и USB-накопителей этого компьютера…",
+    "Choose your driver library": "Выберите библиотеку драйверов",
+    "No driver library was found on this computer. Connect the disk or USB drive that holds it, or choose its folder. It has two folders inside: drivers and index.": "На этом компьютере библиотека драйверов не найдена. Подключите диск или USB-накопитель с ней либо выберите её папку. Внутри находятся две папки: drivers и index.",
+    "Driver library found": "Библиотека драйверов найдена",
+    "It is in this folder:\n%1": "Она находится в этой папке:\n%1",
+    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "В этой папке нет библиотеки драйверов. Выберите папку, в которой находятся drivers и index."
   },
   "driverpackLiteralLabels": 45
 }

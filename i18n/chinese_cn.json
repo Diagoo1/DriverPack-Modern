@@ -957,8 +957,6 @@
     "Choose library…": "选择库…",
     "Design & development · Tarek Sadek  |  0.22.9 Beta": "设计与开发 · Tarek Sadek  |  0.22.9 测试版",
     "This tool needs SDIO indexes or snapshots. DriverPack uses its own SQLite library.": "此工具需要 SDIO 索引或快照。DriverPack 使用自己的 SQLite 库。",
-    "Choose your offline library": "选择您的离线库",
-    "Choose a DriverPack offline library containing index/db.sqlite and drivers.\nNo library is bundled inside this executable.": "请选择包含 index/db.sqlite 和 drivers 的 DriverPack 离线库。\n此可执行文件不附带任何库。",
     "Matching driver packages": "正在匹配驱动程序包",
     "Please wait while the offline library is matched to this computer.": "正在将离线库与此电脑进行匹配，请稍候。",
     "Automatic configuring of": "自动配置",
@@ -1340,7 +1338,6 @@
     "Windows could not open %1.": "Windows 无法打开 %1。",
     "Choose DriverPack library": "选择 DriverPack 库",
     "DriverPack library": "DriverPack 库",
-    "The folder must contain index/db.sqlite and drivers. SDI/SDIO .bin indexes belong to a different project.": "该文件夹必须包含 index/db.sqlite 和 drivers。SDI/SDIO 的 .bin 索引属于另一个项目。",
     "Choose one; two antivirus programs slow each other down": "请只选择一款；同时使用两款防病毒程序会相互拖慢速度",
     "Select or clear available programs": "选择或取消选择可用程序",
     "Select %1": "选择 %1",
@@ -1620,7 +1617,19 @@
     "Manual": "手动",
     "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "驱动包已损坏或不完整。请重新下载。未安装任何内容。",
     "Files saved": "文件已保存",
-    "The driver files are ready in this folder:\n\n%1": "驱动文件已保存在此文件夹中：\n\n%1"
+    "The driver files are ready in this folder:\n\n%1": "驱动文件已保存在此文件夹中：\n\n%1",
+    "The library index is damaged or incomplete. Copy or download the library again.": "驱动库索引已损坏或不完整。请重新复制或下载驱动库。",
+    "Another program is using this library file. Close it, then try again: %1": "另一个程序正在使用此驱动库文件。请将其关闭后重试：%1",
+    "Cannot open this library file: %1": "无法打开此驱动库文件：%1",
+    "The library index was not found: %1": "找不到驱动库索引：%1",
+    "Use this library": "使用此驱动库",
+    "Looking for your driver library": "正在查找驱动库",
+    "Checking the disks and USB drives of this computer…": "正在检查此电脑的磁盘和 U 盘…",
+    "Choose your driver library": "选择驱动库",
+    "No driver library was found on this computer. Connect the disk or USB drive that holds it, or choose its folder. It has two folders inside: drivers and index.": "未在此电脑上找到驱动库。请连接存有驱动库的磁盘或 U 盘，或选择其文件夹。其中包含两个文件夹：drivers 和 index。",
+    "Driver library found": "已找到驱动库",
+    "It is in this folder:\n%1": "位于此文件夹：\n%1",
+    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "此文件夹中没有驱动库。请选择包含 drivers 和 index 的文件夹。"
   },
   "driverpackLiteralLabels": 45
 }

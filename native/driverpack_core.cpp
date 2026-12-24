@@ -55,7 +55,9 @@ struct ReadLock
         value = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), GENERIC_READ, FILE_SHARE_READ, 0,
                             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
         if (value == INVALID_HANDLE_VALUE)
-            fail(QStringLiteral("Cannot lock catalog or archive for read-only use: %1").arg(path));
+            fail((GetLastError() == ERROR_SHARING_VIOLATION
+                      ? QStringLiteral("Another program is using this library file. Close it, then try again: %1")
+                      : QStringLiteral("Cannot open this library file: %1")).arg(QDir::toNativeSeparators(path)));
     }
     ~ReadLock() { CloseHandle(value); }
     Stamp stamp() const
@@ -324,6 +326,8 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
     if (QFileInfo(database).isDir())
         database = QDir(database).filePath(QStringLiteral("db.sqlite"));
     m->database = QFileInfo(database).canonicalFilePath();
+    if (m->database.isEmpty())
+        fail(QStringLiteral("The library index was not found: %1").arg(QDir::toNativeSeparators(database)));
     ReadLock catalogLock(m->database);
     m->databaseStamp = catalogLock.stamp();
     QElapsedTimer queryHeartbeat; queryHeartbeat.start();

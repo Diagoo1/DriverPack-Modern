@@ -953,8 +953,6 @@
     "Choose library…": "Kitaplık seç…",
     "Design & development · Tarek Sadek  |  0.22.9 Beta": "Tasarım ve geliştirme · Tarek Sadek  |  0.22.9 Beta",
     "This tool needs SDIO indexes or snapshots. DriverPack uses its own SQLite library.": "Bu araç SDIO dizinleri veya anlık görüntüleri gerektirir. DriverPack kendi SQLite kitaplığını kullanır.",
-    "Choose your offline library": "Çevrimdışı kitaplığınızı seçin",
-    "Choose a DriverPack offline library containing index/db.sqlite and drivers.\nNo library is bundled inside this executable.": "index/db.sqlite dosyasını ve drivers klasörünü içeren bir DriverPack çevrimdışı kitaplığı seçin.\nBu yürütülebilir dosyanın içinde kitaplık bulunmaz.",
     "Matching driver packages": "Sürücü paketleri eşleştiriliyor",
     "Please wait while the offline library is matched to this computer.": "Çevrimdışı kitaplık bu bilgisayarla eşleştirilirken lütfen bekleyin.",
     "Automatic configuring of": "Otomatik yapılandırma:",
@@ -1337,7 +1335,6 @@
     "Windows could not open %1.": "Windows şunu açamadı: %1.",
     "Choose DriverPack library": "DriverPack kitaplığını seçin",
     "DriverPack library": "DriverPack kitaplığı",
-    "The folder must contain index/db.sqlite and drivers. SDI/SDIO .bin indexes belong to a different project.": "Klasör index/db.sqlite ve drivers öğelerini içermelidir. SDI/SDIO .bin dizinleri farklı bir projeye aittir.",
     "Choose one; two antivirus programs slow each other down": "Yalnızca birini seçin; iki virüsten koruma programı birbirini yavaşlatır",
     "Select or clear available programs": "Kullanılabilir programları seç veya temizle",
     "Select %1": "Seç: %1",
@@ -1618,7 +1615,19 @@
     "Manual": "El ile",
     "The driver package is damaged or incomplete. Download it again. Nothing was installed.": "Sürücü paketi bozuk veya eksik. Yeniden indirin. Hiçbir şey yüklenmedi.",
     "Files saved": "Dosyalar kaydedildi",
-    "The driver files are ready in this folder:\n\n%1": "Sürücü dosyaları bu klasörde hazır:\n\n%1"
+    "The driver files are ready in this folder:\n\n%1": "Sürücü dosyaları bu klasörde hazır:\n\n%1",
+    "The library index is damaged or incomplete. Copy or download the library again.": "Kitaplık dizini bozuk veya eksik. Kitaplığı yeniden kopyalayın veya indirin.",
+    "Another program is using this library file. Close it, then try again: %1": "Bu kitaplık dosyasını başka bir program kullanıyor. Kapatıp yeniden deneyin: %1",
+    "Cannot open this library file: %1": "Bu kitaplık dosyası açılamıyor: %1",
+    "The library index was not found: %1": "Kitaplık dizini bulunamadı: %1",
+    "Use this library": "Bu kitaplığı kullan",
+    "Looking for your driver library": "Sürücü kitaplığınız aranıyor",
+    "Checking the disks and USB drives of this computer…": "Bu bilgisayarın diskleri ve USB sürücüleri denetleniyor…",
+    "Choose your driver library": "Sürücü kitaplığınızı seçin",
+    "No driver library was found on this computer. Connect the disk or USB drive that holds it, or choose its folder. It has two folders inside: drivers and index.": "Bu bilgisayarda sürücü kitaplığı bulunamadı. Kitaplığın bulunduğu diski veya USB sürücüyü bağlayın ya da klasörünü seçin. İçinde iki klasör vardır: drivers ve index.",
+    "Driver library found": "Sürücü kitaplığı bulundu",
+    "It is in this folder:\n%1": "Şu klasörde:\n%1",
+    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "Bu klasörde sürücü kitaplığı yok. drivers ve index klasörlerini içeren klasörü seçin."
   },
   "driverpackLiteralLabels": 45
 }

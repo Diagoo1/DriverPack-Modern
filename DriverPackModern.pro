@@ -60,7 +60,7 @@ HEADERS += \
     src/origin_languages.h \
     src/device_scanner.h \
     src/engine_bridge.h \
-    src/origin_worker.h \
+    src/origin_worker.h src/library_finder.h \
     native/origin_api.h \
     src/premium_popover.h \
     src/device_model.h \

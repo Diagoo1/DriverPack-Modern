@@ -15,6 +15,16 @@
 namespace driverpack
 {
 static void fail(const QString &message) { throw std::runtime_error(message.toUtf8().constData()); }
+// An interrupted copy or download is the usual cause; say what to do instead of naming SQLite.
+static bool damaged(sqlite3 *database)
+{
+    const int code = sqlite3_errcode(database) & 0xFF;
+    return code == SQLITE_CORRUPT || code == SQLITE_NOTADB;
+}
+static QString damagedIndex()
+{
+    return QStringLiteral("The library index is damaged or incomplete. Copy or download the library again.");
+}
 static QString text(sqlite3_stmt *stmt, int col)
 {
     const unsigned char *value = sqlite3_column_text(stmt, col);
@@ -44,7 +54,7 @@ Catalog::Catalog(const QString &file, const std::function<void()> &checkpoint, q
 {
     QFile header(m_path);
     if (!header.open(QIODevice::ReadOnly) || header.read(16) != QByteArray("SQLite format 3\0", 16))
-        fail(QStringLiteral("DriverPack index is not a SQLite database."));
+        fail(damagedIndex());
     header.close();
     if (sqlite3_open_v2(m_path.toUtf8().constData(), &m_db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, 0) !=
         SQLITE_OK)
@@ -68,7 +78,8 @@ Catalog::Catalog(const QString &file, const std::function<void()> &checkpoint, q
     if (sqlite3_prepare_v2(m_db, sql, -1, &schema.value, 0) != SQLITE_OK)
     {
         const QString error =
-            QStringLiteral("Unsupported DriverPack index schema: ") + QString::fromUtf8(sqlite3_errmsg(m_db));
+            damaged(m_db) ? damagedIndex()
+                          : QStringLiteral("Unsupported DriverPack index schema: ") + QString::fromUtf8(sqlite3_errmsg(m_db));
         sqlite3_close(m_db);
         m_db = 0;
         fail(error);
@@ -156,8 +167,8 @@ QVector<Match> Catalog::find(const QString &hardwareId, const QString &system, i
     if (m_checkpointError) std::rethrow_exception(m_checkpointError);
     if (m_budgetExceeded) fail(QStringLiteral("Catalog query exceeded its processing budget; the index may be unsuitable."));
     if (result != SQLITE_DONE)
-        fail(QStringLiteral("Catalog query failed: ") +
-             QString::fromUtf8(sqlite3_errmsg(m_db)));
+        fail(damaged(m_db) ? damagedIndex()
+                           : QStringLiteral("Catalog query failed: ") + QString::fromUtf8(sqlite3_errmsg(m_db)));
     return matches;
 }
 bool originalDriverClassVisible(const Match &match)

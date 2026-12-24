@@ -180,12 +180,35 @@ int DriverPackShell::capture(const QString &folder)
     QMetaObject::invokeMethod(m_engine,"engineError",Qt::DirectConnection,Q_ARG(QString,errorFixture));events(100);
     if (!m_loadBar->isHidden() || m_loadDetail->toPlainText()!=errorFixture) return 157;
     grab().save(QDir(folder).filePath(QStringLiteral("library-error.png")));
+    m_loadDetail->hide();
+    // Both answers of the library search.
+    for (const QString &found : {QString(), QStringLiteral("D:/Programs/DriverPack Offline Library")})
+    {
+        showMissingLibrary(found);events(60);
+        const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
+        // The prominent button must be the one that helps, and every word must fit.
+        if (buttons.size() != 2 || buttons.at(0)->property("purpose").toString() != (found.isEmpty() ? QStringLiteral("choose") : QStringLiteral("use")))
+            return 232;
+        for (auto button : buttons)
+            if (button->isHidden() || button->fontMetrics().width(button->text()) > button->width() - 40)
+                return 233;
+        if (m_loadText->height() < m_loadText->heightForWidth(m_loadText->width()))
+            return 234;
+        grab().save(QDir(folder).filePath(found.isEmpty() ? QStringLiteral("library-missing.png") : QStringLiteral("library-found.png")));
+    }
+    m_loading->setProperty("foundLibrary", QVariant());
     if(QCoreApplication::arguments().contains(QStringLiteral("--capture-library-states")))return 0;
     beginScan();
     for (int i = 0; i < 500 && m_engine->isBusy(); ++i)
         events(40);
     if (!m_catalog->nativeSnapshot().generation)
+    {
+        // Without a library the program searches for one; keep what it then offers.
+        for (int i = 0; i < 150 && m_loading->property("foundLibrary").isNull(); ++i)
+            events(40);
+        grab().save(QDir(folder).filePath(QStringLiteral("library-search.png")));
         return 51;
+    }
     m_catalog->selectAll(false);
     // Regression: Select recommended must also replace a prior manual remote
     // downgrade, rather than retaining it alongside newly recommended items.

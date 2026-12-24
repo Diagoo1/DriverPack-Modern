@@ -3,6 +3,7 @@
 // screen/workflow reference; no original JavaScript or HTA is executed here.
 // This file holds the window, start page and navigation; the pages are in shell_*.cpp.
 #include "shell_fetch.h"
+#include "library_finder.h"
 
 QString DriverPackShell::t(const char *en, const char *ar) const
 {
@@ -172,9 +173,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                 }
                 else
                 {
-                    for (auto button :
-                         m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")))
-                        button->show();
+                    recoveryButtons(QStringLiteral("scan"), QStringLiteral("choose"));
                     m_root->setCurrentWidget(m_loading);
                     emit workspaceReady();
                     m_header->show();
@@ -652,8 +651,14 @@ void DriverPackShell::rebuild()
             : QStringLiteral("QPushButton{background:rgba(255,255,255,24);color:#e8ffff;border:0;border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,38);} QPushButton:pressed{background:rgba(255,255,255,40);}")));
         commands->addWidget(button,1);
     }
-    connect(retry,&QPushButton::clicked,this,[this](){beginScan();});
-    connect(browse,&QPushButton::clicked,this,[this](){chooseLibrary();});body->addSpacing(12);body->addLayout(commands);
+    for(auto button:{retry,browse})
+        connect(button,&QPushButton::clicked,this,[this,button](){
+            const QString purpose=button->property("purpose").toString();
+            if(purpose==QStringLiteral("choose"))chooseLibrary();
+            else if(purpose==QStringLiteral("use"))openLibrary(m_loading->property("foundLibrary").toString());
+            else beginScan();
+        });
+    body->addSpacing(12);body->addLayout(commands);
     auto centered = new QHBoxLayout;centered->addStretch(1);centered->addWidget(content,100);centered->addStretch(1);
     loading->addLayout(centered);loading->addStretch(2);
     auto credit = copy(t("Design & development · Tarek Sadek  |  0.22.9 Beta", "تصميم وتطوير · طارق صادق  |  0.22.9 بيتا"),m_loading);
@@ -754,6 +759,61 @@ void DriverPackShell::applyOptions()
     p.keepTempFiles = !m_settings->value(QStringLiteral("driverpack/removeTemp"), false).toBool();
     m_engine->setSessionOptions(p);
 }
+// The two buttons of the loading page; the first one is the prominent one.
+void DriverPackShell::recoveryButtons(const QString &first, const QString &second)
+{
+    const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
+    for (int i = 0; i < buttons.size(); ++i)
+    {
+        const QString purpose = i ? second : first;
+        buttons.at(i)->setProperty("purpose", purpose);
+        buttons.at(i)->setText(purpose == QStringLiteral("use")      ? t("Use this library", "استخدام هذه المكتبة")
+                               : purpose == QStringLiteral("choose") ? t("Choose library…", "اختيار المكتبة…")
+                                                                     : t("Scan again", "إعادة الفحص"));
+        buttons.at(i)->show();
+    }
+}
+void DriverPackShell::lookForLibrary()
+{
+    for (auto button : m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")))
+        button->hide();
+    m_root->setCurrentWidget(m_loading);
+    emit workspaceReady();
+    m_header->show();
+    m_loadBar->setRange(0, 0);
+    m_loadHeading->setText(t("Looking for your driver library", "جارٍ البحث عن مكتبة التعريفات"));
+    m_loadText->setText(t("Checking the disks and USB drives of this computer…", "جارٍ مراجعة أقراص الجهاز وفلاشات USB…"));
+    if (findChild<QObject *>(QStringLiteral("libraryFinder"), Qt::FindDirectChildrenOnly))
+        return;
+    auto finder = new LibraryFinder(this);
+    finder->setObjectName(QStringLiteral("libraryFinder"));
+    connect(finder, &QThread::finished, this,
+            [this, finder]()
+            {
+                finder->setObjectName(QString());
+                finder->deleteLater();
+                showMissingLibrary(finder->found);
+            });
+    finder->start();
+}
+void DriverPackShell::showMissingLibrary(const QString &found)
+{
+    m_loadBar->hide();
+    m_loading->setProperty("foundLibrary", found);
+    if (found.isEmpty())
+    {
+        m_loadHeading->setText(t("Choose your driver library", "اختر مكتبة التعريفات"));
+        m_loadText->setText(t("No driver library was found on this computer. Connect the disk or USB drive that holds it, "
+                              "or choose its folder. It has two folders inside: drivers and index.",
+                              "لم نعثر على مكتبة تعريفات على هذا الجهاز. وصّل القرص أو الفلاشة التي تحتويها، أو اختر مجلدها. "
+                              "بداخلها مجلدان: drivers وindex."));
+        recoveryButtons(QStringLiteral("choose"), QStringLiteral("scan"));
+        return;
+    }
+    m_loadHeading->setText(t("Driver library found", "عثرنا على مكتبة تعريفات"));
+    m_loadText->setText(t("It is in this folder:\n%1", "موجودة في هذا المجلد:\n%1").arg(ltr(QDir::toNativeSeparators(found))));
+    recoveryButtons(QStringLiteral("use"), QStringLiteral("choose"));
+}
 void DriverPackShell::beginScan()
 {
     if (busy())
@@ -763,17 +823,7 @@ void DriverPackShell::beginScan()
     m_loadDetail->clear();m_loadDetail->hide();m_loadBar->show();
     if (!QFileInfo(QDir(m_library).filePath(QStringLiteral("index/db.sqlite"))).isFile())
     {
-        for (auto button : m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")))
-            button->show();
-        m_root->setCurrentWidget(m_loading);
-        emit workspaceReady();
-        m_header->show();
-        m_loadBar->hide();
-        m_loadHeading->setText(t("Choose your offline library", "اختر مكتبتك الأوفلاين"));
-        m_loadText->setText(t("Choose a DriverPack offline library containing index/db.sqlite and "
-                              "drivers.\nNo library is bundled inside this executable.",
-                              "اختر مكتبة درايفر باك أوفلاين التي تحتوي index/db.sqlite ومجلد drivers.\nملف "
-                              "التشغيل لا يحتوي حزم التعريفات الكبيرة."));
+        lookForLibrary();
         return;
     }
     m_catalog->invalidateNative();
