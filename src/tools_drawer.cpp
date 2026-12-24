@@ -17,6 +17,32 @@
 #include <QFrame>
 #include <QFont>
 #include <QPainterPath>
+#include <QStyleOptionToolButton>
+#include <QStylePainter>
+
+namespace
+{
+// Leaves a gap between the icon and the label, and shows "&" as written.
+class DrawerRow : public QToolButton
+{
+  public:
+    explicit DrawerRow(QWidget *parent) : QToolButton(parent) {}
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QStylePainter painter(this);
+        QStyleOptionToolButton option;
+        initStyleOption(&option);
+        option.text.replace(QLatin1Char('&'), QStringLiteral("&&"));
+        option.text.prepend(QString(3, QChar(0x00a0)));
+        if (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange))
+            option.state |= QStyle::State_MouseOver;
+        option.state &= ~QStyle::State_HasFocus;
+        painter.drawComplexControl(QStyle::CC_ToolButton, option);
+    }
+};
+} // namespace
 
 ToolsDrawer::ToolsDrawer(QWidget *parent)
     : QWidget(parent), m_panel(new QWidget(this)), m_title(0), m_close(0),
@@ -78,7 +104,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     addRow(stack, QStringLiteral("restore"), QStringLiteral("Create Restore Point"),
            QString::fromUtf8("إنشاء نقطة استعادة"), QStringLiteral("restore"));
     addRow(stack, QStringLiteral("previous-driver"), QStringLiteral("Restore a previous driver"),
-           QString::fromUtf8("الرجوع لتعريف سابق"), QStringLiteral("restore"));
+           QString::fromUtf8("الرجوع لتعريف سابق"), QStringLiteral("refresh"));
     addRow(stack, QStringLiteral("updates"), QStringLiteral("Download indexes & packages"),
            QString::fromUtf8("تنزيل الفهارس والحزم"), QStringLiteral("install"));
     addRow(stack, QStringLiteral("backup"), QStringLiteral("Backup installed drivers (DISM)"),
@@ -148,17 +174,17 @@ void ToolsDrawer::addHeading(QVBoxLayout *layout, const QString &english, const 
 void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString &english,
                          const QString &arabic, const QString &symbol, bool enabled)
 {
-    QToolButton *row = new QToolButton(m_panel);
+    QToolButton *row = new DrawerRow(m_panel);
     row->setObjectName(QStringLiteral("toolsDrawerRow"));
     row->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     row->setAutoRaise(false);
     row->setMouseTracking(true);
     row->setAttribute(Qt::WA_Hover);
     row->setStyleSheet(Theme::tinted(
-        QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:#ddf3f1;border:1px solid "
-                       "transparent;border-radius:12px;text-align:left;padding:0 22px;margin:2px 10px;} "
-                       "QToolButton#toolsDrawerRow:hover:enabled{background:#175e6c;color:white;border-color:"
-                       "#377b86;} QToolButton#toolsDrawerRow:pressed:enabled{background:#087e88;} "
+        QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:#ddf3f1;border:0;"
+                       "border-radius:12px;text-align:left;padding:0 22px;margin:2px 10px;} "
+                       "QToolButton#toolsDrawerRow:hover:enabled{background:#175e6c;color:white;"
+                       "} QToolButton#toolsDrawerRow:pressed:enabled{background:#087e88;} "
                        "QToolButton#toolsDrawerRow:disabled{color:#6d99a0;}")));
     row->setText(english);
     row->setToolTip(english);

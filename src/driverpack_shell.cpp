@@ -238,7 +238,18 @@ class ProjectTable : public QTreeWidget
         }
         if (event->type() == QEvent::MouseMove || event->type() == QEvent::Leave)
             viewport()->update();
-        return QTreeWidget::viewportEvent(event);
+        const bool handled = QTreeWidget::viewportEvent(event);
+        const QString hint = event->type() == QEvent::Paint && !topLevelItemCount()
+                                 ? property("emptyText").toString()
+                                 : QString();
+        if (!hint.isEmpty())
+        {
+            QPainter painter(viewport());
+            painter.setPen(Theme::color("muted", Theme::isDark(this)));
+            painter.drawText(viewport()->rect().adjusted(24, 12, -24, -12),
+                             Qt::AlignCenter | Qt::TextWordWrap, hint);
+        }
+        return handled;
     }
     void mouseDoubleClickEvent(QMouseEvent *event) Q_DECL_OVERRIDE
     {
@@ -313,9 +324,11 @@ class ProjectTable : public QTreeWidget
             int used = 0;
             for (int col = 0; col < columnCount(); ++col)
             {
-                const int size = col == columnCount() - 1 ? qMax(90, available - used)
-                                                          : (total ? available * wanted[col] / total
-                                                                   : available / qMax(1, columnCount()));
+                // Columns keep the width their text needs; a wide table scrolls instead of
+                // cutting every value.
+                const int size = col == columnCount() - 1 ? qMax(wanted[col], available - used)
+                                 : total > available      ? wanted[col]
+                                                          : available * wanted[col] / qMax(1, total);
                 setColumnWidth(col, size);
                 used += size;
             }
@@ -563,19 +576,21 @@ class PillTabBar : public QTabBar
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Theme::tint(QColor(dark ? "#1d3646" : "#e3eef0")));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(0, 1, 0, -3), 16, 16);
         for (int i = 0; i < count(); ++i)
-        {
-            const QRectF area = face(i);
-            const bool hover = area.contains(mapFromGlobal(QCursor::pos()));
-            painter.setPen(QPen(Theme::color("border", dark), 1));
-            painter.setBrush(Theme::color(hover ? "elevated" : "surface", dark));
-            painter.drawRoundedRect(area, 13, 13);
-        }
+            if (i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())))
+            {
+                painter.setBrush(dark ? QColor(255, 255, 255, 14) : QColor(255, 255, 255, 120));
+                painter.drawRoundedRect(face(i), 12, 12);
+            }
         if (!highlight.isEmpty())
         {
-            painter.setPen(QPen(Theme::color("accent", dark), 1));
-            painter.setBrush(dark ? Theme::tint(QColor("#225261")) : Theme::tint(QColor("#d9eeec")));
-            painter.drawRoundedRect(highlight, 13, 13);
+            painter.setBrush(QColor(0, 0, 0, dark ? 40 : 14));
+            painter.drawRoundedRect(highlight.translated(0, 1.5), 12, 12);
+            painter.setBrush(dark ? Theme::tint(QColor("#33596c")) : QColor(Qt::white));
+            painter.drawRoundedRect(highlight, 12, 12);
         }
         for (int i = 0; i < count(); ++i)
         {
@@ -585,14 +600,14 @@ class PillTabBar : public QTabBar
             label.setWeight(i == currentIndex() ? QFont::DemiBold : QFont::Normal);
             painter.setFont(label);
             painter.setPen(Theme::color(i == currentIndex() ? "text" : "muted", dark));
-            const int gap = count() > 4 ? 10 : 15;
-            const QRect iconRect(rtl ? area.right() - gap - 20 : area.left() + gap, area.center().y() - 10,
-                                 20, 20);
-            tabIcon(i).paint(&painter, iconRect);
-            const QRectF textArea = area.adjusted(rtl ? 8 : gap + 25, 0, rtl ? -gap - 25 : -8, 0);
-            painter.drawText(
-                textArea, Qt::AlignCenter,
-                painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight, qMax(1, int(textArea.width()))));
+            const QString caption = painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight,
+                                                                     qMax(1, int(area.width()) - 44));
+            const int textWidth = painter.fontMetrics().width(caption) + 2;
+            const qreal start = area.center().x() - (textWidth + 28) / 2.;
+            tabIcon(i).paint(&painter, QRect(qRound(rtl ? start + textWidth + 8 : start),
+                                             qRound(area.center().y()) - 10, 20, 20));
+            painter.drawText(QRectF(rtl ? start : start + 28, area.top(), textWidth, area.height()),
+                             Qt::AlignCenter, caption);
         }
     }
 };
@@ -867,7 +882,7 @@ class DrpSwitch : public QCheckBox
     }
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
-        return QSize(62 + fontMetrics().width(text()), qMax(28, fontMetrics().height() + 6));
+        return QSize(text().isEmpty() ? 50 : 62 + fontMetrics().width(text()), qMax(28, fontMetrics().height() + 6));
     }
 
   protected:
@@ -957,9 +972,9 @@ class HeroButton : public QPushButton
         painter.setRenderHint(QPainter::Antialiasing);
         if (!isEnabled())
             painter.setOpacity(.45);
-        painter.setPen(QPen(QColor(255, 255, 255, qRound(70 + amount * 80)), 1));
-        painter.setBrush(QColor(255, 255, 255, qRound(15 + amount * 35 + (isDown() ? 20 : 0))));
-        painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 12, 12);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(255, 255, 255, qRound(36 + amount * 34 + (isDown() ? 20 : 0))));
+        painter.drawRoundedRect(QRectF(rect()), 12, 12);
         QFont face = font();
         face.setPixelSize(14);
         painter.setFont(face);
@@ -1115,12 +1130,24 @@ class IconTextButton : public QPushButton
         initStyleOption(&option);
         if (!option.icon.isNull() && !option.text.isEmpty())
             option.text.prepend(gap());
+        // Keyboard focus looks like hover; no outline is drawn around the button.
+        if (hasFocus() && isEnabled() && window()->testAttribute(Qt::WA_KeyboardFocusChange))
+            option.state |= QStyle::State_MouseOver;
+        option.state &= ~QStyle::State_HasFocus;
         painter.drawControl(QStyle::CE_PushButton, option);
     }
 
   private:
     static QString gap() { return QString(2, QChar(0x00a0)); }
 };
+QLabel *countChip(int count, QWidget *parent)
+{
+    auto chip = new QLabel(QString::number(count), parent);
+    chip->setObjectName(QStringLiteral("sectionCount"));
+    chip->setAlignment(Qt::AlignCenter);
+    chip->setFixedHeight(26);
+    return chip;
+}
 QString deviceIcon(const QString &value)
 {
     const QString s = value.toLower();
@@ -1178,7 +1205,7 @@ QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
     b->setCursor(Qt::PointingHandCursor);
     b->setToolTip(s);
     b->setAccessibleName(s);
-    b->setMinimumHeight(primary ? 64 : 38);
+    b->setMinimumHeight(primary ? 54 : 40);
     return b;
 }
 QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
@@ -1192,8 +1219,8 @@ QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
     auto body = new QWidget(scroll);
     body->setObjectName(QStringLiteral("drpBody"));
     *layout = new QVBoxLayout(body);
-    (*layout)->setContentsMargins(34, 30, 34, 36);
-    (*layout)->setSpacing(24);
+    (*layout)->setContentsMargins(28, 22, 28, 30);
+    (*layout)->setSpacing(16);
     scroll->setWidget(body);
     host->addWidget(scroll);
     return body;
@@ -1490,26 +1517,32 @@ void DriverPackShell::appearance()
                             : m_dark ? QStringLiteral("#182d3b")
                                      : QStringLiteral("#ffffff"),
                   row = custom   ? Theme::color("elevated", m_dark).name()
-                        : m_dark ? QStringLiteral("#203b4b")
-                                 : QStringLiteral("#f7f6f4"),
+                        : m_dark ? QStringLiteral("#1d3646")
+                                 : QStringLiteral("#ffffff"),
                   ink = custom   ? Theme::color("text", m_dark).name()
                         : m_dark ? QStringLiteral("#ecf5fa")
                                  : QStringLiteral("#163e59"),
                   muted = custom   ? Theme::color("muted", m_dark).name()
                           : m_dark ? QStringLiteral("#adc2cf")
-                                   : QStringLiteral("#82919b"),
+                                   : QStringLiteral("#5f7280"),
                   line = custom   ? Theme::color("border", m_dark).name()
                          : m_dark ? QStringLiteral("#3a5260")
                                   : QStringLiteral("#d9dbdd"),
                   hover = custom   ? Theme::color("elevated", m_dark).name()
                           : m_dark ? QStringLiteral("#284f61")
-                                   : QStringLiteral("#edf7f8");
+                                   : QStringLiteral("#edf7f8"),
+                  button = custom   ? Theme::color("elevated", m_dark).name()
+                           : m_dark ? QStringLiteral("#2a4a5b")
+                                    : QStringLiteral("#e3eef0"),
+                  buttonHover = custom   ? Theme::color("border", m_dark).name()
+                                : m_dark ? QStringLiteral("#375f73")
+                                         : QStringLiteral("#d0e4e6");
     QString sheet =
         QStringLiteral(
             "QWidget#driverPackShell,QWidget#drpBody,QWidget#drpStart,QWidget#drpLoading,QWidget#drpFinal "
             "{background:%1;color:%2;}"
             "QWidget {color:%2;font-size:15px;} QLabel {background:transparent;} QLabel#title "
-            "{font-size:29px;font-weight:400;} QLabel#startTitle {font-size:38px;font-weight:300;} "
+            "{font-size:27px;font-weight:600;} QLabel#startTitle {font-size:38px;font-weight:300;} "
             "QLabel#section {font-size:21px;font-weight:600;} QLabel#caption {color:%3;font-size:13px;} "
             "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:17px;} "
             "QLabel#heading {font-size:20px;font-weight:600;}"
@@ -1527,26 +1560,29 @@ void DriverPackShell::appearance()
             "rgba(255,255,255,36);background:transparent;color:#c3d6e1;text-align:left;padding:17px;font-"
             "size:14px;} QPushButton#drpBottom:hover{background:rgba(255,255,255,24);color:white;}"
             "QPushButton#drpPrimary{border:0;border-radius:12px;background:qlineargradient(x1:0,y1:0,x2:1,y2:"
-            "0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:10px 24px;font-size:22px;font-weight:400;} "
+            "0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:10px 24px;font-size:18px;font-weight:600;} "
             "QPushButton#drpPrimary:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
             "#00768d,stop:1 #00a596);} QPushButton#drpPrimary:disabled{background:%7;color:%3;}"
-            "QPushButton#loadingRecovery{border:1px solid %4;border-radius:12px;padding:8px "
-            "16px;background:%1;color:%2;} "
-            "QPushButton#drpAction{border:1px solid %4;border-radius:12px;background:%1;color:%2;padding:7px "
-            "16px;} QPushButton#drpAction:hover{border-color:#00a5ac;background:%5;} "
+            "QPushButton#loadingRecovery{border:0;border-radius:12px;padding:8px "
+            "16px;background:%8;color:%2;} "
+            "QPushButton{outline:0;} "
+            "QPushButton#drpAction{border:0;border-radius:12px;background:%8;color:%2;padding:8px "
+            "17px;} QPushButton#drpAction:hover{background:%9;} "
             "QPushButton#drpAction:disabled{color:%3;background:%7;} "
             "QPushButton#link{background:transparent;border:0;color:#21a9c5;text-align:left;padding:0;} "
             "QPushButton#link:hover{color:#00b9b0;}"
             "QWidget#drpStartReview{background:%6;border:1px solid %4;border-radius:22px;} "
             "QFrame#drpRow{background:%1;border:1px solid %4;border-radius:16px;} "
-            "QFrame#drpRow:hover{background:%5;border-color:#58b7bc;} "
-            "QWidget#drpGroup{background:%5;border:1px solid %4;border-radius:14px;} "
+            "QFrame#drpRow:hover{background:%5;} "
+            "QWidget#drpGroup{background:transparent;border:0;} "
+            "QLabel#sectionCount{background:%8;color:%2;border-radius:10px;padding:0 10px;font-size:13px;font-"
+            "weight:600;} "
             "QWidget#drpSetting,QWidget#drpCard{background:%1;border:1px solid %4;border-bottom:2px solid "
             "%4;border-radius:18px;} "
             "QScrollArea,QScrollArea>QWidget>QWidget{background:%1;border:0;}"
             "QCheckBox{background:transparent;spacing:10px;} "
             "QCheckBox::indicator{width:19px;height:19px;border:1px solid "
-            "%3;border-radius:3px;background:%1;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
+            "%3;border-radius:5px;background:%1;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
             "solid #00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QCheckBox::indicator:disabled{border-color:%4;background:%7;}"
             "QTreeView::indicator{width:18px;height:18px;border:1px solid %3;border-radius:4px;background:%1;} "
@@ -1574,7 +1610,8 @@ void DriverPackShell::appearance()
             "QSlider::handle:horizontal{background:%1;border:1px solid "
             "%4;width:28px;border-radius:15px;margin:-13px 0;}")
             .arg(surface, ink, muted, line, hover, row,
-                 m_dark ? QStringLiteral("#294653") : QStringLiteral("#edf0f1"));
+                 m_dark ? QStringLiteral("#294653") : QStringLiteral("#edf0f1"))
+            .arg(button, buttonHover);
     if (custom)
     {
         sheet.replace(QStringLiteral("#075080"), Theme::color("headerStart").name());
@@ -1641,16 +1678,31 @@ void DriverPackShell::appearance()
     sheet += QStringLiteral("QListWidget#diagnosticNavigation{background:transparent;border:0;padding:4px;} "
                             "QListWidget#diagnosticNavigation::item{background:%1;border:1px solid "
                             "%2;border-radius:12px;padding:9px;color:%3;} "
-                            "QListWidget#diagnosticNavigation::item:selected{background:%4;color:%3;border-"
-                            "color:#27aaa5;} QListWidget#diagnosticNavigation::item:hover{background:%4;}")
+                            "QListWidget#diagnosticNavigation::item:selected{background:%4;color:%3;} QListWidget#diagnosticNavigation::item:hover{background:%4;}")
                  .arg(Theme::color("surface", m_dark).name(), line, ink,
                       m_dark ? QStringLiteral("#225261") : QStringLiteral("#def1ee"));
-    sheet += QStringLiteral("QPushButton[projectAction=\"true\"]{border:1px solid "
-                            "%1;border-radius:12px;background:%2;color:%3;padding:7px 16px;} "
-                            "QPushButton[projectAction=\"true\"]:hover{background:%4;border-color:#00aaa9;} "
-                            "QPushButton[projectAction=\"true\"]:disabled{color:%5;}")
-                 .arg(line, Theme::color("surface", m_dark).name(), ink,
-                      m_dark ? QStringLiteral("#294e60") : QStringLiteral("#eaf6f4"), muted);
+    sheet += QStringLiteral("QPushButton[projectAction=\"true\"]{border:0;border-radius:12px;background:%1;color:%2;"
+                            "padding:8px 17px;} "
+                            "QPushButton[projectAction=\"true\"]:hover{background:%3;} "
+                            "QPushButton[projectAction=\"true\"]:pressed{background:%4;} "
+                            "QPushButton[projectAction=\"true\"]:disabled{color:%5;background:%6;}")
+                 .arg(button, ink, buttonHover, m_dark ? QStringLiteral("#41708a") : QStringLiteral("#bfdadd"),
+                      muted, m_dark ? QStringLiteral("#223d4b") : QStringLiteral("#edf0f1"));
+    // The one button that finishes a dialog.
+    sheet += QStringLiteral(
+                 "QPushButton[mainAction=\"true\"]{border:0;border-radius:12px;background:qlineargradient(x1:0,"
+                 "y1:0,x2:1,y2:0,stop:0 #00849b,stop:1 #00b5a6);color:white;padding:8px 17px;font-weight:600;} "
+                 "QPushButton[mainAction=\"true\"]:hover{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+                 "stop:0 #00768d,stop:1 #00a596);} "
+                 "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
+                 .arg(m_dark ? QStringLiteral("#223d4b") : QStringLiteral("#edf0f1"), muted);
+    sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
+    // On the gradient page header the main button is white.
+    sheet += QStringLiteral("QWidget#pageHero QPushButton#drpPrimary{background:#ffffff;color:#0b5c66;} "
+                            "QWidget#pageHero QPushButton#drpPrimary:hover{background:#d9f3f1;} "
+                            "QWidget#pageHero QPushButton#drpPrimary:pressed{background:#bfe7e4;} "
+                            "QWidget#pageHero QPushButton#drpPrimary:disabled{background:rgba(255,255,255,70);"
+                            "color:rgba(255,255,255,170);}");
     setStyleSheet(Theme::tinted(sheet));
     refreshChrome();
 }
@@ -1739,8 +1791,8 @@ void DriverPackShell::rebuild()
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
         button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
         button->setStyleSheet(Theme::tinted(button==retry
-            ? QStringLiteral("QPushButton{background:#00aaa4;color:white;border:1px solid #20bdb4;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:600;} QPushButton:hover{background:#09b8ad;} QPushButton:pressed{background:#008b87;}")
-            : QStringLiteral("QPushButton{background:rgba(255,255,255,12);color:#e8ffff;border:1px solid rgba(164,232,234,110);border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,28);border-color:#a2e9e5;} QPushButton:pressed{background:rgba(255,255,255,40);}")));
+            ? QStringLiteral("QPushButton{background:#00aaa4;color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:600;} QPushButton:hover{background:#09b8ad;} QPushButton:pressed{background:#008b87;}")
+            : QStringLiteral("QPushButton{background:rgba(255,255,255,24);color:#e8ffff;border:0;border-radius:14px;padding:10px 24px;font-size:16px;} QPushButton:hover{background:rgba(255,255,255,38);} QPushButton:pressed{background:rgba(255,255,255,40);}")));
         commands->addWidget(button,1);
     }
     connect(retry,&QPushButton::clicked,this,[this](){beginScan();});
@@ -2253,7 +2305,8 @@ void DriverPackShell::updateCounts()
             b->setText(count > 0 ? t("Install all  (%1)", "تثبيت الكل  (%1)").arg(count)
                                  : t("Scan this computer", "فحص هذا الكمبيوتر"));
             b->setIcon(VectorIcons::icon(count > 0 ? QStringLiteral("install") : QStringLiteral("scan"),
-                                         Qt::white, 28));
+                                         b == m_primary ? Theme::tint(QColor("#0b5c66")) : QColor(Qt::white),
+                                         24));
             b->setToolTip(count > 0 ? t("Review selected drivers and software before installation",
                                         "مراجعة التعريفات والبرامج المحددة قبل التثبيت")
                                     : t("Scan the computer for matching drivers",
@@ -2353,8 +2406,15 @@ void DriverPackShell::section(QVBoxLayout *box, const QString &title, const QVec
     auto group = new QWidget;
     group->setObjectName(QStringLiteral("drpGroup"));
     auto bar = new QHBoxLayout(group);
-    bar->setContentsMargins(18, 18, 18, 18);
-    bar->addWidget(copy(title, group, "section"), 1);
+    // The group's check box lines up with the check boxes of its rows.
+    bar->setContentsMargins(4, 12, rows.isEmpty() ? 18 : 79, 0);
+    bar->setSpacing(10);
+    auto name = copy(title, group, "section");
+    name->setWordWrap(false);
+    bar->addWidget(name);
+    if (!rows.isEmpty())
+        bar->addWidget(countChip(rows.size(), group), 0, Qt::AlignVCenter);
+    bar->addStretch(1);
     if (!rows.isEmpty())
     {
         auto all = new GroupCheck(group);
@@ -2407,16 +2467,30 @@ void DriverPackShell::buildDrivers(QWidget *page)
     // Keep the card width stable when an expansion first needs scrolling.
     page->findChild<QScrollArea *>()->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     box->setSpacing(12);
-    box->addWidget(copy(t("Drivers for this computer", "تعريفات هذا الكمبيوتر"), body, "title"));
-    box->addSpacing(38);
-    auto header = new QHBoxLayout;
-    m_primary = action(QString(), body, true);
-    m_primary->setMinimumWidth(370);
-    m_primary->setIcon(VectorIcons::icon(QStringLiteral("download"), Qt::white, 32));
-    m_primary->setIconSize(QSize(32, 32));
-    header->addWidget(m_primary, 1);
+    auto hero = new AccentCard(body);
+    hero->setObjectName(QStringLiteral("pageHero"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
+    auto header = new QHBoxLayout(hero);
+    header->setContentsMargins(26, 24, 26, 24);
+    header->setSpacing(24);
+    auto headings = new QVBoxLayout;
+    headings->setSpacing(6);
+    headings->addWidget(copy(t("Drivers for this computer", "تعريفات هذا الكمبيوتر"), hero, "title"));
+    headings->addWidget(copy(t("Choose what to install. Everything is reviewed before it starts.",
+                               "اختر ما تريد تثبيته، وستتم مراجعة كل شيء قبل البدء."),
+                             hero, "caption"));
+    header->addLayout(headings, 1);
+    m_primary = action(QString(), hero, true);
+    m_primary->setMinimumWidth(290);
+    m_primary->setIcon(VectorIcons::icon(QStringLiteral("download"), Theme::tint(QColor("#0b5c66")), 24));
+    m_primary->setIconSize(QSize(24, 24));
+    header->addWidget(m_primary, 0, Qt::AlignVCenter);
+    box->addWidget(hero);
+    box->addSpacing(4);
     connect(m_primary, &QPushButton::clicked, this, [this]() { startInstall(); });
-    auto options = new QVBoxLayout;
+    auto options = new QHBoxLayout;
+    options->setContentsMargins(4, 0, 4, 0);
+    options->setSpacing(28);
     auto installed = new DrpSwitch(
         t("View the installed and alternative drivers", "عرض التعريفات المثبتة والبديلة"), body);
     installed->setObjectName(QStringLiteral("showInstalledToggle"));
@@ -2454,16 +2528,15 @@ void DriverPackShell::buildDrivers(QWidget *page)
             });
     options->addWidget(installed);
     options->addWidget(additional);
-    header->addSpacing(50);
-    header->addLayout(options, 1);
-    box->addLayout(header);
+    options->addStretch(1);
+    box->addLayout(options);
     auto settingsLink = action(t("Software and driver utilities can be enabled or disabled in Settings",
                                  "يمكن تفعيل البرامج وأدوات التعريفات أو إخفاؤها من الإعدادات"),
                                body);
     settingsLink->setObjectName(QStringLiteral("link"));
     connect(settingsLink, &QPushButton::clicked, this, [this]() { expert(5); });
+    settingsLink->setContentsMargins(4, 0, 4, 0);
     box->addWidget(settingsLink);
-    box->addSpacing(10);
     if (m_additional)
     {
         auto fields = action(t("Additional information fields ▾", "حقول المعلومات الإضافية ▾"), body);
@@ -2922,7 +2995,11 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &title, co
     }
     all->setProperty("softwareIds", ids);
     all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
-    static_cast<QHBoxLayout *>(header->layout())->addWidget(all);
+    auto headerLine = static_cast<QHBoxLayout *>(header->layout());
+    if (!rows.isEmpty())
+        headerLine->insertWidget(1, countChip(rows.size(), header), 0, Qt::AlignVCenter);
+    headerLine->insertWidget(0, all);
+    headerLine->setContentsMargins(16, 12, 18, 0);
     connect(all, &QCheckBox::clicked, this,
             [this, all, ids]()
             {
@@ -3043,7 +3120,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     line->addWidget(desc, 4);
     auto legal = new QWidget(row);
     legal->setFixedWidth(108);
-    const QString iconStyle=QStringLiteral("QPushButton{background:transparent;border:1px solid transparent;border-radius:10px;padding:0;} QPushButton:hover:enabled{background:%1;border-color:#62c6c2;} QPushButton:pressed:enabled{background:%2;}").arg(m_dark?QStringLiteral("#315d70"):QStringLiteral("#e2f3f1"),m_dark?QStringLiteral("#3c7182"):QStringLiteral("#ccebe7"));
+    const QString iconStyle=QStringLiteral("QPushButton{background:transparent;border:0;border-radius:10px;padding:0;} QPushButton:hover:enabled{background:%1;} QPushButton:pressed:enabled{background:%2;}").arg(m_dark?QStringLiteral("#315d70"):QStringLiteral("#e2f3f1"),m_dark?QStringLiteral("#3c7182"):QStringLiteral("#ccebe7"));
     auto links = new QHBoxLayout(legal);
     links->setContentsMargins(0, 0, 0, 0);
     links->setSpacing(6);
@@ -3127,24 +3204,38 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     box->setSpacing(12);
-    auto heading = new QHBoxLayout;
-    heading->addWidget(copy(security ? t("Important security software", "برامج الحماية")
-                                     : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
-                            body, "title"),
-                       1);
-    auto add = action(t("Add a program…", "إضافة برنامج…"), body);
+    auto hero = new AccentCard(body);
+    hero->setObjectName(QStringLiteral("pageHero"));
+    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
+    auto header = new QHBoxLayout(hero);
+    header->setContentsMargins(26, 24, 26, 24);
+    header->setSpacing(12);
+    auto headings = new QVBoxLayout;
+    headings->setSpacing(6);
+    headings->addWidget(copy(security
+                                 ? t("Important security software", "برامج الحماية")
+                                 : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
+                             hero, "title"));
+    headings->addWidget(
+        copy(t("Choose the programs you need, then review their local setup wizards. Nothing is added "
+               "automatically.",
+               "اختر البرامج التي تحتاجها ثم راجع مثبتاتها المحلية. لا يُضاف أي برنامج تلقائيًا."),
+             hero, "caption"));
+    header->addLayout(headings, 1);
+    header->addSpacing(12);
+    auto add = action(t("Add a program…", "إضافة برنامج…"), hero);
     add->setObjectName(QStringLiteral("addSoftware"));
-    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Theme::tint(QColor("#00aaa9")), 20));
+    add->setFixedHeight(54);
+    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Qt::white, 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
-    heading->addWidget(add);
-    box->addLayout(heading);
-    box->addSpacing(20);
-    auto header = new QHBoxLayout;
-    m_softwarePrimary = action(QString(), body, true);
-    m_softwarePrimary->setMinimumWidth(420);
-    m_softwarePrimary->setIcon(VectorIcons::icon(QStringLiteral("spark"), Qt::white, 34));
-    m_softwarePrimary->setIconSize(QSize(34, 34));
-    header->addWidget(m_softwarePrimary);
+    header->addWidget(add, 0, Qt::AlignVCenter);
+    m_softwarePrimary = action(QString(), hero, true);
+    m_softwarePrimary->setMinimumWidth(290);
+    m_softwarePrimary->setIcon(
+        VectorIcons::icon(QStringLiteral("spark"), Theme::tint(QColor("#0b5c66")), 24));
+    m_softwarePrimary->setIconSize(QSize(24, 24));
+    header->addWidget(m_softwarePrimary, 0, Qt::AlignVCenter);
+    box->addWidget(hero);
     connect(m_softwarePrimary, &QPushButton::clicked, this,
             [this]()
             {
@@ -3159,14 +3250,6 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
                 startInstall();
                 m_softwareOnly = false;
             });
-    header->addSpacing(30);
-    header->addWidget(
-        copy(t("Choose the programs you need, then review their local setup wizards. Nothing is added "
-               "automatically.",
-               "اختر البرامج التي تحتاجها ثم راجع مثبتاتها المحلية. لا يُضاف أي برنامج تلقائيًا."),
-             body, "caption"),
-        1);
-    box->addLayout(header);
     QVector<int> groupRows;
     for (int i = 0; i < m_programs.size(); ++i)
         if (!m_programs[i].excluded && !m_programs[i].toolkit &&
@@ -3197,7 +3280,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     RoundedDialog dialog(this);
     dialog.setObjectName(QStringLiteral("addProgramDialog"));
     dialog.setWindowTitle(t("Program editor", "تعديل البرامج"));
-    dialog.resize(qMin(650, width() - 60), qMin(660, height() - 60));
+    dialog.resize(qMin(650, width() - 60), qMin(560, height() - 60));
     auto frame = new QVBoxLayout(&dialog);
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
@@ -3218,9 +3301,10 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     auto form = new QGridLayout(formHost);
     form->setContentsMargins(0, 0, 0, 0);
     form->setHorizontalSpacing(16);
-    form->setVerticalSpacing(8);
+    form->setVerticalSpacing(6);
     form->setColumnStretch(0, 1);
     form->setColumnStretch(1, 1);
+    form->setAlignment(Qt::AlignTop);
     int fieldIndex = 0;
     auto field = [&](const QString &label, const QString &hint)
     {
@@ -3228,7 +3312,9 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
         edit->setPlaceholderText(hint);
         const int column = fieldIndex % 2, row = (fieldIndex / 2) * 2;
         ++fieldIndex;
-        form->addWidget(copy(label, formHost, "caption"), row, column);
+        auto title = copy(label, formHost, "caption");
+        title->setContentsMargins(2, row ? 8 : 0, 2, 0);
+        form->addWidget(title, row, column);
         form->addWidget(edit, row + 1, column);
         return edit;
     };
@@ -3269,7 +3355,9 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
         }
         category->setCurrentIndex(at);
     }
-    form->addWidget(copy(t("Category", "الفئة"), formHost, "caption"), 6, 1);
+    auto categoryTitle = copy(t("Category", "الفئة"), formHost, "caption");
+    categoryTitle->setContentsMargins(2, 8, 2, 0);
+    form->addWidget(categoryTitle, 6, 1);
     form->addWidget(category, 7, 1);
     auto scroll = new QScrollArea(content);
     scroll->setObjectName(QStringLiteral("addProgramScroll"));
@@ -3324,6 +3412,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     }
     auto save = action(t("Save program", "حفظ البرنامج"), content);
     save->setObjectName(QStringLiteral("saveCustomProgram"));
+    save->setProperty("mainAction", true);
     commands->addWidget(save);
     box->addLayout(commands);
     connect(save, &QPushButton::clicked, &dialog,
@@ -3581,8 +3670,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                            VectorIcons::icon(QString::fromLatin1(blockIcons[block]), Theme::tint(QColor("#00aaa9")), 22),
                            block == 1 ? t("Activity", "النشاط") : heading->text());
         navigation->setTabToolTip(navigation->count() - 1, heading->text());
-        box->addSpacing(24);
-        box->addWidget(heading);
+        heading->hide();
+        box->addSpacing(8);
         auto compact = new DiagnosticGrid(body);
         compact->setObjectName(QStringLiteral("diagnosticCardGrid"));
         box->addWidget(compact);
@@ -4085,7 +4174,7 @@ class DrpTransferDialog : public RoundedDialog
         box->setSpacing(12);
         auto button = [this](const QString &label, const QString &icon)
         {
-            auto result = new QPushButton(label, this);
+            auto result = new IconTextButton(label, this);
             result->setProperty("projectAction", true);
             result->setObjectName(QStringLiteral("drpAction"));
             result->setMinimumHeight(40);
@@ -4121,7 +4210,8 @@ class DrpTransferDialog : public RoundedDialog
         const char *arab[] = {"تحديد الكل", "لهذا الجهاز فقط", "الشبكة فقط", "إلغاء التحديد"};
         for (int k = 0; k < 4; ++k)
         {
-            auto b = button(tr(en[k], arab[k]), QStringLiteral("check"));
+            const char *symbols[] = {"check", "computer", "network", "close"};
+            auto b = button(tr(en[k], arab[k]), QString::fromLatin1(symbols[k]));
             selectors->addWidget(b);
             selectionButtons << b;
             connect(b, &QPushButton::clicked, this,
@@ -4252,6 +4342,8 @@ class DrpTransferDialog : public RoundedDialog
                     }
                 });
         connect(download, &QPushButton::clicked, this, [this]() { start(false); });
+        tree->setProperty("emptyText", tr("No packages yet. Check for updates to load the list.",
+                                          "لا توجد حزم بعد. ابحث عن تحديثات لتحميل القائمة."));
         connect(tree, &QTreeWidget::itemChanged, this, [this]() { summarize(); });
         connect(worker, &OnlineWorker::activity, this,
                 [this](const QString &s, qint64 done, qint64 total, int published)
@@ -4448,9 +4540,13 @@ void DriverPackShell::buildOffline(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     auto hero = new AccentCard(body);
-    auto heroBox = new QVBoxLayout(hero);
-    heroBox->setContentsMargins(26, 24, 26, 24);
-    heroBox->setSpacing(14);
+    hero->setObjectName(QStringLiteral("pageHero"));
+    auto heroLine = new QHBoxLayout(hero);
+    heroLine->setContentsMargins(26, 24, 26, 24);
+    heroLine->setSpacing(24);
+    auto heroBox = new QVBoxLayout;
+    heroBox->setSpacing(6);
+    heroLine->addLayout(heroBox, 1);
     hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;} QLabel#caption{color:#c8ecec;}")));
     heroBox->addWidget(
         copy(t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"), hero, "title"));
@@ -4459,8 +4555,11 @@ void DriverPackShell::buildOffline(QWidget *page)
                "اختر فئات التعريفات التي تريد إتاحتها دون اتصال بالإنترنت."),
              hero, "caption"));
     box->addWidget(hero);
-    auto download = action(t("Download DriverPack Offline…", "تنزيل درايفر باك أوفلاين…"), body, true);
+    auto download = action(t("Download DriverPack Offline…", "تنزيل درايفر باك أوفلاين…"), hero, true);
     download->setMaximumWidth(520);
+    download->setIcon(VectorIcons::icon(QStringLiteral("download"), Theme::tint(QColor("#0b5c66")), 24));
+    download->setIconSize(QSize(24, 24));
+    heroLine->addWidget(download, 0, Qt::AlignVCenter);
     QString catalogPath = QString::fromUtf8(qgetenv("DRIVERPACK_PREVIEW_CATALOG"));
     if (catalogPath.isEmpty())
         catalogPath =
@@ -4489,7 +4588,6 @@ void DriverPackShell::buildOffline(QWidget *page)
     };
     total();
     connect(download, &QPushButton::clicked, this, [this]() { downloads(true); });
-    box->addWidget(download, 0, Qt::AlignLeading);
     section(box, t("Download parameters", "خيارات التنزيل"));
     auto categoryCard = new SurfaceCard(body);
     categoryCard->setProperty("tone", QStringLiteral("blue"));
@@ -4517,15 +4615,28 @@ void DriverPackShell::buildOffline(QWidget *page)
         categories->addWidget(c, i % 4, i / 4);
     }
     box->addWidget(categoryCard);
+    section(box, t("Local library", "المكتبة المحلية"));
+    auto libraryCard = new SurfaceCard(body);
+    auto libraryBox = new QVBoxLayout(libraryCard);
+    libraryBox->setContentsMargins(24, 20, 24, 24);
+    libraryBox->setSpacing(8);
+    auto location = copy(QDir::toNativeSeparators(m_library), libraryCard, "heading");
+    location->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    libraryBox->addWidget(location);
     auto commands = new QHBoxLayout;
-    auto folder = action(t("Open the Download folder", "فتح مجلد التنزيل"), body);
+    commands->setSpacing(10);
+    auto folder = action(t("Open the Download folder", "فتح مجلد التنزيل"), libraryCard);
+    folder->setIcon(VectorIcons::icon(QStringLiteral("folder"), Theme::tint(QColor("#00aaa9")), 18));
     connect(folder, &QPushButton::clicked, this,
             [this]() { QDesktopServices::openUrl(QUrl::fromLocalFile(m_library)); });
     commands->addWidget(folder);
-    auto library = action(t("Choose library…", "اختيار مكتبة…"), body);
+    auto library = action(t("Choose library…", "اختيار مكتبة…"), libraryCard);
+    library->setIcon(VectorIcons::icon(QStringLiteral("layers"), Theme::tint(QColor("#00aaa9")), 18));
     connect(library, &QPushButton::clicked, this, [this]() { chooseLibrary(); });
     commands->addWidget(library);
-    auto portable = action(t("Copy this offline build to USB…", "نسخ المكتبة الأوفلاين إلى USB…"), body);
+    auto portable =
+        action(t("Copy this offline build to USB…", "نسخ المكتبة الأوفلاين إلى USB…"), libraryCard);
+    portable->setIcon(VectorIcons::icon(QStringLiteral("usb"), Theme::tint(QColor("#00aaa9")), 18));
     connect(portable, &QPushButton::clicked, this,
             [this]()
             {
@@ -4534,14 +4645,15 @@ void DriverPackShell::buildOffline(QWidget *page)
                                     m_arabic);
             });
     commands->addWidget(portable);
-    box->addLayout(commands);
-    section(box, t("Local library", "المكتبة المحلية"));
-    box->addWidget(copy(m_library, body));
+    commands->addStretch(1);
     const QFileInfo db(QDir(m_library).filePath(QStringLiteral("index/db.sqlite")));
-    box->addWidget(copy(
+    libraryBox->addWidget(copy(
         db.exists() ? t("DriverPack SQLite index · %1", "فهرس SQLite لدرايفر باك · %1").arg(bytes(db.size()))
                     : t("No compatible SQLite index selected.", "لم يُحدد فهرس SQLite متوافق."),
-        body, "caption"));
+        libraryCard, "caption"));
+    libraryBox->addSpacing(8);
+    libraryBox->addLayout(commands);
+    box->addWidget(libraryCard);
     box->addWidget(copy(t("The catalog may contain archives without a matching standalone database. A "
                           "library becomes ready only after its compatible index is available.",
                           "قد يحتوي كتالوج التنزيل أرشيفات دون قاعدة بيانات مستقلة مطابقة. تصبح المكتبة "
@@ -4555,10 +4667,14 @@ void DriverPackShell::setting(QVBoxLayout *box, const char *en, const char *ar, 
     auto row = new SurfaceCard(box->parentWidget());
     row->setProperty("tone", QStringLiteral("teal"));
     auto layout = new QHBoxLayout(row);
-    layout->setContentsMargins(22, 20, 22, 24);
+    layout->setContentsMargins(22, 18, 22, 21);
+    layout->setSpacing(18);
     auto labels = new QVBoxLayout;
+    labels->setSpacing(4);
+    labels->addStretch();
     labels->addWidget(copy(t(en, ar), row, "settingTitle"));
     labels->addWidget(copy(t(captionEn, captionAr), row, "caption"));
+    labels->addStretch();
     layout->addLayout(labels, 1);
     auto toggle = new DrpSwitch(QString(), row);
     toggle->setObjectName(key);
@@ -4780,8 +4896,11 @@ void DriverPackShell::buildSettings(QWidget *page)
     {
         auto line = new QHBoxLayout;
         auto labels = new QVBoxLayout;
+        labels->setSpacing(4);
+        labels->addStretch();
         labels->addWidget(copy(title, body, "settingTitle"));
         labels->addWidget(copy(note, body, "caption"));
+        labels->addStretch();
         line->addLayout(labels, 1);
         auto choice = new SearchableLanguageCombo(body);
         choice->setMinimumWidth(300);
@@ -5377,7 +5496,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     summary->addWidget(name);
     summary->addWidget(copy((candidate == 0 ? t("Current installed driver", "التعريف المثبت حاليًا")
                                             : t("Catalog driver", "تعريف من الكتالوج")) +
-                                QStringLiteral(" · ") + c.version,
+                                (c.version.isEmpty() ? QString() : QStringLiteral(" · ") + c.version),
                             hero, "caption"));
     box->addWidget(hero);
     auto scroll = new QScrollArea(content);
@@ -5755,13 +5874,13 @@ void DriverPackShell::installationPage()
     auto headings=new QVBoxLayout;headings->setSpacing(6);
     headings->addWidget(copy(t("Configuring your computer","جارٍ إعداد الكمبيوتر"),hero,"title"));
     m_installText=copy(t("Preparing the selected items…","جارٍ تجهيز العناصر المحددة…"),hero,"caption");headings->addWidget(m_installText);titleLine->addLayout(headings,1);
-    auto count=copy(t("%1 selected items","%1 عناصر محددة").arg(m_resultRows.size()),hero);count->setStyleSheet(Theme::tinted(QStringLiteral("color:white;background:rgba(255,255,255,25);border:1px solid rgba(255,255,255,45);border-radius:12px;padding:9px 14px;font-size:13px;")));titleLine->addWidget(count);heroBox->addLayout(titleLine);
+    auto count=copy(t("Selected items: %1","العناصر المحددة: %1").arg(m_resultRows.size()),hero);count->setStyleSheet(Theme::tinted(QStringLiteral("color:white;background:rgba(255,255,255,36);border:0;border-radius:12px;padding:9px 14px;font-size:13px;")));titleLine->addWidget(count,0,Qt::AlignVCenter);heroBox->addLayout(titleLine);
     m_installBar=new RoundedActivityBar(hero);m_installBar->setObjectName(QStringLiteral("installationProgress"));m_installBar->setProperty("heroProgress",true);m_installBar->setTextVisible(true);m_installBar->setFixedHeight(28);m_installBar->setRange(0,0);heroBox->addWidget(m_installBar);
-    m_elapsedText=copy(QString(),hero,"caption");heroBox->addWidget(m_elapsedText);box->addWidget(hero);
+    m_elapsedText=copy(t("Elapsed: %1:%2","الوقت: %1:%2").arg(QStringLiteral("00"),QStringLiteral("00")),hero,"caption");heroBox->addWidget(m_elapsedText);box->addWidget(hero);
     auto stages=new QHBoxLayout;stages->setSpacing(12);
     const char *names[]={"restoreStage","extractStage","installStage"};
     const QString texts[]={t("01  Restore point","01  نقطة الاستعادة"),t("02  Extract and verify","02  فك الضغط والتحقق"),t("03  Install drivers","03  تثبيت التعريفات")};
-    for(int i=0;i<3;++i){auto tag=copy(texts[i],m_install);tag->setObjectName(QString::fromLatin1(names[i]));tag->setAlignment(Qt::AlignCenter);tag->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(Theme::color("surface",m_dark).name(),Theme::color("text",m_dark).name(),Theme::color("border",m_dark).name())));stages->addWidget(tag,1);}box->addLayout(stages);
+    for(int i=0;i<3;++i){auto tag=copy(texts[i],m_install);tag->setObjectName(QString::fromLatin1(names[i]));tag->setAlignment(Qt::AlignCenter);tag->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:0;border-radius:12px;padding:13px;font-size:14px;font-weight:600;").arg(m_dark?QStringLiteral("#1d3646"):QStringLiteral("#e3eef0"),Theme::color("text",m_dark).name())));stages->addWidget(tag,1);}box->addLayout(stages);
     auto restoreNotice=copy(t("System Restore is disabled. Continuing without a restore point after your confirmation.","استعادة النظام معطّلة. تجري المتابعة بدون نقطة استعادة بعد موافقتك."),m_install);
     restoreNotice->setObjectName(QStringLiteral("restoreBypassNotice"));restoreNotice->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:14px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff4d8"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#79541a"))));restoreNotice->hide();box->addWidget(restoreNotice);
     m_installItems = new ProjectTable(m_install);
@@ -5798,7 +5917,7 @@ void DriverPackShell::installationPage()
             face.setPixelSize(15);face.setWeight(QFont::DemiBold);
             group->setFont(0, face);
             group->setSizeHint(0, QSize(0, 42));
-            group->setForeground(0,QBrush(Theme::color("accent",m_dark)));
+            group->setForeground(0,QBrush(Theme::color("link",m_dark)));
             group->setExpanded(true);
         }
         auto item = new QTreeWidgetItem(group);
@@ -5809,7 +5928,7 @@ void DriverPackShell::installationPage()
     }
     box->addWidget(m_installItems, 1);
     auto cancel = action(t("Stop the remaining queue", "إيقاف باقي القائمة"), m_install);
-    cancel->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::color("accent",m_dark),20));cancel->setFixedHeight(46);
+    cancel->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::color("link",m_dark),20));cancel->setFixedHeight(46);
     connect(cancel, &QPushButton::clicked, this,
             [this]()
             {

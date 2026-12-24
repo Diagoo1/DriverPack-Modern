@@ -210,10 +210,12 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     const bool primary =
         button->objectName() == QStringLiteral("primaryButton") || button->property("primaryAction").toBool();
     const bool quiet = button->objectName().contains(QStringLiteral("Link"), Qt::CaseInsensitive);
-    const qreal amount = button->isEnabled() ? (button->isDown() ? 1 : hoverAmount) : 0;
-    QColor base =
-        primary ? Theme::color("accent", dark) : Theme::color(command ? "elevated" : "surface", dark);
-    QColor hover = primary ? Theme::color("accentHover", dark) : Theme::color("elevated", dark);
+    // Keyboard focus looks like hover; no outline is drawn around the button.
+    const bool focused = button->hasFocus() && button->window()->testAttribute(Qt::WA_KeyboardFocusChange);
+    const qreal amount = button->isEnabled() ? (button->isDown() || focused ? 1 : hoverAmount) : 0;
+    QColor base = primary ? Theme::color("accent", dark) : Theme::tint(QColor(dark ? "#2a4a5b" : "#e3eef0"));
+    QColor hover =
+        primary ? Theme::color("accentHover", dark) : Theme::tint(QColor(dark ? "#375f73" : "#d0e4e6"));
     auto mix = [amount](int a, int b) { return qRound(a + (b - a) * amount); };
     QColor fill(mix(base.red(), hover.red()), mix(base.green(), hover.green()),
                 mix(base.blue(), hover.blue()));
@@ -233,12 +235,9 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     }
     if (!button->isEnabled())
         p.setOpacity(.45);
-    p.setPen(primary ? Qt::NoPen
-                     : QPen(command ? Theme::color("border", dark)
-                                    : (dark ? Theme::tint(QColor("#426474")) : Theme::tint(QColor("#D5E5E9"))),
-                            1));
+    p.setPen(Qt::NoPen);
     p.setBrush(fill);
-    p.drawRoundedRect(QRectF(button->rect()).adjusted(.5, .5, -.5, -.5), 11, 11);
+    p.drawRoundedRect(QRectF(button->rect()), 12, 12);
     p.setPen(primary
                  ? QColor("#FFFFFF")
                  : (command ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
@@ -267,12 +266,6 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     }
     else
         p.drawText(area, Qt::AlignCenter, button->text());
-    if (button->hasFocus() && button->window()->testAttribute(Qt::WA_KeyboardFocusChange))
-    {
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(Theme::tint(QColor("#20BCAF")), 1.3));
-        p.drawRoundedRect(QRectF(button->rect()).adjusted(3, 3, -3, -3), 8, 8);
-    }
 }
 void ActionButton::paintEvent(QPaintEvent *) { paintActionSurface(this, m_hover); }
 CommandToolButton::CommandToolButton(QWidget *parent)
@@ -420,25 +413,6 @@ void SurfaceCard::paintEvent(QPaintEvent *)
         p.setPen(Qt::NoPen);
         p.setBrush(wash);
         p.drawRoundedRect(face, 16, 16);
-    }
-    const QString tone = property("tone").toString();
-    if (!tone.isEmpty())
-    {
-        QColor color =
-            tone == QStringLiteral("blue") || tone == QStringLiteral("system")       ? Theme::tint(QColor("#309AC6"))
-            : tone == QStringLiteral("violet") || tone == QStringLiteral("firmware") ? QColor("#9B80CB")
-            : tone == QStringLiteral("amber") || tone == QStringLiteral("hardware")  ? QColor("#CC9743")
-                                                                                     : Theme::tint(QColor("#14AA9D"));
-        QLinearGradient edge(face.left() + 18, 0, face.right() - 18, 0);
-        QColor transparent = color;
-        transparent.setAlpha(0);
-        edge.setColorAt(0, transparent);
-        edge.setColorAt(.22, color);
-        edge.setColorAt(.78, color);
-        edge.setColorAt(1, transparent);
-        p.setPen(QPen(QBrush(edge), 2.3, Qt::SolidLine, Qt::RoundCap));
-        p.drawLine(QPointF(face.left() + 18, face.bottom() - .6),
-                   QPointF(face.right() - 18, face.bottom() - .6));
     }
 }
 ProjectMenu::ProjectMenu(QWidget *parent) : QMenu(parent), m_highlightY(-1), m_slide(this, "highlightY", this)
@@ -666,10 +640,8 @@ void HoverSurface::paintEvent(QPaintEvent *)
     const QColor tint = close ? QColor("#E24F65") : Theme::tint(QColor("#00B7AB"));
     QColor fill = tint;
     fill.setAlpha(qRound((close ? 75 : 18) * m_amount));
-    QColor border = tint;
-    border.setAlpha(qRound(28 * m_amount));
     p.setBrush(fill);
-    p.setPen(QPen(border, 1));
+    p.setPen(Qt::NoPen);
     QRectF area = QRectF(rect()).adjusted(1, 1, -1, -1);
     if (QCheckBox *check = qobject_cast<QCheckBox *>(parentWidget()))
     {

@@ -97,9 +97,10 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
         button->setMinimumHeight(38);
         button->setStyleSheet(Theme::tinted(
             QStringLiteral(
-                "QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:11px;padding:7px "
-                "15px;} QPushButton:hover{border-color:#00aaa9;background:%4;}")
-                .arg(surface, ink, border, dark ? QStringLiteral("#315d70") : QStringLiteral("#e2f3f1"))));
+                "QPushButton{background:%1;color:%2;border:0;border-radius:12px;padding:8px "
+                "15px;} QPushButton:hover{background:%3;}")
+                .arg(dark ? QStringLiteral("#2a4a5b") : QStringLiteral("#e3eef0"), ink,
+                     dark ? QStringLiteral("#375f73") : QStringLiteral("#d0e4e6"))));
     }
     QVector<QJsonObject> records;
     auto populate = [&]()

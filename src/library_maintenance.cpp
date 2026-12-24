@@ -627,8 +627,8 @@ int dialog(const QString &library)
             Theme::styleSheet(dark) +
             QStringLiteral(
                 "QLabel{color:%1;background:transparent;font-size:14px;}"
-                "QPushButton{background:%2;color:%1;border:1px solid %3;border-radius:12px;"
-                "min-height:40px;padding:0 18px;} QPushButton:hover{background:%4;border-color:#00aaa9;}"
+                "QPushButton{background:%4;color:%1;border:0;outline:0;border-radius:12px;"
+                "min-height:40px;padding:0 18px;} QPushButton:hover{background:%3;}"
                 "QPushButton:pressed{background:#147c91;color:white;}"
                 "QPushButton#cleanAction:enabled{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
                 "#08799b,stop:1 #00aaa0);color:white;border:0;}"
