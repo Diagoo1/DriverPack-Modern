@@ -24,7 +24,7 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wininet.h>
-#include "windows_tls.h"
+#include "web_request.h"
 #endif
 
 namespace OnlinePackages {
@@ -145,27 +145,21 @@ Catalog parse(const QByteArray &bytes){
     return c;
 }
 #ifdef Q_OS_WIN
-struct InternetHandle { HINTERNET value;explicit InternetHandle(HINTERNET v):value(v){}~InternetHandle(){if(value)InternetCloseHandle(value);} };
 static QByteArray get(const QUrl &url,qint64 offset,qint64 length,qint64 fileSize,const std::atomic<bool> &stop,int downloadKiB=0,const std::function<void(qint64)> &received=std::function<void(qint64)>(),qint64 responseLimit=8*1024*1024,DWORD timeoutMs=15000){
     if(!url.isValid() || url.host().isEmpty() || !url.userInfo().isEmpty() || (url.scheme()!=QStringLiteral("https") && url.scheme()!=QStringLiteral("http")))fail(QStringLiteral("Invalid download URL."));
-    cancelled(stop);InternetHandle session(InternetOpenW(L"DriverPack Modern / explicit verified package download",INTERNET_OPEN_TYPE_PRECONFIG,0,0,0));
-    if(!session.value)fail(QStringLiteral("Windows could not open an Internet session."));
-    enableModernTls(session.value);
-    DWORD timeout=timeoutMs;for(DWORD option:{INTERNET_OPTION_CONNECT_TIMEOUT,INTERNET_OPTION_SEND_TIMEOUT,INTERNET_OPTION_RECEIVE_TIMEOUT})InternetSetOptionW(session.value,option,&timeout,sizeof(timeout));
-    const QString header=offset>=0?QStringLiteral("Range: bytes=%1-%2\r\nAccept-Encoding: identity\r\n").arg(offset).arg(offset+length-1):QStringLiteral("Accept-Encoding: identity\r\n");
-    const QString encoded=QString::fromLatin1(url.toEncoded());
-    InternetHandle request(InternetOpenUrlW(session.value,reinterpret_cast<LPCWSTR>(encoded.utf16()),reinterpret_cast<LPCWSTR>(header.utf16()),header.size(),INTERNET_FLAG_RELOAD|INTERNET_FLAG_NO_CACHE_WRITE|INTERNET_FLAG_NO_UI|INTERNET_FLAG_NO_COOKIES|INTERNET_FLAG_NO_AUTH|INTERNET_FLAG_PRAGMA_NOCACHE,0));
-    if(!request.value)fail(QStringLiteral("Cannot connect to %1 (Windows error %2). Check the connection and Windows TLS support; certificates are never bypassed.").arg(url.host()).arg(GetLastError()));
-    DWORD status=0,size=sizeof(status);if(!HttpQueryInfoW(request.value,HTTP_QUERY_STATUS_CODE|HTTP_QUERY_FLAG_NUMBER,&status,&size,0))fail(QStringLiteral("No HTTP status received."));
+    cancelled(stop);WebRequest request(QStringLiteral("DriverPack Modern / explicit verified package download"),int(timeoutMs),stop);
+    const QByteArray header=(offset>=0?"Range: bytes="+QByteArray::number(offset)+"-"+QByteArray::number(offset+length-1)+"\r\n":QByteArray())+"Accept-Encoding: identity\r\n";
+    if(!request.open(url,header,INTERNET_FLAG_RELOAD|INTERNET_FLAG_NO_CACHE_WRITE|INTERNET_FLAG_NO_UI|INTERNET_FLAG_NO_COOKIES|INTERNET_FLAG_NO_AUTH|INTERNET_FLAG_PRAGMA_NOCACHE)){cancelled(stop);fail(QStringLiteral("Cannot connect to %1 (%2). Check the connection; certificates are never bypassed.").arg(url.host(),request.error()));}
+    const int status=request.status();if(!status)fail(QStringLiteral("No HTTP status received."));
     if(offset>=0){
         if(status!=206 && !(status==200 && offset==0 && length==fileSize))fail(QStringLiteral("The source cannot provide %1 (HTTP %2). Check for a newer update catalog.").arg(url.path()).arg(status));
-        if(status==206){wchar_t value[256]={};size=sizeof(value);if(!HttpQueryInfoW(request.value,HTTP_QUERY_CONTENT_RANGE,value,&size,0))fail(QStringLiteral("Missing HTTP content range."));
+        if(status==206){const QString value=QString::fromLatin1(request.header("Content-Range"));if(value.isEmpty())fail(QStringLiteral("Missing HTTP content range."));
             const QString expected=QStringLiteral("bytes %1-%2/%3").arg(offset).arg(offset+length-1).arg(fileSize);
-            if(QString::fromWCharArray(value).trimmed()!=expected)fail(QStringLiteral("Unexpected HTTP content range."));}
+            if(value!=expected)fail(QStringLiteral("Unexpected HTTP content range."));}
     }else if(status!=200)fail(QStringLiteral("Cannot download the update catalog (HTTP %1).").arg(status));
-    QByteArray output;const qint64 limit=offset>=0?length:responseLimit;char buffer[65536];DWORD read=0;
+    QByteArray output;const qint64 limit=offset>=0?length:responseLimit;char buffer[65536];
     QElapsedTimer rateClock;rateClock.start();
-    for(;;){cancelled(stop);if(!InternetReadFile(request.value,buffer,sizeof(buffer),&read))fail(QStringLiteral("The network transfer failed. Verified blocks can be resumed."));if(!read)break;if(output.size()+static_cast<qint64>(read)>limit)fail(QStringLiteral("Server response exceeds the expected size."));output.append(buffer,static_cast<int>(read));if(received)received(read);if(downloadKiB>0){const qint64 due=qint64(output.size())*1000/(qint64(downloadKiB)*1024);while(rateClock.elapsed()<due){cancelled(stop);QThread::msleep(static_cast<unsigned long>(qMax<qint64>(1,qMin<qint64>(50,due-rateClock.elapsed()))));}}}
+    for(;;){cancelled(stop);const int read=request.read(buffer,sizeof(buffer));if(read<0)cancelled(stop);if(read<0)fail(QStringLiteral("The network transfer failed. Verified blocks can be resumed."));if(!read)break;if(output.size()+static_cast<qint64>(read)>limit)fail(QStringLiteral("Server response exceeds the expected size."));output.append(buffer,read);if(received)received(read);if(downloadKiB>0){const qint64 due=qint64(output.size())*1000/(qint64(downloadKiB)*1024);while(rateClock.elapsed()<due){cancelled(stop);QThread::msleep(static_cast<unsigned long>(qMax<qint64>(1,qMin<qint64>(50,due-rateClock.elapsed()))));}}}
     if(offset>=0 && output.size()!=length)fail(QStringLiteral("Incomplete HTTP range response."));return output;
 }
 #else

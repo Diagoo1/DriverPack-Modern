@@ -85,6 +85,7 @@ win32:QMAKE_LFLAGS += -Wl,--major-os-version,5,--minor-os-version,1
 DEFINES += DRIVERPACK_CATALOG_LINKED DRIVERPACK_INSTALL_AVAILABLE SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION
 SOURCES += native/driverpack_catalog.cpp native/driverpack_devices.cpp native/driverpack_archive.cpp native/driverpack_core.cpp native/sqlite/sqlite3.c
 include(native/sevenzip.pri)
+include(native/tls.pri)
 RESOURCES += driverpack_resources.qrc
 win32:LIBS += -lnewdev -lshell32 -luuid -loleaut32
 contains(CONFIG, single_file) {

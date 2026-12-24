@@ -44,6 +44,7 @@ if($Action -in @('Test','All')){
  Compile (Join-Path $project 'tests\device_installer_tests.pro') (Join-Path $build 'device-installer-tests')
  Compile (Join-Path $project 'tests\engine_retry_tests.pro') (Join-Path $build 'engine-retry')
  Compile (Join-Path $project 'tests\diagnostic_sessions_tests.pro') (Join-Path $build 'session-tests')
+ Compile (Join-Path $project 'tests\secure_connection_tests.pro') (Join-Path $build 'secure-connection-tests')
  $data=Join-Path $project 'tests\data'
  Checked {& (Join-Path $build 'checks\release\DriverPackCatalogTests.exe') $data}
  Checked {& (Join-Path $build 'transfers\release\DriverPackTransferTests.exe') $data}
@@ -57,6 +58,7 @@ if($Action -in @('Test','All')){
  Checked {& (Join-Path $build 'engine-retry\release\DriverPackEngineRetryTests.exe') --all --defer}
  Checked {& (Join-Path $build 'engine-retry\release\DriverPackEngineRetryTests.exe') --all --cancel}
  Checked {& (Join-Path $build 'session-tests\release\DriverPackSessionTests.exe')}
+ Checked {& (Join-Path $build 'secure-connection-tests\release\DriverPackSecureConnectionTests.exe')}
 }
 if($Action -in @('Probe','All')){
  if(-not (Test-Path -LiteralPath $exe)){throw 'Run Build first.'}

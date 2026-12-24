@@ -3,6 +3,7 @@
 #define DRIVERPACK_SHELL_FETCH_H
 // Downloads one program setup over HTTPS.
 #include "shell_common.h"
+#include "web_request.h"
 class DrpSoftwareFetch : public QThread
 {
   public:
@@ -36,44 +37,21 @@ class DrpSoftwareFetch : public QThread
             if (QFileInfo(path).exists())
                 throw std::runtime_error(
                     "A setup with this name already exists. Refresh and review it instead of replacing it.");
-            struct Handle
+            WebRequest request(QStringLiteral("DriverPackModern/0.4"), 12000, stop);
+            if (!request.open(url, QByteArray(),
+                              INTERNET_FLAG_SECURE | INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE |
+                                  INTERNET_FLAG_NO_UI))
             {
-                HINTERNET value = 0;
-                ~Handle()
-                {
-                    if (value)
-                        InternetCloseHandle(value);
-                }
-            } internet, request;
-            internet.value = InternetOpenW(L"DriverPackModern/0.4", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
-            if (!internet.value)
-                throw std::runtime_error("Cannot initialize the Windows HTTPS client.");
-            enableModernTls(internet.value);
-            DWORD timeout = 12000;
-            InternetSetOptionW(internet.value, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
-            InternetSetOptionW(internet.value, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
-            const QString address = url.toString(QUrl::FullyEncoded);
-            request.value = InternetOpenUrlW(internet.value, reinterpret_cast<LPCWSTR>(address.utf16()), 0, 0,
-                                             INTERNET_FLAG_SECURE | INTERNET_FLAG_RELOAD |
-                                                 INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_NO_UI,
-                                             0);
-            if (!request.value)
-            {
-                const DWORD code = GetLastError();
-                throw std::runtime_error(("The software download host could not be reached over HTTPS (Windows " +
-                                          QByteArray::number(qulonglong(code)) + ").").constData());
+                if (stop.load())
+                    throw std::runtime_error("Software download cancelled.");
+                throw std::runtime_error(("The software download host could not be reached over HTTPS (" +
+                                          request.error().toUtf8() + ").").constData());
             }
-            DWORD code = 0, length = sizeof(code);
-            if (!HttpQueryInfoW(request.value, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &code,
-                                &length, 0) ||
-                code != 200)
+            if (request.status() != 200)
                 throw std::runtime_error("The software server did not return a downloadable installer.");
-            DWORD size = 0;
-            length = sizeof(size);
-            if (HttpQueryInfoW(request.value, HTTP_QUERY_CONTENT_LENGTH | HTTP_QUERY_FLAG_NUMBER, &size,
-                               &length, 0))
-                total.store(size);
-            if (size > 1024UL * 1024 * 1024)
+            const qint64 size = request.header("Content-Length").toLongLong();
+            total.store(size);
+            if (size > 1024LL * 1024 * 1024)
                 throw std::runtime_error("Installer exceeds the 1 GB software download limit.");
             QSaveFile output(path);
             if (!output.open(QIODevice::WriteOnly))
@@ -83,15 +61,17 @@ class DrpSoftwareFetch : public QThread
             {
                 if (stop.load())
                     throw std::runtime_error("Software download cancelled.");
-                DWORD count = 0;
-                if (!InternetReadFile(request.value, buffer.data(), buffer.size(), &count))
+                const int count = request.read(buffer.data(), buffer.size());
+                if (count < 0 && stop.load())
+                    throw std::runtime_error("Software download cancelled.");
+                if (count < 0)
                     throw std::runtime_error("Software transfer failed; no installer was published.");
                 if (!count)
                     break;
                 if (received.load() + count > 1024LL * 1024 * 1024)
                     throw std::runtime_error("Software download exceeded its size limit.");
                 if (signature.size() < 2)
-                    signature.append(buffer.left(qMin<int>(count, 2 - signature.size())));
+                    signature.append(buffer.left(qMin(count, 2 - signature.size())));
                 if (output.write(buffer.constData(), count) != count)
                     throw std::runtime_error("Cannot write the software download.");
                 received.fetch_add(count);

@@ -7,6 +7,8 @@
 - Qt 5.6.3: [Qt licensing and source](https://download.qt.io/archive/qt/5.6/5.6.3/); this static GPL application is accompanied by corresponding project source. Dependency preparation, patches and exact versions are available through the pinned companion SDK documented in [BUILDING](docs/BUILDING.md).
 - SQLite: public domain; notices are included in `native/sqlite`.
 - 7-Zip LZMA SDK: public-domain extraction sources with upstream notices in `native/sevenzip`.
+- Mbed TLS 2.28.10: Apache-2.0 or GPL-2.0-or-later; used here under GPL-2.0-or-later. Selected sources are in `native/mbedtls`; one line of `library/platform.c` is changed so that Windows XP can load the program.
+- Root certificates: Mozilla's list as published by curl.se (3 December 2026), MPL-2.0, in `native/cacert.pem`.
 - libtorrent / Boost: upstream BSD / Boost Software License; pinned dependency sources and build patches are referenced in the companion SDK.
 - Cairo: SIL Open Font License; included in `assets/fonts/Cairo-OFL.txt`.
 - Satoshi: ITF Free Font License, embedded for application use; raw fonts are fetched from Fontshare for source builds rather than redistributed as standalone files. License and hashes are in `assets/fonts`.

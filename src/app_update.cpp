@@ -30,7 +30,7 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #include <wininet.h>
-#include "windows_tls.h"
+#include "web_request.h"
 #endif
 namespace AppUpdate {
 QString projectRepository(){return QStringLiteral("Diagoo1/DriverPack-Modern");}
@@ -59,20 +59,17 @@ void replaceVerified(const QString &target,const QString &source,const QByteArra
     if(written.result().toHex()!=digest)fail("The staged update changed during replacement.");input.close();if(!output.commit())fail("Cannot commit the application update. The existing executable was preserved.");
 }
 #ifdef Q_OS_WIN
-struct Internet {HINTERNET handle;explicit Internet(HINTERNET value):handle(value){}~Internet(){if(handle)InternetCloseHandle(handle);}};
 static QByteArray fetch(QUrl url,const std::atomic<bool> &stop,QSaveFile *file=0,qint64 expected=0,const QByteArray &digest=QByteArray()){
-    Internet session(InternetOpenW(L"DriverPack Modern / project updates",INTERNET_OPEN_TYPE_PRECONFIG,0,0,0));if(!session.handle)fail("Cannot open the Windows Internet session.");
-    enableModernTls(session.handle);DWORD timeout=15000;for(DWORD option:{INTERNET_OPTION_CONNECT_TIMEOUT,INTERNET_OPTION_RECEIVE_TIMEOUT,INTERNET_OPTION_SEND_TIMEOUT})InternetSetOptionW(session.handle,option,&timeout,sizeof(timeout));
+    WebRequest request(QStringLiteral("DriverPack Modern / project updates"),15000,stop);
     for(int redirects=0;redirects<6;++redirects){
         if(stop.load())fail("Update cancelled.");const QString host=url.host().toLower();if(url.scheme()!=QStringLiteral("https") || !url.userInfo().isEmpty() || (host!=QStringLiteral("api.github.com") && host!=QStringLiteral("github.com") && host!=QStringLiteral("release-assets.githubusercontent.com") && host!=QStringLiteral("objects.githubusercontent.com")))fail("The update redirected outside GitHub HTTPS hosts.");
-        const QString encoded=QString::fromLatin1(url.toEncoded());const wchar_t *headers=L"Accept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\nAccept-Encoding: identity\r\n";
-        Internet request(InternetOpenUrlW(session.handle,reinterpret_cast<LPCWSTR>(encoded.utf16()),headers,DWORD(-1),INTERNET_FLAG_RELOAD|INTERNET_FLAG_NO_CACHE_WRITE|INTERNET_FLAG_NO_COOKIES|INTERNET_FLAG_NO_AUTH|INTERNET_FLAG_NO_UI|INTERNET_FLAG_NO_AUTO_REDIRECT,0));if(!request.handle)fail("Cannot connect to GitHub. Check Windows TLS support and the Internet connection.");
-        DWORD status=0,length=sizeof(status);if(!HttpQueryInfoW(request.handle,HTTP_QUERY_STATUS_CODE|HTTP_QUERY_FLAG_NUMBER,&status,&length,0))fail("No HTTP status received.");
-        if(status==301 || status==302 || status==303 || status==307 || status==308){wchar_t target[8192];length=sizeof(target);if(!HttpQueryInfoW(request.handle,HTTP_QUERY_LOCATION,target,&length,0))fail("Missing update redirect.");url=url.resolved(QUrl(QString::fromWCharArray(target)));continue;}
+        if(!request.open(url,"Accept: application/vnd.github+json\r\nX-GitHub-Api-Version: 2022-11-28\r\nAccept-Encoding: identity\r\n",INTERNET_FLAG_RELOAD|INTERNET_FLAG_NO_CACHE_WRITE|INTERNET_FLAG_NO_COOKIES|INTERNET_FLAG_NO_AUTH|INTERNET_FLAG_NO_UI|INTERNET_FLAG_NO_AUTO_REDIRECT)){if(stop.load())fail("Update cancelled.");fail(("Cannot connect to GitHub ("+request.error().toUtf8()+"). Check the Internet connection.").constData());}
+        const int status=request.status();if(!status)fail("No HTTP status received.");
+        if(status==301 || status==302 || status==303 || status==307 || status==308){const QByteArray target=request.header("Location");if(target.isEmpty())fail("Missing update redirect.");url=url.resolved(QUrl::fromEncoded(target));continue;}
         if(status==404 && url.path().endsWith(QStringLiteral("/releases/latest")))fail("No stable release is published yet. Open Browse releases in Settings to download the current Beta.");
         if(status!=200)fail("GitHub could not provide this release. Check the repository and published releases.");
-        QByteArray output;QCryptographicHash hash(QCryptographicHash::Sha256);qint64 total=0;char buffer[65536];DWORD read=0;
-        for(;;){if(stop.load())fail("Update cancelled.");if(!InternetReadFile(request.handle,buffer,sizeof(buffer),&read))fail("The application update transfer failed.");if(!read)break;total+=read;if(total>(file?expected:2*1024*1024))fail("The update response exceeded its expected size.");if(file){if(file->write(buffer,read)!=read)fail("Cannot save the application update.");hash.addData(buffer,read);}else output.append(buffer,read);}
+        QByteArray output;QCryptographicHash hash(QCryptographicHash::Sha256);qint64 total=0;char buffer[65536];
+        for(;;){if(stop.load())fail("Update cancelled.");const int read=request.read(buffer,sizeof(buffer));if(read<0)fail("The application update transfer failed.");if(!read)break;total+=read;if(total>(file?expected:2*1024*1024))fail("The update response exceeded its expected size.");if(file){if(file->write(buffer,read)!=read)fail("Cannot save the application update.");hash.addData(buffer,read);}else output.append(buffer,read);}
         if(file && (total!=expected || hash.result().toHex()!=digest))fail("Application update integrity verification failed.");return output;
     }fail("Too many update redirects.");return QByteArray();
 }
