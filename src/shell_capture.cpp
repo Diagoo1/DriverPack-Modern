@@ -543,6 +543,9 @@ int DriverPackShell::capture(const QString &folder)
                 for (int round = 0; round < 2; ++round)
                 {
                     field->showPopup();
+                    // It must not be seen before it comes in.
+                    if (popup->windowOpacity() > .5)
+                        return 245;
                     events(60);
                     if (!popup->isVisible())
                         return 245;
@@ -558,7 +561,7 @@ int DriverPackShell::capture(const QString &folder)
                 openPalette();
                 events(80);
                 auto palette = findChild<QWidget *>(QStringLiteral("accentPanel"));
-                if (!palette)
+                if (!palette || palette->size() != palette->sizeHint())
                     return 246;
                 palette->close();
                 events(300);
@@ -567,7 +570,7 @@ int DriverPackShell::capture(const QString &folder)
                 // Another tab of the settings slides in and leaves the page at its own height.
                 auto tabs = page->findChild<QTabWidget *>(QStringLiteral("settingsTabs"));
                 tabs->setCurrentIndex(2);
-                QPointer<QWidget> slide = tabs->findChild<QWidget *>(QStringLiteral("curtain"));
+                QPointer<QWidget> slide = page->findChild<QWidget *>(QStringLiteral("curtain"));
                 if (!slide)
                     return 247;
                 events(90);
@@ -735,7 +738,7 @@ int DriverPackShell::capture(const QString &folder)
                 return 241;
             // Light and dark are the neutral ones in every colour; only Modern Color takes it.
             const QColor page = Theme::color("background", m_dark);
-            if (Theme::modern() != look.startsWith(QStringLiteral("modern")) || (page.hsvSaturation() == 0) == Theme::modern())
+            if (Theme::modern() != look.startsWith(QStringLiteral("modern")) || (page.hsvSaturation() < 6) == Theme::modern())
                 return 241;
             for (int page : {5, 0, 1})
             {
@@ -1991,6 +1994,80 @@ int DriverPackShell::capturePages(const QString &folder, const QByteArray &part)
             }
         }
     }
+    // The menu goes step by step: rows glide, none of them jumps.
+    setProperty("pageMotion", true);
+    for (int page = 0; page < 7; ++page)
+    {
+        expert(page);
+        wait(350);
+        auto tabs = m_pages->currentWidget()->findChild<QTabWidget *>();
+        int wide = 0;
+        for (int tab = 0; tab < (tabs ? tabs->count() : 1); ++tab)
+        {
+            if (tabs)
+                tabs->setCurrentIndex(tab);
+            wait(350);
+            const QString place = QStringLiteral("%1-%2-%3").arg(width()).arg(page).arg(tab);
+            if (tabs && tab && tabs->width() != wide)
+                problems << place + QStringLiteral(": the tab is %1 px wide after one of %2").arg(tabs->width()).arg(wide);
+            wide = tabs ? tabs->width() : 0;
+            for (int way = 0; way < 2; ++way)
+            {
+                QVector<QPointer<QLabel>> labels;
+                QVector<int> at;
+                for (auto label : m_pages->currentWidget()->findChildren<QLabel *>())
+                    if (label->isVisible() && !label->text().isEmpty())
+                    {
+                        labels << label;
+                        at << label->mapTo(m_pages, QPoint()).y();
+                    }
+                const QVector<int> first = at;
+                toggleSidebar();
+                auto move = m_expert->movement();
+                if (move->state() != QAbstractAnimation::Running)
+                {
+                    problems << place + QStringLiteral(": the menu does not move");
+                    break;
+                }
+                move->pause();
+                int worst = 0;
+                QString who;
+                for (int time = 0; time <= move->duration(); time += 10)
+                {
+                    move->setCurrentTime(qMin(time, move->duration() - 1));
+                    for (int i = 0; i < labels.size(); ++i)
+                    {
+                        if (!labels[i])
+                            continue;
+                        const int y = labels[i]->mapTo(m_pages, QPoint()).y();
+                        if (qAbs(y - at[i]) > worst)
+                        {
+                            worst = qAbs(y - at[i]);
+                            who = labels[i]->text().left(30) + QStringLiteral(" at %1 ms").arg(time);
+                        }
+                        at[i] = y;
+                    }
+                    if (page == 5 && tab == 3 && time % 60 == 0)
+                        grab().save(QDir(folder).filePath(place + QStringLiteral("-menu%1-%2.png").arg(way).arg(time, 3, 10, QLatin1Char('0'))));
+                }
+                move->resume();
+                for (int i = 0; i < 100 && m_expert->isMoving(); ++i)
+                    wait(10);
+                int whole = 0, left = 0;
+                for (int i = 0; i < labels.size(); ++i)
+                    if (labels[i])
+                    {
+                        const int y = labels[i]->mapTo(m_pages, QPoint()).y();
+                        whole = qMax(whole, qAbs(y - first[i]));
+                        left = qMax(left, qAbs(y - at[i]));
+                    }
+                costs.insert(place + QStringLiteral(" way %1 rows").arg(way), QStringLiteral("step %1, end %2, all %3, %4").arg(worst).arg(left).arg(whole).arg(who));
+                if (worst > qMax(8, whole / 5) || left > 2)
+                    problems << place + QStringLiteral(" way %1: rows jump %2 px in a step and %3 px at the end of %4 (%5)").arg(way).arg(worst).arg(left).arg(whole).arg(who);
+            }
+        }
+    }
+    setProperty("pageMotion", false);
     resize(usual);
     QFile numbers(QDir(folder).filePath(QStringLiteral("costs.json")));
     if (numbers.open(QIODevice::WriteOnly))

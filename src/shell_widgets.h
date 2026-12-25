@@ -3,6 +3,7 @@
 #define DRIVERPACK_SHELL_WIDGETS_H
 // Cards used from the start page to the result page: number tiles, icon tiles, state pills and steps.
 #include "appearance.h"
+#include "steady_part.h"
 #include "motion.h"
 #include "theme.h"
 #include "vector_icons.h"
@@ -493,7 +494,7 @@ class KindTile : public QAbstractButton
     }
 };
 // Tiles of one size in even rows.
-class TileGrid : public QWidget
+class TileGrid : public QWidget, public SteadyPart
 {
     int arrange(int room, bool move)
     {
@@ -518,7 +519,7 @@ class TileGrid : public QWidget
     }
 
   public:
-    explicit TileGrid(QWidget *parent) : QWidget(parent)
+    explicit TileGrid(QWidget *parent) : QWidget(parent), SteadyPart(this)
     {
         setObjectName(QStringLiteral("tileGrid"));
         setMinimumWidth(200);
@@ -529,10 +530,15 @@ class TileGrid : public QWidget
     void fit(int room) { setFixedHeight(arrange(room, false)); }
 
   protected:
+    void takeHeight() Q_DECL_OVERRIDE { setFixedHeight(glidingHeight()); }
+    void placeAgain() Q_DECL_OVERRIDE { setFixedHeight(arrange(width(), true)); }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);
-        setFixedHeight(arrange(width(), true));
+        if (isGliding())
+            placeGliding();
+        else
+            setFixedHeight(arrange(width(), true));
     }
 };
 // The laptop of the start page. While the computer is read its ring runs around; afterwards the
@@ -653,7 +659,7 @@ class HomeTile : public QWidget
     }
 };
 // Puts its children side by side and starts a new line when the window is too narrow.
-class ChipRow : public QWidget
+class ChipRow : public QWidget, public SteadyPart
 {
     int arrange(int room, bool move)
     {
@@ -677,7 +683,7 @@ class ChipRow : public QWidget
     }
 
   public:
-    explicit ChipRow(QWidget *parent) : QWidget(parent)
+    explicit ChipRow(QWidget *parent) : QWidget(parent), SteadyPart(this)
     {
         setObjectName(QStringLiteral("chipRow"));
         setMinimumWidth(200);
@@ -686,10 +692,15 @@ class ChipRow : public QWidget
     }
 
   protected:
+    void takeHeight() Q_DECL_OVERRIDE { setFixedHeight(glidingHeight()); }
+    void placeAgain() Q_DECL_OVERRIDE { setFixedHeight(arrange(width(), true)); }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);
-        setFixedHeight(arrange(width(), true));
+        if (isGliding())
+            placeGliding();
+        else
+            setFixedHeight(arrange(width(), true));
     }
 };
 // One section of a page is one card: a band with its title at the top and its rows below it.

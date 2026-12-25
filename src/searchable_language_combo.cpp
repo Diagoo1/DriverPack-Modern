@@ -128,13 +128,10 @@ void SearchableLanguageCombo::showPopup()
     if(pos.y()+h>screen.bottom())pos.setY(mapToGlobal(QPoint(0,-gap-h+gutter.bottom())).y());
     pos.setY(qMax(screen.top(),pos.y()));pos.setX(qBound(screen.left(),pos.x(),qMax(screen.left(),screen.right()-w)));
     m_popup->setGeometry(QRect(pos,QSize(w,h)));
+    fadeInPanel(m_popup);
     m_popup->show();m_popup->raise();
     if(m_filter->isVisible())m_filter->setFocus(Qt::PopupFocusReason);else m_list->setFocus(Qt::PopupFocusReason);
     if(m_list->currentItem())m_list->scrollToItem(m_list->currentItem(),QAbstractItemView::EnsureVisible);
-    if(!qApp->property("reduceMotion").toBool()){
-        QPropertyAnimation *fade=new QPropertyAnimation(m_popup,"windowOpacity",m_popup);
-        fade->setDuration(160);fade->setStartValue(.0);fade->setEndValue(1.0);fade->start(QAbstractAnimation::DeleteWhenStopped);
-    }
 }
 void SearchableLanguageCombo::hidePopup()
 {

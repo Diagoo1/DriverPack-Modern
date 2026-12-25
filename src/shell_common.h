@@ -158,12 +158,26 @@ class ClickRow : public QFrame
     {
         QFrame::resizeEvent(e);
         const int space = width() - hiddenWidth(this);
+        bool changed = false;
         for (auto part : findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
         {
             const int needed = part->property("wideOnly").toInt();
             if (needed && part->isHidden() == (space >= needed))
+            {
                 part->setVisible(space >= needed);
+                changed = true;
+            }
         }
+        // The words beside it have another width now and may need another line. This layout is still at
+        // work and would not hear of it.
+        if (changed)
+            QTimer::singleShot(0, this,
+                               [this]()
+                               {
+                                   for (auto label : findChildren<QLabel *>())
+                                       if (label->wordWrap())
+                                           label->updateGeometry();
+                               });
     }
     void mouseReleaseEvent(QMouseEvent *e) Q_DECL_OVERRIDE
     {
@@ -779,41 +793,51 @@ class SettingsTabs : public QTabWidget
 
     // As tall as the open tab, so the page around it does all the scrolling.
     int m_last = 0;
-    bool m_sliding = false;
-    // The new tab comes a short way from its own side over the old one.
+    // The new tab takes the place of the old one: what both share stands still, the rest fades over.
     void slide(int index)
     {
         if (prepare)
             prepare(index);
-        const bool forward = index > m_last;
         const bool still = window()->property("readOnlyPreview").toBool() && !window()->property("pageMotion").toBool();
         QWidget *before = widget(m_last), *now = currentWidget();
         m_last = index;
-        if (!before || !now || before == now || m_sliding || still || !isVisible() || !Motion::allowed())
+        if (!before || !now || before == now || still || !isVisible() || !Motion::allowed())
         {
             fitPage();
             return;
         }
-        const QPoint corner = now->mapTo(this, QPoint());
-        const int tall = height();
-        const QPixmap old = Curtain::picture(before, before->rect());
-        fitPage();
-        const int full = qMax(tall, height());
-        m_sliding = true;
-        setFixedHeight(full);
-        auto cover = Curtain::holding(this, QRect(corner, QSize(width() - corner.x(), full - corner.y())), old);
-        cover->done = [this]()
+        // Over everything below the tabs that can be seen, so the other height of the new tab never shows as a jump.
+        QWidget *host = this;
+        for (QWidget *up = parentWidget(); up; up = up->parentWidget())
+            if (auto area = qobject_cast<QScrollArea *>(up))
+            {
+                host = area->viewport();
+                break;
+            }
+        const int top = qMax(0, tabBar()->mapTo(host, QPoint(0, tabBar()->height())).y());
+        const QRect whole(0, top, host->width(), host->height() - top);
+        if (whole.isEmpty())
         {
-            m_sliding = false;
             fitPage();
-        };
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        cover->reveal(now, QPoint(forward != rtl ? 26 : -26, 0));
+            return;
+        }
+        const QPixmap page = Curtain::picture(before, before->rect());
+        QPixmap old(whole.size() * page.devicePixelRatio());
+        old.setDevicePixelRatio(page.devicePixelRatio());
+        old.fill(Theme::color("background", Theme::isDark(this)));
+        QPainter(&old).drawPixmap(now->mapTo(host, QPoint()) - whole.topLeft(), page);
+        for (QObject *child : host->children())
+            if (auto last = dynamic_cast<Curtain *>(child))
+            {
+                last->hide();
+                last->deleteLater();
+            }
+        auto cover = Curtain::holding(host, whole, old);
+        fitPage();
+        cover->reveal(host, 0);
     }
     void fitPage()
     {
-        if (m_sliding)
-            return;
         auto page = currentWidget();
         auto content = page ? page->layout() : 0;
         if (!content || width() <= 0)

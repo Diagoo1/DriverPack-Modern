@@ -3,10 +3,13 @@
 #include "appearance.h"
 #include "motion.h"
 #include "sidebar.h"
+#include "steady_words.h"
 #include "theme.h"
 #include <QApplication>
 #include <QPainter>
 #include <QPainterPath>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTimer>
 #include <QtMath>
 
@@ -92,7 +95,7 @@ void Curtain::reveal(QWidget *page, const QPoint &from)
                            const bool inside = source->isAncestorOf(this);
                            if (inside)
                                hide();
-                           m_after = picture(source, rect());
+                           m_after = picture(source, source == parentWidget() ? geometry() : rect());
                            if (inside)
                            {
                                show();
@@ -140,7 +143,7 @@ class FrameCorner : public QWidget
 };
 } // namespace
 ShellFrame::ShellFrame(QWidget *parent)
-    : QWidget(parent), m_corner(new FrameCorner(this)), m_move(this)
+    : QWidget(parent), m_corner(new FrameCorner(this)), m_move(this), m_words(new SteadyWords(this))
 {
     m_move.setDuration(260);
     m_move.setEasingCurve(QEasingCurve::InOutCubic);
@@ -148,7 +151,15 @@ ShellFrame::ShellFrame(QWidget *parent)
             [this](const QVariant &value)
             {
                 placeMenu(value.toReal());
+                m_words->move(value.toReal());
                 placePage(m_side->width());
+            });
+    connect(&m_move, &QVariantAnimation::finished, this,
+            [this]()
+            {
+                m_words->release();
+                for (int round = 0; round < 2; ++round)
+                    placePage(m_side->width());
             });
 }
 void ShellFrame::setParts(Sidebar *side, QWidget *pages)
@@ -186,6 +197,7 @@ void ShellFrame::place()
         return;
     if (isMoving())
         m_move.stop();
+    m_words->release();
     m_pages->setGeometry(pageArea(Sidebar::widthFor(m_side->isCollapsed() ? 0 : 1)));
     placeMenu(m_side->isCollapsed() ? 0 : 1);
 }
@@ -199,6 +211,17 @@ void ShellFrame::setCollapsed(bool collapsed, bool animated)
         return;
     }
     m_move.stop();
+    // A second click on the way back keeps the forms that are already there.
+    if (!m_words->isHolding())
+    {
+        QVector<QPair<QScrollBar *, int>> places;
+        for (auto area : m_pages->findChildren<QScrollArea *>())
+            places << qMakePair(area->verticalScrollBar(), area->verticalScrollBar()->value());
+        m_words->hold(m_pages, from > .5, [this](int end) { placePage(Sidebar::widthFor(end)); });
+        placePage(m_side->width());
+        for (const auto &place : places)
+            place.first->setValue(place.second);
+    }
     m_move.setStartValue(from);
     m_move.setEndValue(to);
     m_move.start();

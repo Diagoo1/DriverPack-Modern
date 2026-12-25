@@ -7,6 +7,7 @@
 #include <QVariantAnimation>
 #include <QWidget>
 class Sidebar;
+class SteadyWords;
 // A picture of the old page above the new one. The old picture fades while the new one rises into
 // place, so the page itself is laid out once and never redrawn on every frame.
 class Curtain : public QWidget
@@ -44,7 +45,9 @@ class ShellFrame : public QWidget
     explicit ShellFrame(QWidget *parent = 0);
     void setParts(Sidebar *side, QWidget *pages);
     void setCollapsed(bool collapsed, bool animated);
-    bool isMoving() const { return m_move.state() == QAbstractAnimation::Running; }
+    bool isMoving() const { return m_move.state() != QAbstractAnimation::Stopped; }
+    // For the visual checks, which go through the movement step by step.
+    QVariantAnimation *movement() { return &m_move; }
     // A curtain over the pages only; the menu stays live.
     Curtain *cover();
 
@@ -60,5 +63,6 @@ class ShellFrame : public QWidget
     Sidebar *m_side = 0;
     QWidget *m_pages = 0, *m_corner;
     QVariantAnimation m_move;
+    SteadyWords *m_words;
 };
 #endif

@@ -93,6 +93,9 @@ QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
     scroll->setObjectName(QStringLiteral("drpPageScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
+    // The bar shows only when there is something to scroll, but its place is always kept: a short page
+    // or tab after a long one would become wider and move all its words.
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     auto whole = new PageCanvas(scroll);
     whole->setObjectName(QStringLiteral("drpPage"));
     auto parts = new QVBoxLayout(whole);

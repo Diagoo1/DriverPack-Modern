@@ -5,6 +5,7 @@
 #include "shell_common.h"
 #include <QSharedPointer>
 #include <QTextLayout>
+#include "steady_part.h"
 
 struct FactRecord
 {
@@ -209,15 +210,21 @@ class FactList : public QWidget
     }
 };
 // Cards in columns. Each card is as tall as its own content and goes under the shortest column.
-class CardColumns : public QWidget
+class CardColumns : public QWidget, public SteadyPart
 {
     enum { Space = 16 };
     QVector<QWidget *> cards;
     mutable QHash<int, int> heights;
     int settled = -1;
 
-    int place(int width, bool move) const
+    int place(int width, bool move)
     {
+        if (isGliding())
+        {
+            if (move)
+                placeGliding();
+            return glidingHeight();
+        }
         if (!move && heights.contains(width))
             return heights.value(width);
         const int count = qMin(qMax(1, cards.size()), width >= 1240 ? 3 : width >= 700 ? 2 : 1);
@@ -258,7 +265,7 @@ class CardColumns : public QWidget
     }
 
   public:
-    explicit CardColumns(QWidget *parent) : QWidget(parent)
+    explicit CardColumns(QWidget *parent) : QWidget(parent), SteadyPart(this)
     {
         setObjectName(QStringLiteral("diagnosticCardGrid"));
         QSizePolicy policy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -274,8 +281,8 @@ class CardColumns : public QWidget
         updateGeometry();
     }
     bool isEmpty() const { return cards.isEmpty(); }
-    int heightForWidth(int width) const Q_DECL_OVERRIDE { return place(width, false); }
-    QSize sizeHint() const Q_DECL_OVERRIDE { return QSize(700, place(700, false)); }
+    int heightForWidth(int width) const Q_DECL_OVERRIDE { return const_cast<CardColumns *>(this)->place(width, false); }
+    QSize sizeHint() const Q_DECL_OVERRIDE { return QSize(700, const_cast<CardColumns *>(this)->place(700, false)); }
     QSize minimumSizeHint() const Q_DECL_OVERRIDE { return QSize(200, 0); }
     // For the visual checks: no card stands on another, is cut or has an empty half.
     bool isTidy() const
@@ -293,6 +300,13 @@ class CardColumns : public QWidget
     }
 
   protected:
+    void takeHeight() Q_DECL_OVERRIDE { updateGeometry(); }
+    void placeAgain() Q_DECL_OVERRIDE
+    {
+        heights.clear();
+        settled = place(width(), true);
+        updateGeometry();
+    }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);

@@ -86,6 +86,9 @@ QColor popupItemColor(bool dark,bool selected);
 void paintDropField(QWidget *field,bool active,qreal turn=0);
 // Joins a field with its panel: a second press on the field closes the panel instead of opening it
 // again, and the arrow turns with it.
+// Call it before show(): the panel comes in from nothing. Shown first and faded afterwards, its whole face
+// would flash for one frame.
+void fadeInPanel(QWidget *panel);
 class DropLink : public QVariantAnimation {
 public:
     explicit DropLink(QWidget *field);

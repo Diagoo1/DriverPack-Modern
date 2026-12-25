@@ -121,6 +121,29 @@ QColor popupItemColor(bool dark, bool selected)
     return Theme::mix(popupColor(dark), Theme::color("link", dark),
                       dark ? (selected ? .2 : .1) : (selected ? .13 : .07));
 }
+void fadeInPanel(QWidget *panel)
+{
+    auto fade = panel->findChild<QPropertyAnimation *>(QStringLiteral("panelFade"), Qt::FindDirectChildrenOnly);
+    if (fade)
+        fade->stop();
+    if (qApp->property("reduceMotion").toBool())
+    {
+        panel->setWindowOpacity(1);
+        return;
+    }
+    if (!fade)
+    {
+        fade = new QPropertyAnimation(panel, "windowOpacity", panel);
+        fade->setObjectName(QStringLiteral("panelFade"));
+        fade->setDuration(150);
+        fade->setStartValue(0.);
+        fade->setEndValue(1.);
+        fade->setEasingCurve(QEasingCurve::OutCubic);
+    }
+    panel->setWindowOpacity(0);
+    // It starts once the panel has painted itself, so no step is lost.
+    QTimer::singleShot(0, fade, [fade]() { fade->start(); });
+}
 DropLink::DropLink(QWidget *field) : QVariantAnimation(field), m_field(field)
 {
     setDuration(190);
@@ -317,6 +340,13 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
         base = Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .04);
         hover = Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .2);
     }
+    // On the light ground of a page a plain button needs a clearer face than on a white card.
+    const bool onGround = !primary && !dark && button->property("onGround").toBool();
+    if (onGround)
+    {
+        base = Theme::mix(Theme::color("background"), Theme::color("link"), .15);
+        hover = Theme::mix(Theme::color("background"), Theme::color("link"), .34);
+    }
     auto mix = [amount](int a, int b) { return qRound(a + (b - a) * amount * .55); };
     QColor fill(mix(base.red(), hover.red()), mix(base.green(), hover.green()),
                 mix(base.blue(), hover.blue()));
@@ -350,7 +380,7 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     p.drawRoundedRect(QRectF(button->rect()), 12, 12);
     p.setPen(primary
                  ? Theme::fillInk(dark)
-                 : (command || neutral ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
+                 : (command || neutral || onGround ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
     QFont face = button->font();
     face.setFamily(UiFont::family());
     face.setStyleHint(QFont::SansSerif);
