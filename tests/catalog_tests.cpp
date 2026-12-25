@@ -171,6 +171,19 @@ int main(int argc, char **argv)
         check(driverpack::driverState(true, QStringLiteral("1.46.2024.221"), QStringLiteral("2024-01-01"),
                                       QStringLiteral("1.46.2024.0221"), QStringLiteral("2025-01-01")) == 0x40,
               "leading zeros do not turn the installed version into an update");
+        const QString builtIn = QStringLiteral("10.0.26100.10068"), fixedDate = QStringLiteral("6-21-2006");
+        check(driverpack::driverState(true, builtIn, fixedDate, QStringLiteral("1.2.28.0"),
+                                      QStringLiteral("2017-05-23"), true) == 0x80,
+              "an older Microsoft driver is not an update for a driver built into Windows");
+        check(driverpack::driverState(true, builtIn, fixedDate, QStringLiteral("10.0.26200.1"),
+                                      QStringLiteral("2025-05-23"), true) == 0x20,
+              "a newer Microsoft driver still updates a driver built into Windows");
+        check(driverpack::driverState(true, builtIn, fixedDate, QStringLiteral("1.2.28.0"),
+                                      QStringLiteral("2017-05-23")) == 0x20,
+              "a manufacturer's driver still replaces a driver built into Windows");
+        check(driverpack::driverState(true, QStringLiteral("5.1.2600.0"), QStringLiteral("7-1-2001"),
+                                      QStringLiteral("5.0.1.0"), QStringLiteral("2004-01-01"), true) == 0x80,
+              "the fixed date of Windows XP is recognised too");
         check(driverpack::driverState(false, QString(), QString(), QStringLiteral("1.0"),
                                       QStringLiteral("2024-01-01")) == 0x10,
               "missing driver state");

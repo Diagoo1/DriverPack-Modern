@@ -477,7 +477,11 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             driverpack::compareVersions(row.version, q(device.installed.version), &versions);
             candidate.statusBits =
                 driverpack::driverState(device.hasInstalledDriver, q(device.installed.version),
-                                        q(device.installed.date), row.version, row.date);
+                                        q(device.installed.date), row.version, row.date,
+                                        q(device.installed.provider).trimmed().compare(
+                                            QLatin1String("Microsoft"), Qt::CaseInsensitive) == 0 &&
+                                            row.directory.startsWith(QLatin1String("Microsoft/"),
+                                                                     Qt::CaseInsensitive));
             candidate.unsignedDriver = row.signature == 0;
             const bool signature =
                 row.signature > 0 || (row.signature == 0 && driverpack::allowsUnsigned(target.major));

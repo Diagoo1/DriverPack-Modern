@@ -230,7 +230,7 @@ QString normalizedDriverDate(const QString &value)
     return QString();
 }
 unsigned driverState(bool installed, const QString &currentVersion, const QString &currentDate,
-                     const QString &availableVersion, const QString &availableDate)
+                     const QString &availableVersion, const QString &availableDate, bool bothFromMicrosoft)
 {
     if (!installed)
         return 0x10;
@@ -243,6 +243,11 @@ unsigned driverState(bool installed, const QString &currentVersion, const QStrin
         return 0x40;
     if (oldDate.isEmpty() || newDate.isEmpty())
         return 0x8;
+    // Windows stamps all its built-in drivers with one fixed old date, so any other Microsoft
+    // driver looks newer by date. Between two Microsoft drivers the version decides instead.
+    const bool fixedDate = oldDate == QStringLiteral("2006-06-21") || oldDate == QStringLiteral("2001-07-01");
+    if (bothFromMicrosoft && fixedDate && numeric)
+        return compareVersions(currentVersion, availableVersion) < 0 ? 0x20 : 0x80;
     return oldDate < newDate ? 0x20 : 0x80;
 }
 QString mainHardwareId(const QString &input)
