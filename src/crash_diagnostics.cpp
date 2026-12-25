@@ -103,7 +103,7 @@ bool CrashDiagnostics::initialize(const QString &requestedDirectory) {
     if(requested&&finished)writer=CreateThread(0,0,dumpWorker,0,0,0);
     SetUnhandledExceptionFilter(onException);std::set_terminate(fatalTermination);std::signal(SIGABRT,onAbort);
     previousMessageHandler=qInstallMessageHandler(qtMessage);
-    checkpoint(QStringLiteral("session-start version=0.22.9 Beta pid=%1 exe=%2 windows=%3 cpu=%4 automaticUpload=false dumpWriter=%5")
+    checkpoint(QStringLiteral("session-start version=0.23.0 Beta pid=%1 exe=%2 windows=%3 cpu=%4 automaticUpload=false dumpWriter=%5")
         .arg(GetCurrentProcessId()).arg(QCoreApplication::applicationFilePath(),windowsName(),QSysInfo::currentCpuArchitecture()).arg(writer&&writeDump?1:0));
     return true;
 #else
@@ -132,7 +132,7 @@ bool CrashDiagnostics::clearLogs(int *removedSessions){
 #ifdef Q_OS_WIN
     InterlockedExchange(&detailsLimited,0);
 #endif
-    checkpoint(QStringLiteral("session-log-reset version=0.22.9 removedSessions=%1 exe=%2").arg(removed).arg(QCoreApplication::applicationFilePath()));return ok;
+    checkpoint(QStringLiteral("session-log-reset version=0.23.0 removedSessions=%1 exe=%2").arg(removed).arg(QCoreApplication::applicationFilePath()));return ok;
 }
 void CrashDiagnostics::testCrash(){
 #ifdef Q_OS_WIN

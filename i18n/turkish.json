@@ -1427,7 +1427,7 @@
     "The download could not be completed. %1\nVerified blocks were kept for retrying.": "İndirme tamamlanamadı. %1\nDoğrulanmış bloklar yeniden denemek için saklandı.",
     "Stopping the transfer…": "Aktarım durduruluyor…",
     "DriverPack Offline": "DriverPack Offline",
-    "Version: 0.22.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Sürüm: 0.22.9 (Beta)\nWindows: %1\nMimari: %2\nDil: %3\nTema: %4",
+    "Version: 0.23.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Sürüm: 0.23.0 (Beta)\nWindows: %1\nMimari: %2\nDil: %3\nTema: %4",
     "%1  ·  %2 total  ·  %3 free": "%1  ·  toplam %2  ·  boş %3",
     "%1 present PnP devices  ·  %2 matched  ·  %3 warnings in matches": "%1 mevcut PnP aygıtı  ·  %2 eşleşen  ·  eşleşmelerde %3 uyarı",
     "Save device report...": "Aygıt raporunu kaydet...",

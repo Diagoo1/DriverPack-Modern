@@ -1431,7 +1431,7 @@
     "The download could not be completed. %1\nVerified blocks were kept for retrying.": "Der Download konnte nicht abgeschlossen werden. %1\nÜberprüfte Blöcke wurden für einen neuen Versuch beibehalten.",
     "Stopping the transfer…": "Übertragung wird gestoppt…",
     "DriverPack Offline": "DriverPack Offline",
-    "Version: 0.22.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Version: 0.22.9 (Beta)\nWindows: %1\nArchitektur: %2\nSprache: %3\nDesign: %4",
+    "Version: 0.23.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Version: 0.23.0 (Beta)\nWindows: %1\nArchitektur: %2\nSprache: %3\nDesign: %4",
     "Save device report...": "Gerätebericht speichern...",
     "APPLICATION": "ANWENDUNG",
     "Caption": "Beschreibung",

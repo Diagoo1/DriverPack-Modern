@@ -1083,34 +1083,6 @@ class DriverAlternatives : public QWidget
         show();
     }
 };
-class DragHeader : public QWidget
-{
-    QPoint anchor;
-    bool moving = false;
-
-  public:
-    explicit DragHeader(QWidget *p) : QWidget(p) {}
-
-  protected:
-    void mousePressEvent(QMouseEvent *e) Q_DECL_OVERRIDE
-    {
-        if (e->button() == Qt::LeftButton)
-        {
-            anchor = e->globalPos() - window()->frameGeometry().topLeft();
-            moving = true;
-        }
-    }
-    void mouseMoveEvent(QMouseEvent *e) Q_DECL_OVERRIDE
-    {
-        if (moving && !window()->isMaximized())
-            window()->move(e->globalPos() - anchor);
-    }
-    void mouseReleaseEvent(QMouseEvent *) Q_DECL_OVERRIDE { moving = false; }
-    void mouseDoubleClickEvent(QMouseEvent *) Q_DECL_OVERRIDE
-    {
-        window()->isMaximized() ? window()->showNormal() : window()->showMaximized();
-    }
-};
 class DrpSwitch : public QCheckBox
 {
     bool userGesture = false;
@@ -1275,82 +1247,6 @@ class HeroButton : public QPushButton
                          text());
     }
 };
-class DrpNavButton : public QPushButton
-{
-    QVariantAnimation *hoverAnimation;
-    qreal hoverAmount = 0;
-
-  public:
-    explicit DrpNavButton(const QString &text, QWidget *parent) : QPushButton(text, parent)
-    {
-        setMouseTracking(true);
-        hoverAnimation = new QVariantAnimation(this);
-        hoverAnimation->setDuration(140);
-        hoverAnimation->setEasingCurve(QEasingCurve::OutCubic);
-        connect(hoverAnimation, &QVariantAnimation::valueChanged, this,
-                [this](const QVariant &value)
-                {
-                    hoverAmount = value.toReal();
-                    update();
-                });
-    }
-
-  protected:
-    void enterEvent(QEvent *event) Q_DECL_OVERRIDE
-    {
-        hoverAnimation->stop();
-        hoverAnimation->setStartValue(hoverAmount);
-        hoverAnimation->setEndValue(1.0);
-        hoverAnimation->start();
-        QPushButton::enterEvent(event);
-    }
-    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE
-    {
-        hoverAnimation->stop();
-        hoverAnimation->setStartValue(hoverAmount);
-        hoverAnimation->setEndValue(0.0);
-        hoverAnimation->start();
-        QPushButton::leaveEvent(event);
-    }
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        QColor base = Theme::tint(QColor(QStringLiteral("#07517e")));
-        if (window()->property("nativeCustomTheme").toBool())
-            base = Theme::color("sidebarStart");
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(base);
-        painter.drawRoundedRect(rect().adjusted(4, 3, -4, -3), 14, 14);
-        if (isChecked() || hoverAmount > 0)
-        {
-            painter.setBrush(isChecked() ? Theme::tint(QColor(QStringLiteral("#117caf")))
-                                         : QColor(255, 255, 255, qRound(28 * hoverAmount)));
-            painter.drawRoundedRect(rect().adjusted(8, 5, -8, -5), 13, 13);
-        }
-        if (isChecked())
-        {
-            painter.setBrush(Theme::tint(QColor(QStringLiteral("#83efdf"))));
-            painter.drawRoundedRect(
-                QRectF(layoutDirection() == Qt::RightToLeft ? width() - 5 : 1, 18, 4, height() - 36), 2, 2);
-        }
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        const int x = text().isEmpty() ? (width() - 24) / 2 : rtl ? width() - 42 : 18;
-        VectorIcons::icon(property("drpNavigationIcon").toString(),
-                          isChecked() ? Qt::white : Theme::tint(QColor(QStringLiteral("#bad2e0"))), 24)
-            .paint(&painter, QRect(x, (height() - 24) / 2, 24, 24));
-        QFont face = font();
-        face.setPixelSize(17);
-        face.setWeight(isChecked() ? QFont::Bold : QFont::Normal);
-        while (face.pixelSize() > 14 && QFontMetrics(face).width(text()) > width() - 66)
-            face.setPixelSize(face.pixelSize() - 1);
-        painter.setFont(face);
-        painter.setPen(isChecked() ? Qt::white : Theme::tint(QColor(QStringLiteral("#bad2e0"))));
-        painter.drawText(rect().adjusted(rtl ? 12 : 54, 0, rtl ? -54 : -12, 0),
-                         Qt::AlignVCenter | Qt::AlignAbsolute | (rtl ? Qt::AlignRight : Qt::AlignLeft),
-                         text());
-    }
-};
 inline bool offlineCategoryEnabled(QSettings &settings, const QString &category)
 {
     const QMap<QString, int> index = {
@@ -1475,31 +1371,7 @@ class IconTextButton : public QPushButton
     }
     static QString gap() { return QString(2, QChar(0x00a0)); }
 };
-// The lit band across the top of a page. It stays in place while the page below it scrolls.
-class StageBand : public AccentCard
-{
-  public:
-    explicit StageBand(QWidget *parent) : AccentCard(parent)
-    {
-        // Exactly as tall as its wrapped words need, never floating in spare room.
-        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-        policy.setHeightForWidth(true);
-        setSizePolicy(policy);
-    }
-
-  protected:
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(this);
-        paintStage(&painter, this, QRectF(rect()), 0, layoutDirection() == Qt::RightToLeft);
-        if (Theme::modern())
-            painter.fillRect(QRect(0, 0, width(), 1), QColor(255, 255, 255, 30));
-        painter.fillRect(QRect(0, height() - 1, width(), 1),
-                         Theme::modern() ? QColor(0, 0, 0, 60) : Theme::color("border", Theme::isDark(this)));
-    }
-};
-// The header of a page. It is a banner of its own: the only lit surface of the page, with more room below it
-// than between any two cards. Below it stand the choices (outlined buttons, the chosen one filled), then the cards.
+// The header of a page: its title, a line of words and the buttons of the page, on the soft band of the page.
 class PageHero : public AccentCard
 {
     QHBoxLayout *line = 0, *foot = 0;

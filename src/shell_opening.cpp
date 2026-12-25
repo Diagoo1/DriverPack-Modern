@@ -150,7 +150,7 @@ QWidget *DriverPackShell::buildOpening()
     signature->addWidget(copy(t("by", "بواسطة"), designer, "openingNote"));
     signature->addWidget(copy(t("Tarek Sadek · Diagoo1", "طارق صادق · Diagoo1"), designer, "openingAuthor"));
     signature->addWidget(copy(QStringLiteral("·"), designer, "openingNote"));
-    signature->addWidget(copy(QStringLiteral("0.22.9"), designer, "openingNote"));
+    signature->addWidget(copy(QStringLiteral("0.23.0"), designer, "openingNote"));
     for (auto label : designer->findChildren<QLabel *>())
         label->setWordWrap(false);
     body->addWidget(designer, 0, Qt::AlignHCenter);

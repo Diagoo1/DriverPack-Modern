@@ -1,17 +1,4 @@
-# Crash diagnosis and bounded sessions — 0.22.8
-
-The supplied 0.22.6 session and matching minidump identify exception 0xC00000FD
-(stack overflow) in the GUI thread. The stack contains thousands of repeated
-QHelpEvent, item-view viewport and application-notify calls. The driver worker
-was extracting files; an earlier installation in the same session completed
-successfully after explicit consent to skip disabled System Restore.
-
-Table and tab handlers synchronously re-sent tooltip events to their own widget.
-For empty text the global filter had nothing to consume, causing recursive entry.
-They now call the project tooltip presenter directly. No tooltip event is re-sent.
-Verified with 4,000 events on the actual production table/tab classes, including
-empty/populated cells, Arabic/English and light/dark. This fixes that crash path;
-full installation on the other computer still needs retesting.
+# Crash diagnosis and bounded sessions
 
 ## Location and retention
 
@@ -58,7 +45,7 @@ Protection change is performed by these tests.
 
 Reference: [Microsoft MiniDumpWriteDump](https://learn.microsoft.com/en-us/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump).
 
-## Manual cleanup (0.22.8)
+## Manual cleanup
 
 Settings / General now provides Clear logs and Clear download cache actions.
 Both require confirmation and refuse to run during installation or active online work.

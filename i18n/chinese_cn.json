@@ -1430,7 +1430,7 @@
     "The download could not be completed. %1\nVerified blocks were kept for retrying.": "无法完成下载。%1\n已验证的数据块已保留，可供重试。",
     "Stopping the transfer…": "正在停止传输…",
     "DriverPack Offline": "DriverPack Offline",
-    "Version: 0.22.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "版本：0.22.9（测试版）\nWindows：%1\n体系结构：%2\n语言：%3\n主题：%4",
+    "Version: 0.23.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "版本：0.23.0（测试版）\nWindows：%1\n体系结构：%2\n语言：%3\n主题：%4",
     "%1  ·  %2 total  ·  %3 free": "%1  ·  共 %2  ·  可用 %3",
     "Save device report...": "保存设备报告...",
     "APPLICATION": "应用程序",

@@ -12,7 +12,7 @@ The activity viewer supports filtering, copying and HTML export. Its session-fol
 
 ## Read-only libraries / ISO
 
-Version 0.22.1 removes the five-second wall-clock query cutoff. Lookups remain bounded by processing work and cooperate with scan cancellation. SQLite opens the source read-only and uses memory for query temporary storage. Matching results are not cached as a machine-specific list in the ISO.
+Lookups have no fixed time limit, because discs can be slow. They remain bounded by processing work and cooperate with scan cancellation. SQLite opens the source read-only and uses memory for query temporary storage. Matching results are not cached as a machine-specific list in the ISO.
 
 GUI session logs always use the current user's local application-data folder, including for read-only media. The activity viewer resolves the active session directory. Software metadata can be read without trying to create a catalog on the disc. Downloading/editing/cleaning a library still requires a writable folder; copy the library to disk for those operations.
 

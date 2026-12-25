@@ -9,5 +9,5 @@ echo Example: BUILD.cmd -Action Build -SdkRoot "C:\Dev\Snappy-Driver-Installer-M
 echo Requires a prepared static SDK; see docs\BUILDING.md.
 exit /b 0
 :run
-%DPM_SHELL% -NoProfile -ExecutionPolicy Bypass -File "%~dp0toolsuild.ps1" %*
+%DPM_SHELL% -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\build.ps1" %*
 exit /b %errorlevel%

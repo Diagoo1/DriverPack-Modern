@@ -59,7 +59,7 @@ void OriginWorker::run()
                     log.open(QIODevice::WriteOnly|QIODevice::Append);
                 }
                 QJsonObject row;
-                row.insert(QStringLiteral("version"),QStringLiteral("0.22.9"));
+                row.insert(QStringLiteral("version"),QStringLiteral("0.23.0"));
                 row.insert(QStringLiteral("pid"),double(QCoreApplication::applicationPid()));
                 row.insert(QStringLiteral("time"),QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
                 row.insert(QStringLiteral("stage"),static_cast<int>(e.stage));

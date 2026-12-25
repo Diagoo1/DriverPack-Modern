@@ -1427,7 +1427,7 @@
     "The download could not be completed. %1\nVerified blocks were kept for retrying.": "Не удалось завершить скачивание. %1\nПроверенные блоки сохранены для повторной попытки.",
     "Stopping the transfer…": "Остановка передачи…",
     "DriverPack Offline": "DriverPack Offline",
-    "Version: 0.22.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Версия: 0.22.9 (Beta)\nWindows: %1\nАрхитектура: %2\nЯзык: %3\nТема: %4",
+    "Version: 0.23.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Версия: 0.23.0 (Beta)\nWindows: %1\nАрхитектура: %2\nЯзык: %3\nТема: %4",
     "%1 logical processor(s)": "Логических процессоров: %1",
     "%1  ·  %2 total  ·  %3 free": "%1  ·  всего %2  ·  свободно %3",
     "%1 present PnP devices  ·  %2 matched  ·  %3 warnings in matches": "Подключено устройств PnP: %1  ·  с совпадениями: %2  ·  предупреждений: %3",

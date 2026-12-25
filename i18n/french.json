@@ -1379,7 +1379,7 @@
     "The download could not be completed. %1\nVerified blocks were kept for retrying.": "Impossible de terminer le téléchargement. %1\nLes blocs vérifiés ont été conservés pour une nouvelle tentative.",
     "Stopping the transfer…": "Arrêt du transfert…",
     "DriverPack Offline": "DriverPack Offline",
-    "Version: 0.22.9 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Version : 0.22.9 (Bêta)\nWindows : %1\nArchitecture : %2\nLangue : %3\nThème : %4",
+    "Version: 0.23.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "Version : 0.23.0 (Bêta)\nWindows : %1\nArchitecture : %2\nLangue : %3\nThème : %4",
     "Not reported": "Non communiqué",
     "%1  ·  %2 total  ·  %3 free": "%1  ·  %2 au total  ·  %3 libres",
     "DRIVER MANAGEMENT": "GESTION DES PILOTES",

@@ -34,7 +34,6 @@ SOURCES += \
     src/premium_popover.cpp \
     src/device_model.cpp \
     src/app_update.cpp \
-    src/restart_prompt.cpp \
     src/drop_target.cpp \
     src/ui_scale.cpp \
     src/ui_font.cpp \

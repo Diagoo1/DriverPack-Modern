@@ -856,33 +856,6 @@ class GroupCard : public SurfaceCard
                     painter.drawLine(20, row->y() - 3, width() - 20, row->y() - 3);
     }
 };
-// The round sign at the start of a lit page header.
-class HeroEmblem : public QWidget
-{
-    QString icon;
-    QColor ink;
-
-  public:
-    HeroEmblem(const QString &name, const QColor &color, QWidget *parent, int side = 54)
-        : QWidget(parent), icon(name), ink(color)
-    {
-        setFixedSize(side, side);
-    }
-
-  protected:
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        QColor wash = ink;
-        wash.setAlpha(46);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(wash);
-        painter.drawEllipse(QRectF(rect()));
-        const qreal inset = width() * .25;
-        VectorIcons::paint(&painter, icon, QRectF(rect()).adjusted(inset, inset, -inset, -inset), ink);
-    }
-};
 // One step of the installation, with its number and state.
 class StageStep : public QWidget
 {

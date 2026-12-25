@@ -62,7 +62,7 @@
       "rtl": false,
       "messages": 836,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "chinese_cn",
@@ -80,7 +80,7 @@
       "rtl": false,
       "messages": 885,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "croatian",
@@ -89,7 +89,7 @@
       "rtl": false,
       "messages": 841,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "czech",
@@ -107,7 +107,7 @@
       "rtl": false,
       "messages": 845,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "dutch",
@@ -179,7 +179,7 @@
       "rtl": false,
       "messages": 820,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "hungarian",
@@ -224,7 +224,7 @@
       "rtl": false,
       "messages": 884,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "latvian",
@@ -242,7 +242,7 @@
       "rtl": false,
       "messages": 832,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "norwegian",
@@ -323,7 +323,7 @@
       "rtl": false,
       "messages": 844,
       "englishFallbacks": 140,
-      "coverage": 18
+      "coverage": 17
     },
     {
       "id": "thai",
@@ -332,7 +332,7 @@
       "rtl": false,
       "messages": 812,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "turkish",
@@ -350,7 +350,7 @@
       "rtl": false,
       "messages": 826,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "vietnamese",
