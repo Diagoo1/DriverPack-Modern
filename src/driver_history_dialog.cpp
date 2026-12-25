@@ -59,7 +59,9 @@ bool choose(QWidget *parent, const QVector<Entry> &entries, Entry *chosen, const
     RoundedDialog dialog(parent);
     dialog.setObjectName(QStringLiteral("driverHistoryDialog"));
     dialog.setLayoutDirection(UiLanguage::isRtl() ? Qt::RightToLeft : Qt::LeftToRight);
-    dialog.resize(qMin(760, parent->width() - 40), qMin(520, parent->height() - 40));
+    // As tall as its list, up to a comfortable size.
+    dialog.resize(qMin(entries.isEmpty() ? 560 : 700, parent->width() - 40),
+                  qMin(entries.isEmpty() ? 220 : qMin(560, 270 + entries.size() * 78), parent->height() - 40));
     auto frame = new QVBoxLayout(&dialog);
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
@@ -119,8 +121,11 @@ bool choose(QWidget *parent, const QVector<Entry> &entries, Entry *chosen, const
     restore->setObjectName(QStringLiteral("primaryButton"));
     restore->setEnabled(false);
     cancel->setDefault(true);
-    cancel->setFixedHeight(46);
-    restore->setFixedHeight(46);
+    for (auto button : {cancel, restore})
+    {
+        button->setFixedHeight(46);
+        button->setStyleSheet(QStringLiteral("font-size:14px;font-weight:700;"));
+    }
     buttons->addWidget(cancel, 1);
     buttons->addWidget(restore, 1);
     restore->setVisible(!entries.isEmpty());

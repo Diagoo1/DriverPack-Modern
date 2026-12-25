@@ -108,10 +108,16 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     UiLanguage::setLanguage(m_language);
     m_arabic = m_language == QStringLiteral("arabic");
     m_themeMode = m_settings->value(QStringLiteral("theme/mode"), QStringLiteral("modern")).toString();
+    // Colours were first saved by name; the steps below move the real ones.
+    const QString named = Theme::namedAccent(m_settings->value(QStringLiteral("theme/accent")).toString()).first();
+    if (!named.isEmpty() && !m_settings->contains(QStringLiteral("theme/accentStart")))
+        m_settings->setValue(QStringLiteral("theme/accentStart"), named);
+    m_settings->remove(QStringLiteral("theme/accent"));
     if (!m_settings->contains(QStringLiteral("theme/look")))
     {
         // Before version 0.23 the light look carried the colours of the program; that is Modern Color now.
-        if (m_themeMode != QStringLiteral("dark"))
+        // Whoever chose to follow Windows keeps following it.
+        if (m_themeMode != QStringLiteral("dark") && m_themeMode != QStringLiteral("system"))
             m_themeMode = QStringLiteral("modern");
         m_settings->setValue(QStringLiteral("theme/look"), 2);
         m_settings->setValue(QStringLiteral("theme/mode"), m_themeMode);
@@ -214,7 +220,10 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                     m_loadHeading->setText(t("We couldn't read this library", "تعذّرت قراءة المكتبة"));
                     m_loadText->setText(t("Check that the index and driver folders are available, then retry. The technical details below can be copied for a bug report.", "تأكد من توفر الفهرس ومجلد التعريفات ثم أعد المحاولة. يمكنك نسخ التفاصيل التقنية بالأسفل لإرفاقها ببلاغ."));
                     m_loadDetail->setPlainText(UiLanguage::message(e));m_loadDetail->show();
-                    m_loadArt->hide();
+                    m_loadArt->finish(0, false);
+                    m_loadArt->mark(QStringLiteral("alert"), QColor("#ff7d92"));
+                    // The details need the room of a small window.
+                    m_loadArt->setVisible(height() >= 600);
                 }
             });
     connect(m_engine, &EngineBridge::toolFinished, this,
@@ -562,6 +571,9 @@ void DriverPackShell::appearance()
     if (sheet != styleSheet())
         setStyleSheet(sheet);
     styleLoading();
+    if (m_tools)
+        m_tools->restyle();
+    styleInstallation();
     refreshChrome();
 }
 // The words and buttons of the loading page stand on a large surface that changes with the look.
@@ -668,13 +680,15 @@ void DriverPackShell::rebuild()
     m_loadDetail->setFixedHeight(100);
     m_loadDetail->hide();body->addWidget(m_loadDetail);
     auto commands = new QHBoxLayout;commands->setSpacing(16);
+    commands->addStretch(1);
     auto retry = action(t("Scan again", "إعادة الفحص"),content);
     auto browse = action(t("Choose library…", "اختيار المكتبة…"),content);
     for(auto button:{retry,browse}) {
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
-        button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
-        commands->addWidget(button,1);
+        button->setMinimumHeight(48);button->setMinimumWidth(190);button->setMaximumWidth(320);button->hide();
+        commands->addWidget(button,1000);
     }
+    commands->addStretch(1);
     for(auto button:{retry,browse})
         connect(button,&QPushButton::clicked,this,[this,button](){
             const QString purpose=button->property("purpose").toString();
@@ -770,6 +784,15 @@ void DriverPackShell::loadSoftware()
         m_programs.clear();
         m_error = QString::fromUtf8(e.what());
     }
+    countPrograms();
+}
+void DriverPackShell::countPrograms()
+{
+    int programs = 0;
+    for (const auto &p : m_programs)
+        programs += !p.excluded && !p.toolkit;
+    if (auto side = qobject_cast<Sidebar *>(m_side))
+        side->setCount(1, programs);
 }
 void DriverPackShell::applyOptions()
 {
@@ -825,7 +848,10 @@ void DriverPackShell::lookForLibrary()
 }
 void DriverPackShell::showMissingLibrary(const QString &found)
 {
-    m_loadArt->hide();
+    m_loadArt->finish(0, false);
+    if (found.isEmpty())
+        m_loadArt->mark(QStringLiteral("folder"), QColor("#f2b04c"));
+    m_loadArt->show();
     m_loading->setProperty("foundLibrary", found);
     if (found.isEmpty())
     {

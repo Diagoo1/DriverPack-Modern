@@ -65,7 +65,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     topLine->setContentsMargins(24, 0, 14, 0);
     topLine->setSpacing(9);
     QLabel *symbol = new QLabel(top);
-    symbol->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"), Theme::tint(QColor("#B7F4ED")), 23));
+    symbol->setObjectName(QStringLiteral("toolsDrawerSymbol"));
     symbol->setFixedSize(28, 28);
     topLine->addWidget(symbol);
     m_title = new QLabel(QStringLiteral("Tools and utilities"), top);
@@ -73,7 +73,6 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     topLine->addWidget(m_title, 1);
     m_close = new TitleButton(top);
     m_close->setObjectName(QStringLiteral("toolsDrawerClose"));
-    m_close->setIcon(VectorIcons::icon(QStringLiteral("close"), Theme::tint(QColor("#E8F8FA")), 18));
     m_close->setIconSize(QSize(18, 18));
     m_close->setFixedSize(48, 48);
     m_close->setCursor(Qt::PointingHandCursor);
@@ -157,6 +156,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
                 if (!m_open)
                     hide();
             });
+    restyle();
     hide();
 }
 void ToolsDrawer::addHeading(QVBoxLayout *layout, const QString &english, const QString &arabic)
@@ -181,15 +181,9 @@ void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString 
     row->setAutoRaise(false);
     row->setMouseTracking(true);
     row->setAttribute(Qt::WA_Hover);
-    row->setStyleSheet(Theme::tinted(
-        QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:#ddf3f1;border:0;"
-                       "border-radius:12px;text-align:left;padding:0 22px;margin:2px 10px;} "
-                       "QToolButton#toolsDrawerRow:hover:enabled{background:#12525f;color:white;"
-                       "} QToolButton#toolsDrawerRow:pressed:enabled{background:#087e88;} "
-                       "QToolButton#toolsDrawerRow:disabled{color:#6d99a0;}")));
     row->setText(english);
     row->setToolTip(english);
-    row->setIcon(VectorIcons::icon(symbol, enabled ? Theme::tint(QColor("#D4F1F0")) : QColor("#6D99A0"), 20));
+    row->setProperty("symbol", symbol);
     row->setIconSize(QSize(20, 20));
     row->setEnabled(enabled);
     if (!enabled)
@@ -213,6 +207,34 @@ void ToolsDrawer::addRow(QVBoxLayout *layout, const QString &key, const QString 
                 emit actionRequested(key);
             });
 }
+void ToolsDrawer::restyle()
+{
+    const bool modern = Theme::modern(), dark = Theme::isDark(this);
+    const QColor ink = modern ? Theme::tint(QColor("#ddf3f1")) : Theme::color("text", dark),
+                 sign = modern ? Theme::tint(QColor("#D4F1F0")) : Theme::color("link", dark),
+                 pale = modern ? Theme::tint(QColor("#6d99a0")) : Theme::mix(Theme::color("muted", dark), Theme::color("surface", dark), .35),
+                 hover = modern ? Theme::tint(QColor("#12525f")) : Theme::color("elevated", dark),
+                 pressed = modern ? Theme::tint(QColor("#087e88")) : Theme::mix(hover, Theme::color("link", dark), .16);
+    m_panel->setStyleSheet(
+        (modern ? QString()
+                : QStringLiteral("QWidget#toolsDrawerPanel,QWidget#toolsDrawerContent,QScrollArea#toolsDrawerScroll{background:%1;border:0;color:%2;} "
+                                 "QWidget#toolsDrawerPanel{border:1px solid %5;} "
+                                 "QWidget#toolsDrawerHeader{background:%3;border:0;} "
+                                 "QLabel#toolsDrawerTitle{color:%2;} QLabel#toolsDrawerGroup{color:%4;} ")
+                      .arg(Theme::color("surface", dark).name(), ink.name(), Theme::frameColor(dark).name(),
+                           Theme::color("muted", dark).name(), Theme::color("border", dark).name())) +
+        QStringLiteral("QToolButton#toolsDrawerRow{background:transparent;color:%1;border:0;border-radius:12px;text-align:left;"
+                       "padding:0 22px;margin:2px 10px;} "
+                       "QToolButton#toolsDrawerRow:hover:enabled{background:%2;color:%3;} "
+                       "QToolButton#toolsDrawerRow:pressed:enabled{background:%4;} "
+                       "QToolButton#toolsDrawerRow:disabled{color:%5;}")
+            .arg(ink.name(), hover.name(), modern ? QStringLiteral("white") : ink.name(), pressed.name(), pale.name()));
+    m_panel->findChild<QLabel *>(QStringLiteral("toolsDrawerSymbol"))
+        ->setPixmap(VectorIcons::pixmap(QStringLiteral("sliders"), modern ? Theme::tint(QColor("#B7F4ED")) : sign, 23));
+    m_close->setIcon(VectorIcons::icon(QStringLiteral("close"), modern ? Theme::tint(QColor("#E8F8FA")) : ink, 18));
+    for (const Row &row : m_rows)
+        row.button->setIcon(VectorIcons::icon(row.button->property("symbol").toString(), row.button->isEnabled() ? sign : pale, 20));
+}
 void ToolsDrawer::setArabic(bool arabic)
 {
     m_arabic = arabic;
@@ -234,6 +256,7 @@ void ToolsDrawer::setActionAvailable(const QString &id, bool available, const QS
             row.button->setToolTip(available ? row.button->text() : reason);
             row.button->setCursor(available ? Qt::PointingHandCursor : Qt::ArrowCursor);
         }
+    restyle();
 }
 void ToolsDrawer::setMotionEnabled(bool enabled)
 {
@@ -278,7 +301,7 @@ void ToolsDrawer::paintEvent(QPaintEvent *)
     clip.quadTo(0, height(), 0, height() - radius);
     clip.closeSubpath();
     p.setClipPath(clip);
-    p.fillRect(rect(), Theme::tint(QColor(0, 13, 27, qRound(135 * m_amount))));
+    p.fillRect(rect(), Theme::modern() ? Theme::tint(QColor(0, 13, 27, qRound(135 * m_amount))) : QColor(0, 0, 0, qRound(120 * m_amount)));
 }
 void ToolsDrawer::mousePressEvent(QMouseEvent *event)
 {

@@ -1082,7 +1082,8 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
     auto data = new QWidget;
     data->setObjectName(QStringLiteral("driverDetailCanvas"));
     auto cards = new QVBoxLayout(data);
-    cards->setContentsMargins(10, 8, 10, 8);
+    // In line with the title card above them.
+    cards->setContentsMargins(0, 0, 0, 0);
     cards->setSpacing(12);
     auto card = [&](const QString &heading, const QString &symbol, const QString &tone)
     {

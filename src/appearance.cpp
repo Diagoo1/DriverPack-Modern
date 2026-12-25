@@ -431,7 +431,8 @@ DialogHeader::DialogHeader(const QString &title, const QString &symbol, QDialog 
     setFixedHeight(64);
     setObjectName(QStringLiteral("dialogHeader"));
     QHBoxLayout *line = new QHBoxLayout(this);
-    line->setContentsMargins(22, 0, 9, 0);
+    // Margins do not mirror themselves in right-to-left windows.
+    line->setContentsMargins(arabic ? 9 : 22, 0, arabic ? 22 : 9, 0);
     line->setSpacing(12);
     QLabel *icon = new QLabel(this);
     const bool modern = Theme::modern(), dark = Theme::isDark(dialog);
@@ -1120,6 +1121,11 @@ class InterfaceMotion : public QObject
                         QStringLiteral("QLabel{font-size:12px;padding:7px 10px;border-radius:8px;}")));
                 }
         }
+        // An empty field follows the keyboard language; its hint must follow the language of the window.
+        if (event->type() == QEvent::Show)
+            if (auto field = qobject_cast<QLineEdit *>(object))
+                if (field->placeholderText().isRightToLeft() && (field->text().isEmpty() || field->text().isRightToLeft()))
+                    field->setAlignment(Qt::AlignRight | Qt::AlignAbsolute | Qt::AlignVCenter);
         if (event->type() == QEvent::Polish)
         {
             if (auto area = qobject_cast<QAbstractScrollArea *>(object))
@@ -1224,6 +1230,7 @@ bool projectMessage(QWidget *parent, const QString &title, const QString &messag
                                       : QStringLiteral("DriverPack Modern · UI by Tarek Sadek"),
                                content);
     brand->setObjectName(QStringLiteral("detailHeading"));
+    brand->setStyleSheet(QStringLiteral("color:%1;").arg(Theme::color("link", darkSurface(parent)).name()));
     brand->setProperty("skipTranslation", true);
     brand->setAlignment(Qt::AlignAbsolute | (arabic ? Qt::AlignRight : Qt::AlignLeft));
     layout->addWidget(brand);
@@ -1266,6 +1273,12 @@ bool projectMessage(QWidget *parent, const QString &title, const QString &messag
     accept->setDefault(!question);
     actions->addWidget(accept);
     QObject::connect(accept, &QPushButton::clicked, &dialog, &QDialog::accept);
+    for (auto button : content->findChildren<ActionButton *>())
+    {
+        button->setStyleSheet(QStringLiteral("font-size:14px;font-weight:700;"));
+        button->setFixedHeight(44);
+        button->setMinimumWidth(130);
+    }
     layout->addLayout(actions);
     frame->addWidget(content);
     return dialog.exec() == QDialog::Accepted;

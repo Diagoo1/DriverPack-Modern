@@ -1151,12 +1151,15 @@ class HeroButton : public QPushButton
         if (!isEnabled())
             painter.setOpacity(.45);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(255, 255, 255, qRound(34 + amount * 16 + (isDown() ? 12 : 0))));
+        // Light glass on the deep card of Modern Color, a plain button on the neutral cards.
+        const bool dark = Theme::isDark(this);
+        painter.setBrush(Theme::modern() ? QColor(255, 255, 255, qRound(34 + amount * 16 + (isDown() ? 12 : 0)))
+                                         : Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .04 + amount * .06 + (isDown() ? .05 : 0)));
         painter.drawRoundedRect(QRectF(rect()), 12, 12);
         QFont face = font();
         face.setPixelSize(15);
         painter.setFont(face);
-        painter.setPen(Qt::white);
+        painter.setPen(Theme::stageInk(dark));
         const int iconWidth = icon().isNull() ? 0 : 20;
         const int textWidth = painter.fontMetrics().width(text());
         const int total = textWidth + (iconWidth ? iconWidth + 8 : 0);

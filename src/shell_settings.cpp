@@ -423,15 +423,6 @@ void DriverPackShell::applyMotion()
 }
 void DriverPackShell::loadColors()
 {
-    const QString named = m_settings->value(QStringLiteral("theme/accent")).toString();
-    if (!named.isEmpty())
-    {
-        // Up to version 0.23 a colour was saved by name.
-        const QString start = Theme::namedAccent(named).first();
-        if (!start.isEmpty() && !m_settings->contains(QStringLiteral("theme/accentStart")))
-            m_settings->setValue(QStringLiteral("theme/accentStart"), start);
-        m_settings->remove(QStringLiteral("theme/accent"));
-    }
     const QString pack = m_settings->value(QStringLiteral("theme/nativePack")).toString();
     if (!pack.isEmpty())
         try

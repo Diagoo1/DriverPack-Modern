@@ -391,7 +391,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     RoundedDialog dialog(this);
     dialog.setObjectName(QStringLiteral("addProgramDialog"));
     dialog.setWindowTitle(t("Program editor", "تعديل البرامج"));
-    dialog.resize(qMin(650, width() - 60), qMin(UiLanguage::isRtl() ? 640 : 560, height() - 60));
+    dialog.resize(qMin(650, width() - 60), qMin((UiLanguage::isRtl() ? 590 : 570) + (editing ? 56 : 0), height() - 60));
     auto frame = new QVBoxLayout(&dialog);
     frame->setContentsMargins(0, 0, 0, 0);
     frame->setSpacing(0);
@@ -580,7 +580,7 @@ void DriverPackShell::downloadSoftwareOnly()
     m_resultStates.clear();
     m_resultFailed = false;
     m_error.clear();
-    m_restoreFailed = false;
+    m_restoreFailed = m_restoreSkipped = false;
     m_lastReboot = false;
     m_downloadOnly = true;
     m_resultDownloadOnly = true;

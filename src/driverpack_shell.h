@@ -74,6 +74,8 @@ class DriverPackShell : public QWidget
     void buildSettings(QWidget *);
     void buildAbout(QWidget *);
     void installationPage();
+    void styleInstallation();
+    void countPrograms();
     void finalPage();
     void presentInstallationResult();
     // Rows of the drivers page by state: updates, missing, devices with a problem, already matched.
@@ -214,6 +216,7 @@ class DriverPackShell : public QWidget
     DrpSoftwareFetch *m_fetch = 0;
     QTimer *m_setupTimer, *m_clock;
     QElapsedTimer m_elapsed;
+    qint64 m_resultSeconds = -1;
     QMap<QString, int> m_remoteChoices;
     QMap<QString, QString> m_resultStates;
     QMap<QString, QTreeWidgetItem *> m_installItemMap;
@@ -224,7 +227,7 @@ class DriverPackShell : public QWidget
     bool m_resultFailed = false;
     ShellFrame *m_expert = 0;
     QStackedWidget *m_root = 0, *m_pages = 0;
-    QWidget *m_header, *m_side, *m_start, *m_loading, *m_install, *m_final;
+    QWidget *m_header = 0, *m_side = 0, *m_start = 0, *m_loading = 0, *m_install = 0, *m_final = 0;
     QHBoxLayout *m_headerLayout;
     QPlainTextEdit *m_loadDetail;
     QLabel *m_loadHeading;

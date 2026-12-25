@@ -104,6 +104,21 @@ int DriverPackShell::capture(const QString &folder)
             stage.stage=sdiomodern::Stage::Install;stage.outcome=sdiomodern::Outcome::Running;stage.deviceId=L"preview";nativeProgress(stage);m_installing=false;
             m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));m_elapsedText->setText(t("Elapsed: 00:15","الوقت المنقضي: 00:15"));events(800);
             grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-installation-busy-dark.png"):QStringLiteral("-installation-busy-light.png"))));
+            // Changing the look during the work colours the same page again.
+            {
+                const QString usual=m_themeMode;QLabel *same=m_installText;
+                for(const QString &look:{QStringLiteral("modern"),QStringLiteral("light"),QStringLiteral("dark"),QStringLiteral("modern-dark")}) {
+                    m_themeMode=look;appearance();events(60);
+                    if(m_installText!=same || !same->styleSheet().contains(Theme::stageNote(m_dark).name()) || !m_install->findChild<QLabel*>(QStringLiteral("installationHeading"))->styleSheet().contains(Theme::stageInk(m_dark).name()))return 252;
+                    grab().save(QDir(folder).filePath(locale+QStringLiteral("-look-while-installing-")+look+QStringLiteral(".png")));
+                }
+                m_themeMode=usual;appearance();events(60);
+                auto step=dynamic_cast<StageStep*>(m_install->findChild<QWidget*>(QStringLiteral("restoreStage")));
+                m_installing=true;sdiomodern::Event broken;broken.stage=sdiomodern::Stage::RestorePoint;broken.outcome=sdiomodern::Outcome::Failure;nativeProgress(broken);
+                if(step && step->state()!=StageStep::Failed)return 253;
+                grab().save(QDir(folder).filePath(locale+QStringLiteral("-restore-failed-")+usual+QStringLiteral(".png")));
+                broken.outcome=sdiomodern::Outcome::Success;nativeProgress(broken);broken.stage=sdiomodern::Stage::Install;broken.outcome=sdiomodern::Outcome::Running;broken.deviceId=L"preview";nativeProgress(broken);m_installing=false;events(60);
+            }
             {
                 auto lit=m_install->findChild<QWidget*>(QStringLiteral("installationHero"));
                 if(qAbs(m_installBar->geometry().center().x()-lit->rect().center().x())>2 || !lit->rect().contains(m_installBar->geometry()))return 249;
@@ -224,7 +239,7 @@ int DriverPackShell::capture(const QString &folder)
     grab().save(QDir(folder).filePath(QStringLiteral("library-reading.png")));
     const QString errorFixture = QStringLiteral("Read-only media diagnostic preview. No operation was performed.");
     QMetaObject::invokeMethod(m_engine,"engineError",Qt::DirectConnection,Q_ARG(QString,errorFixture));events(100);
-    if (!m_loadArt->isHidden() || m_loadDetail->toPlainText()!=errorFixture) return 157;
+    if (m_loadArt->isRunning() || m_loadArt->isHidden() != (height() < 600) || m_loadDetail->toPlainText()!=errorFixture) return 157;
     grab().save(QDir(folder).filePath(QStringLiteral("library-error.png")));
     m_loadDetail->hide();
     // Both answers of the library search.
@@ -240,6 +255,20 @@ int DriverPackShell::capture(const QString &folder)
                 return 233;
         if (m_loadText->height() < m_loadText->heightForWidth(m_loadText->width()))
             return 234;
+        {
+            // The very first window of the program is small; everything must stand inside the card.
+            const QSize usual = size();
+            resize(640, 440);
+            events(60);
+            auto card = m_loading->findChild<QWidget *>(QStringLiteral("libraryLoadContent"));
+            if (size() == QSize(640, 440))
+                for (auto part : {static_cast<QWidget *>(m_loadArt), static_cast<QWidget *>(m_loadHeading), static_cast<QWidget *>(m_loadText), static_cast<QWidget *>(buttons.at(0)), static_cast<QWidget *>(buttons.at(1))})
+                    if (!card->rect().contains(part->geometry()) || (part == m_loadText && part->height() < part->heightForWidth(part->width())))
+                        return 251;
+            grab().save(QDir(folder).filePath(found.isEmpty() ? QStringLiteral("library-missing-small.png") : QStringLiteral("library-found-small.png")));
+            resize(usual);
+            events(60);
+        }
         grab().save(QDir(folder).filePath(found.isEmpty() ? QStringLiteral("library-missing.png") : QStringLiteral("library-found.png")));
     }
     m_loading->setProperty("foundLibrary", QVariant());

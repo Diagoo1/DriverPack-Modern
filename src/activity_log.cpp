@@ -87,7 +87,7 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
             "%3;border-radius:13px;padding:8px;outline:0;} QTreeWidget::item{padding:10px 8px;border:0;} "
             "QTreeWidget::item:selected{background:%4;color:%2;} "
             "QHeaderView{background:transparent;border:0;}")
-            .arg(surface, ink, border, dark ? QStringLiteral("#275565") : QStringLiteral("#e1f1ef"))));
+            .arg(surface, ink, border, Theme::mix(Theme::color("surface", dark), Theme::color("link", dark), .16).name())));
     detail->setStyleSheet(Theme::tinted(
         QStringLiteral("background:%1;color:%2;border:1px solid %3;border-radius:12px;padding:8px;")
             .arg(surface, ink, border)));
@@ -99,8 +99,8 @@ void show(QWidget *parent, const QString &library, bool arabic, bool preview)
             QStringLiteral(
                 "QPushButton{background:%1;color:%2;border:0;border-radius:12px;padding:8px "
                 "15px;} QPushButton:hover{background:%3;}")
-                .arg(dark ? QStringLiteral("#2a4a5b") : QStringLiteral("#e3eef0"), ink,
-                     dark ? QStringLiteral("#375f73") : QStringLiteral("#d0e4e6"))));
+                .arg(Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .04).name(), ink,
+                     Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .14).name())));
     }
     QVector<QJsonObject> records;
     auto populate = [&]()

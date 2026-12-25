@@ -20,6 +20,8 @@ public:
     qreal openAmount() const { return m_amount; }
     void setOpenAmount(qreal value);
     void setArabic(bool arabic);
+    // Takes the colours of the present look.
+    void restyle();
     void setMotionEnabled(bool enabled);
     bool isOpened() const { return m_open; }
     void setActionAvailable(const QString &id,bool available,const QString &reason=QString());

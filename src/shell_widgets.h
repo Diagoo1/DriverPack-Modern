@@ -583,6 +583,7 @@ class LaptopArt : public QWidget
     {
         fill.stop();
         words.clear();
+        success();
         running = true;
         span = .28;
         if (isVisible() && Motion::allowed())
@@ -592,6 +593,7 @@ class LaptopArt : public QWidget
     void finish(int ready, bool moving)
     {
         tick.stop();
+        success();
         running = false;
         at = 0;
         words = ready > 0 ? QString::number(ready) : QString();
@@ -603,6 +605,11 @@ class LaptopArt : public QWidget
             fill.start();
         }
         update();
+    }
+    void success()
+    {
+        symbol = QStringLiteral("check");
+        tone = QColor();
     }
     // An outcome other than success: its own sign and colour in the full ring.
     void mark(const QString &sign, const QColor &color)
@@ -768,7 +775,7 @@ class HeroEmblem : public QWidget
 class StageStep : public QWidget
 {
   public:
-    enum State { Waiting, Active, Done, Skipped };
+    enum State { Waiting, Active, Done, Skipped, Failed };
     StageStep(int index, const QString &title, const QStringList &stateNames, QWidget *parent)
         : QWidget(parent), number(index), heading(title), names(stateNames)
     {
@@ -788,7 +795,7 @@ class StageStep : public QWidget
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
-        const QColor tone = current == Done ? Tone::good() : current == Skipped ? Tone::warning() : Tone::update();
+        const QColor tone = current == Done ? Tone::good() : current == Skipped ? Tone::warning() : current == Failed ? Tone::bad() : Tone::update();
         const bool quiet = current == Waiting;
         painter.setPen(QPen(Theme::color("border", dark), 1));
         painter.setBrush(current == Active ? Tone::wash(tone, dark) : Theme::color("surface", dark));
@@ -801,8 +808,8 @@ class StageStep : public QWidget
         face.setPixelSize(15);
         face.setWeight(QFont::Bold);
         painter.setFont(face);
-        if (current == Done || current == Skipped)
-            VectorIcons::paint(&painter, current == Done ? QStringLiteral("check") : QStringLiteral("minimize"),
+        if (current == Done || current == Skipped || current == Failed)
+            VectorIcons::paint(&painter, current == Done ? QStringLiteral("check") : current == Failed ? QStringLiteral("alert") : QStringLiteral("minimize"),
                                circle.adjusted(10, 10, -10, -10), Tone::ink(tone, dark));
         else
         {
