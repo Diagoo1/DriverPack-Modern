@@ -1703,7 +1703,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "Schließen Sie das ursprüngliche DriverPack, bevor Sie seine Bibliothek bereinigen.",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows konnte nicht alle Dateien in den Papierkorb verschieben. Die übrigen wurden behalten.",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "Die Bibliothek hat sich seit der Anzeige geändert. Es wurde nichts gelöscht; öffnen Sie die Bereinigung erneut.",
-    "Reading the selected DriverPack catalog...": "Die ausgewählte Bibliothek wird gelesen…"
+    "Reading the selected DriverPack catalog...": "Die ausgewählte Bibliothek wird gelesen…",
+    "Show all programs (%1)": "Alle Programme anzeigen (%1)",
+    "Show fewer programs": "Weniger Programme anzeigen",
+    "Nothing newer in the library": "Nichts Neueres in der Bibliothek",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "Diese Geräte funktionieren bereits. Sie können einen Treiber neu installieren oder zu einem älteren zurückkehren.",
+    "Own installer": "Eigenes Setup",
+    "Drivers with their own installer": "Treiber mit eigenem Setup",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "Diese Treiber sind ein selbstinstallierendes Programm, das von DriverPack vorbereitet wurde. Es arbeitet ohne Fenster und kann mehr als das ausgewählte Gerät ändern.\n\n%1\n\nZuerst wird die digitale Signatur geprüft; ohne gültige Signatur startet es nicht. Fortfahren?",
+    "A driver with its own installer requires a separate explicit confirmation.": "Ein Treiber mit eigenem Setup erfordert eine eigene Bestätigung.",
+    "This driver installs with its own program. It is never selected automatically.": "Dieser Treiber wird mit einem eigenen Programm installiert. Er wird nie automatisch ausgewählt.",
+    "The driver's own installer has no valid digital signature. It was not started.": "Das Setup des Treibers hat keine gültige digitale Signatur. Es wurde nicht gestartet.",
+    "The driver's own installer has a valid digital signature; it was not started.": "Das Setup des Treibers hat eine gültige digitale Signatur; es wurde nicht gestartet.",
+    "The driver's own installer could not be started.": "Das Setup des Treibers konnte nicht gestartet werden.",
+    "The driver's own installer ended unexpectedly.": "Das Setup des Treibers wurde unerwartet beendet.",
+    "The driver's own installer reported an error.": "Das Setup des Treibers hat einen Fehler gemeldet.",
+    "The driver's own installer finished and Windows reports the new driver.": "Das Setup des Treibers ist fertig und Windows meldet den neuen Treiber.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "Das Setup des Treibers ist fertig. Windows muss neu gestartet werden, um den neuen Treiber zu verwenden.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Das Setup des Treibers ist fertig, aber Windows meldet weiterhin denselben Treiber. Starten Sie den Computer neu und scannen Sie erneut.",
+    "Running the driver's own installer. This can take a few minutes.": "Das Setup des Treibers läuft. Das kann einige Minuten dauern."
   },
   "driverpackLiteralLabels": 45
 }

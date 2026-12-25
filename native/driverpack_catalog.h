@@ -49,6 +49,9 @@ unsigned driverState(bool installed, const QString &currentVersion, const QStrin
 // refuse or restrict them, so they stay blocked there.
 inline bool allowsUnsigned(int windowsMajor) { return windowsMajor == 5; }
 QString mainHardwareId(const QString &id);
+// The program a catalog row names instead of an INF installation. Only the plain form
+// {"before":[],"after":[],"instead":["Name.exe /S"]} is accepted; anything else returns an empty name.
+QString ownInstaller(const Match &row);
 bool platformApplicable(const Match &match, const QStringList &markers);
 // Catalog vendor names that this computer's manufacturer text satisfies.
 QStringList vendorMarkers(const QString &manufacturer);

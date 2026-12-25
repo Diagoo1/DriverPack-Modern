@@ -1679,7 +1679,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "Chiudi il DriverPack originale prima di ripulire la sua libreria.",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows non ha potuto spostare tutti i file nel Cestino. Gli altri sono stati conservati.",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "La libreria è cambiata dopo la visualizzazione dell'elenco. Nulla è stato eliminato; riapri la pulizia.",
-    "Reading the selected DriverPack catalog...": "Lettura della libreria selezionata…"
+    "Reading the selected DriverPack catalog...": "Lettura della libreria selezionata…",
+    "Show all programs (%1)": "Mostra tutti i programmi (%1)",
+    "Show fewer programs": "Mostra meno programmi",
+    "Nothing newer in the library": "Niente di più recente nella libreria",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "Questi dispositivi funzionano già. Puoi reinstallare un driver o tornare a uno precedente.",
+    "Own installer": "Installer proprio",
+    "Drivers with their own installer": "Driver con installer proprio",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "Questi driver sono un programma che si installa da solo, preparato da DriverPack. Funziona senza mostrare finestre e può modificare più del dispositivo selezionato.\n\n%1\n\nPrima viene controllata la firma digitale; senza una firma valida non si avvia. Continuare?",
+    "A driver with its own installer requires a separate explicit confirmation.": "Un driver con installer proprio richiede una conferma separata.",
+    "This driver installs with its own program. It is never selected automatically.": "Questo driver si installa con il proprio programma. Non viene mai selezionato automaticamente.",
+    "The driver's own installer has no valid digital signature. It was not started.": "L'installer del driver non ha una firma digitale valida. Non è stato avviato.",
+    "The driver's own installer has a valid digital signature; it was not started.": "L'installer del driver ha una firma digitale valida; non è stato avviato.",
+    "The driver's own installer could not be started.": "Impossibile avviare l'installer del driver.",
+    "The driver's own installer ended unexpectedly.": "L'installer del driver è terminato in modo imprevisto.",
+    "The driver's own installer reported an error.": "L'installer del driver ha segnalato un errore.",
+    "The driver's own installer finished and Windows reports the new driver.": "L'installer del driver ha terminato e Windows riporta il nuovo driver.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "L'installer del driver ha terminato. Windows deve essere riavviato per usare il nuovo driver.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "L'installer del driver ha terminato, ma Windows riporta ancora lo stesso driver. Riavvia il computer ed esegui di nuovo la scansione.",
+    "Running the driver's own installer. This can take a few minutes.": "Esecuzione dell'installer del driver. Potrebbero volerci alcuni minuti."
   },
   "driverpackLiteralLabels": 45
 }

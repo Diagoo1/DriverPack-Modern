@@ -1333,9 +1333,53 @@ int DriverPackShell::capture(const QString &folder)
                 updateCounts();
                 if (bar && bar->isVisible())
                     return 212;
-                const auto counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
+                auto counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
                 if (counted.size() != DriverGroups)
                     return 213;
+                // Devices with nothing newer follow the updates under their own title.
+                const bool installedShown = m_showInstalled;
+                m_showInstalled = true;
+                expert(0);
+                events(120);
+                QWidget *settled = 0;
+                for (auto part : m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("drpGroup")))
+                    if (part->property("settledDrivers").toBool())
+                        settled = part;
+                const auto parts = driverGroups();
+                if (!parts[CurrentGroup].isEmpty() && !(parts[UpdateGroup].isEmpty() && parts[MissingGroup].isEmpty() && parts[ProblemGroup].isEmpty()))
+                {
+                    if (!settled)
+                        return 237;
+                    for (auto pill : m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("driverGroupToggle")))
+                        for (const QVariant &row : pill->property("groupRows").toList())
+                            if (parts[CurrentGroup].contains(row.toInt()) !=
+                                (pill->mapTo(settled->parentWidget(), QPoint()).y() > settled->y()))
+                                return 237;
+                    auto list = m_pages->currentWidget()->findChild<QScrollArea *>();
+                    list->verticalScrollBar()->setValue(settled->mapTo(list->widget(), QPoint()).y() - 90);
+                    events(60);
+                    grab().save(QDir(root).filePath(QStringLiteral("drivers-settled.png")));
+                }
+                // The whole table of programs opens inside the page and closes again.
+                expert(2);
+                events(120);
+                if (auto toggle = m_pages->currentWidget()->findChild<QPushButton *>(QStringLiteral("allInstalledPrograms")))
+                {
+                    auto table = m_pages->currentWidget()->findChild<QTreeWidget *>(QStringLiteral("installedPrograms"));
+                    const int few = table->height();
+                    toggle->click();
+                    events(60);
+                    if (table->height() <= few || table->verticalScrollBar()->maximum() > 0)
+                        return 238;
+                    toggle->click();
+                    events(60);
+                    if (table->height() != few || table->verticalScrollBar()->maximum() > 0)
+                        return 238;
+                }
+                m_showInstalled = installedShown;
+                expert(0);
+                events(60);
+                counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
                 counted[UpdateGroup]->click();
                 events(120);
                 if (m_driverFilter != (driverGroups()[UpdateGroup].isEmpty() ? -1 : UpdateGroup))

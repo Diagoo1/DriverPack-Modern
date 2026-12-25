@@ -317,6 +317,26 @@ static bool emptyData(QString value)
     return error.error == QJsonParseError::NoError &&
            ((doc.isArray() && doc.array().isEmpty()) || (doc.isObject() && doc.object().isEmpty()));
 }
+QString ownInstaller(const Match &m)
+{
+    if (emptyData(m.hooks) || !emptyData(m.dependencies))
+        return QString();
+    QJsonParseError error;
+    const auto data = QJsonDocument::fromJson(m.hooks.toUtf8(), &error);
+    if (error.error != QJsonParseError::NoError || !data.isObject())
+        return QString();
+    const QJsonObject hooks = data.object();
+    for (const QString &key : hooks.keys())
+        if (key != QStringLiteral("instead") && !(hooks.value(key).isArray() && hooks.value(key).toArray().isEmpty()))
+            return QString();
+    const QJsonArray programs = hooks.value(QStringLiteral("instead")).toArray();
+    if (programs.size() != 1 || !programs.first().isString())
+        return QString();
+    // A plain file name beside the INF and the silent switch, never a path or other arguments.
+    static const QRegularExpression form(QStringLiteral("\\A([A-Za-z0-9][A-Za-z0-9_-]{0,63}\\.exe) /S\\z"));
+    const auto match = form.match(programs.first().toString());
+    return match.hasMatch() && safeRelative(match.captured(1)) ? match.captured(1) : QString();
+}
 bool hasInstallerRules(const Match &m) { return !emptyData(m.hooks) || !emptyData(m.dependencies); }
 QStringList vendorMarkers(const QString &manufacturer)
 {

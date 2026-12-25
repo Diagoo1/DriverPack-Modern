@@ -6,7 +6,7 @@
       "tag": "ar",
       "name": "العربية",
       "rtl": true,
-      "messages": 1602,
+      "messages": 1620,
       "englishFallbacks": 16,
       "coverage": 100
     },
@@ -42,7 +42,7 @@
       "tag": "pt-BR",
       "name": "Português Brasileiro",
       "rtl": false,
-      "messages": 1652,
+      "messages": 1670,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -62,14 +62,14 @@
       "rtl": false,
       "messages": 847,
       "englishFallbacks": 140,
-      "coverage": 21
+      "coverage": 20
     },
     {
       "id": "chinese_cn",
       "tag": "zh-CN",
       "name": "简体中文",
       "rtl": false,
-      "messages": 1699,
+      "messages": 1717,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -80,7 +80,7 @@
       "rtl": false,
       "messages": 896,
       "englishFallbacks": 140,
-      "coverage": 23
+      "coverage": 22
     },
     {
       "id": "croatian",
@@ -150,7 +150,7 @@
       "tag": "fr",
       "name": "Français",
       "rtl": false,
-      "messages": 1660,
+      "messages": 1678,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -168,7 +168,7 @@
       "tag": "de",
       "name": "Deutsch",
       "rtl": false,
-      "messages": 1699,
+      "messages": 1717,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -179,7 +179,7 @@
       "rtl": false,
       "messages": 831,
       "englishFallbacks": 140,
-      "coverage": 21
+      "coverage": 20
     },
     {
       "id": "hungarian",
@@ -204,7 +204,7 @@
       "tag": "it",
       "name": "Italiano",
       "rtl": false,
-      "messages": 1675,
+      "messages": 1693,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -285,7 +285,7 @@
       "tag": "ru",
       "name": "Русский",
       "rtl": false,
-      "messages": 1698,
+      "messages": 1716,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -312,7 +312,7 @@
       "tag": "es",
       "name": "Español",
       "rtl": false,
-      "messages": 1668,
+      "messages": 1686,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -332,14 +332,14 @@
       "rtl": false,
       "messages": 823,
       "englishFallbacks": 140,
-      "coverage": 21
+      "coverage": 20
     },
     {
       "id": "turkish",
       "tag": "tr",
       "name": "Türkçe",
       "rtl": false,
-      "messages": 1697,
+      "messages": 1715,
       "englishFallbacks": 140,
       "coverage": 99
     },

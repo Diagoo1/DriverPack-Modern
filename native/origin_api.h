@@ -30,6 +30,7 @@ struct Candidate : DriverData {
     int originalOrder;
     bool valid, local, recommended;
     bool unsignedDriver=false; // Installed only on Windows XP/2003 and after a separate consent.
+    bool ownInstaller=false; // Installed by a signed program inside the package, after a separate consent.
     std::wstring packagePath, reason;
     std::vector<std::uint64_t> filterVisibility;
     Candidate() : token(0), statusBits(0), rawScore(0), originalOrder(0),
@@ -56,7 +57,7 @@ struct Selection { std::wstring deviceInstanceId; std::uint64_t candidateToken; 
 struct InstallPlan {
     std::uint64_t generation;
     std::vector<Selection> selections;
-    bool createRestorePoint, confirmed, allowAlternatives,continueOnRestoreFailure=false,allowUnsigned=false;
+    bool createRestorePoint, confirmed, allowAlternatives,continueOnRestoreFailure=false,allowUnsigned=false,allowInstallers=false;
     InstallPlan() : generation(0), createRestorePoint(true), confirmed(false),
         allowAlternatives(false) {}
 };

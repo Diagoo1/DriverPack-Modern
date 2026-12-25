@@ -1606,7 +1606,25 @@
     "No driver library was found on this computer. Connect the disk or USB drive that holds it, or choose its folder. It has two folders inside: drivers and index.": "لم نعثر على مكتبة تعريفات على هذا الجهاز. وصّل القرص أو الفلاشة التي تحتويها، أو اختر مجلدها. بداخلها مجلدان: drivers وindex.",
     "Driver library found": "عثرنا على مكتبة تعريفات",
     "It is in this folder:\n%1": "موجودة في هذا المجلد:\n%1",
-    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "لا توجد مكتبة تعريفات في هذا المجلد. اختر المجلد الذي يحتوي drivers وindex."
+    "There is no driver library in this folder. Choose the folder that holds drivers and index.": "لا توجد مكتبة تعريفات في هذا المجلد. اختر المجلد الذي يحتوي drivers وindex.",
+    "Show all programs (%1)": "عرض كل البرامج (%1)",
+    "Show fewer programs": "عرض برامج أقل",
+    "Nothing newer in the library": "لا يوجد أحدث منها في المكتبة",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "هذه الأجهزة تعمل بالفعل. يمكنك إعادة تثبيت تعريف أو الرجوع لإصدار أقدم.",
+    "Own installer": "مثبّت خاص",
+    "Drivers with their own installer": "تعريفات لها برنامج تثبيت خاص",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "هذه التعريفات عبارة عن برنامج يثبّت نفسه، من تجهيز درايفر باك. يعمل بدون نافذة وقد يغيّر أكثر من الجهاز المحدد.\n\n%1\n\nيُفحص توقيعه الرقمي أولًا، ولا يبدأ إذا لم يكن صالحًا. هل تريد المتابعة؟",
+    "A driver with its own installer requires a separate explicit confirmation.": "التعريف الذي له برنامج تثبيت خاص يحتاج موافقة منفصلة.",
+    "This driver installs with its own program. It is never selected automatically.": "هذا التعريف يُثبَّت ببرنامجه الخاص، ولا يُحدَّد تلقائيًا أبدًا.",
+    "The driver's own installer has no valid digital signature. It was not started.": "برنامج تثبيت التعريف ليس له توقيع رقمي صالح، فلم يبدأ.",
+    "The driver's own installer has a valid digital signature; it was not started.": "برنامج تثبيت التعريف له توقيع رقمي صالح، ولم يبدأ.",
+    "The driver's own installer could not be started.": "تعذّر تشغيل برنامج تثبيت التعريف.",
+    "The driver's own installer ended unexpectedly.": "توقف برنامج تثبيت التعريف بشكل غير متوقع.",
+    "The driver's own installer reported an error.": "أبلغ برنامج تثبيت التعريف عن خطأ.",
+    "The driver's own installer finished and Windows reports the new driver.": "انتهى برنامج تثبيت التعريف، وويندوز يعرض التعريف الجديد.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "انتهى برنامج تثبيت التعريف. يحتاج ويندوز إلى إعادة التشغيل لاستخدام التعريف الجديد.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "انتهى برنامج تثبيت التعريف، لكن ويندوز ما زال يعرض التعريف نفسه. أعد تشغيل الكمبيوتر ثم أعد الفحص.",
+    "Running the driver's own installer. This can take a few minutes.": "جارٍ تشغيل برنامج تثبيت التعريف. قد يستغرق بضع دقائق."
   },
   "driverpackLiteralLabels": 31
 }

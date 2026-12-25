@@ -41,10 +41,13 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);
         for(int i:pieces){QFile file(QDir(cache).filePath(QString::number(i)+QStringLiteral(".block")));if(!file.open(QIODevice::ReadOnly) || file.readAll()!=all.mid(i*catalog.pieceLength,catalog.pieceLength))throw std::runtime_error("Incorrect peer block bytes");}
         if(progress.verified!=all.size())throw std::runtime_error("Incorrect verified byte progress");
         QDirIterator files(cache,QStringList()<<QStringLiteral("*.exe")<<QStringLiteral("*.dll"),QDir::Files,QDirIterator::Subdirectories);if(files.hasNext())throw std::runtime_error("Executable output in peer cache");
-        seed.pause();OnlinePackages::setSharingEnabled(true);OnlinePackages::shareVerified(catalog,cache,true);timer.restart();while(!OnlinePackages::sharingPort() && timer.elapsed()<5000)QThread::msleep(30);if(!OnlinePackages::sharingPort())throw std::runtime_error("Persistent sharing did not open a loopback port");
+        // Every step is named, so a run that stalls shows where it stopped.
+        const auto step=[](const char *name){std::printf("Step: %s\n",name);std::fflush(stdout);};
+        step("first download closed");seed.pause();OnlinePackages::setSharingEnabled(true);OnlinePackages::shareVerified(catalog,cache,true);step("sharing started");timer.restart();while(!OnlinePackages::sharingPort() && timer.elapsed()<5000)QThread::msleep(30);if(!OnlinePackages::sharingPort())throw std::runtime_error("Persistent sharing did not open a loopback port");
         const QString secondCache=root.filePath(QStringLiteral("second-cache"));QDir().mkpath(secondCache);OnlinePackages::Progress secondProgress;secondProgress.total=all.size();
         OnlinePackages::fetchPeerBlocks(catalog,pieces,secondCache,stop,OnlinePackages::Sink(),secondProgress,QStringLiteral("127.0.0.1:%1").arg(OnlinePackages::sharingPort()));
-        if(secondProgress.verified!=all.size())throw std::runtime_error("Persistent sharing could not serve all verified blocks");OnlinePackages::stopSharing();if(OnlinePackages::sharingPort())throw std::runtime_error("Sharing did not stop");
+        step("second download closed");
+        if(secondProgress.verified!=all.size())throw std::runtime_error("Persistent sharing could not serve all verified blocks");OnlinePackages::stopSharing();step("sharing stopped");if(OnlinePackages::sharingPort())throw std::runtime_error("Sharing did not stop");
         std::printf("Persistent sharing served %lld verified bytes to a second independent loopback downloader; stop released the session.\n",static_cast<long long>(secondProgress.verified));
         std::printf("Peer protocol test passed: all blocks independently verified; loopback only, no installation.\n");return 0;
     }catch(const std::exception &e){std::fprintf(stderr,"Peer test failed: %s\n",e.what());return 1;}

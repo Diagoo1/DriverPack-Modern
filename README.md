@@ -17,7 +17,7 @@
 
 Browse driver candidates, review local packages and optional applications, inspect hardware and manage downloads through a rounded, theme-aware interface. Preferences stay in the Windows registry. The portable release is **one EXE with no companion runtime DLLs**; driver archives, the SQLite index and software installers remain external.
 
-**Public Beta:** this is an independent native implementation, not the original DriverPack engine wrapped in a new window. Matching exceptions, legacy installer hooks and online index refreshing are still incomplete. It is not yet a drop-in replacement with guaranteed identical results. See [validation and limits](docs/VALIDATION.md).
+**Public Beta:** this is an independent native implementation, not the original DriverPack engine wrapped in a new window. Matching exceptions and online index refreshing are still incomplete. It is not yet a drop-in replacement with guaranteed identical results. See [validation and limits](docs/VALIDATION.md).
 
 ## Screenshots
 
@@ -71,7 +71,8 @@ The release does **not** bundle DriverPack's library or third-party applications
 
 ## Know the current limits
 
-- The matching adapter does not yet implement every original rule, dependency ordering, special installer hook or duplicate-device exception. Unsupported candidates remain ineligible with an explanation.
+- The matching adapter does not yet implement every original rule, dependency ordering or duplicate-device exception. Unsupported candidates remain ineligible with an explanation.
+- Drivers that come as their own silent installer (mostly USB controllers) are offered for a manual choice only. The installer needs a valid digital signature and a separate confirmation. Installers that must run after an INF installation are not supported.
 - Downloading newer driver archives alone does not update `db.sqlite`. Refreshing an index bundled inside an original application archive is not implemented.
 - Original cloud classification, accounts, saved-machine matching and SQLite rebuilding are unavailable.
 - Windows XP–11 and x86/x64 are targets, **not a completed compatibility certification**. Actual driver/software installation, reboot and a complete device/VM matrix still need validation. One Windows 11 restore-point test succeeded with explicit user authorization; see validation details.

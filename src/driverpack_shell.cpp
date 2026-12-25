@@ -405,7 +405,7 @@ void DriverPackShell::appearance()
             "{background:%1;color:%2;}"
             "QWidget {color:%2;font-size:15px;} QLabel {background:transparent;} QLabel#title "
             "{font-size:27px;font-weight:700;} QLabel#startTitle {font-size:38px;font-weight:400;} "
-            "QLabel#section {font-size:21px;font-weight:700;} QLabel#caption {color:%3;font-size:13px;} "
+            "QLabel#section {font-size:21px;font-weight:700;} QLabel#caption {color:%3;font-size:14px;} "
             "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:15px;font-weight:700;} "
             "QLabel#heading {font-size:20px;font-weight:700;}"
             "QWidget#drpHeader {background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #075080,stop:1 "

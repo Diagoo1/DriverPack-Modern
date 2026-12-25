@@ -1672,7 +1672,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "Cierre el DriverPack original antes de limpiar su biblioteca.",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows no pudo mover todos los archivos a la Papelera de reciclaje. Los demás se conservaron.",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "La biblioteca cambió después de mostrar la lista. No se eliminó nada; abra la limpieza de nuevo.",
-    "Reading the selected DriverPack catalog...": "Leyendo la biblioteca seleccionada…"
+    "Reading the selected DriverPack catalog...": "Leyendo la biblioteca seleccionada…",
+    "Show all programs (%1)": "Mostrar todos los programas (%1)",
+    "Show fewer programs": "Mostrar menos programas",
+    "Nothing newer in the library": "Nada más nuevo en la biblioteca",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "Estos dispositivos ya funcionan. Puede reinstalar un controlador o volver a uno anterior.",
+    "Own installer": "Instalador propio",
+    "Drivers with their own installer": "Controladores con instalador propio",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "Estos controladores vienen como un programa que se instala solo, preparado por DriverPack. Funciona sin mostrar ventanas y puede cambiar más que el dispositivo seleccionado.\n\n%1\n\nPrimero se comprueba su firma digital; sin una válida no se inicia. ¿Continuar?",
+    "A driver with its own installer requires a separate explicit confirmation.": "Un controlador con instalador propio requiere una confirmación aparte.",
+    "This driver installs with its own program. It is never selected automatically.": "Este controlador se instala con su propio programa. Nunca se selecciona automáticamente.",
+    "The driver's own installer has no valid digital signature. It was not started.": "El instalador del controlador no tiene una firma digital válida. No se inició.",
+    "The driver's own installer has a valid digital signature; it was not started.": "El instalador del controlador tiene una firma digital válida; no se inició.",
+    "The driver's own installer could not be started.": "No se pudo iniciar el instalador del controlador.",
+    "The driver's own installer ended unexpectedly.": "El instalador del controlador terminó inesperadamente.",
+    "The driver's own installer reported an error.": "El instalador del controlador informó de un error.",
+    "The driver's own installer finished and Windows reports the new driver.": "El instalador del controlador terminó y Windows muestra el nuevo controlador.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "El instalador del controlador terminó. Windows necesita reiniciarse para usar el nuevo controlador.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "El instalador del controlador terminó, pero Windows sigue mostrando el mismo controlador. Reinicie el equipo y analice de nuevo.",
+    "Running the driver's own installer. This can take a few minutes.": "Ejecutando el instalador del controlador. Puede tardar unos minutos."
   },
   "driverpackLiteralLabels": 45
 }

@@ -24,6 +24,31 @@ class ChoiceTree : public ProjectTable
         QTreeWidget::mousePressEvent(e);
     }
 };
+// Gives a list the height of whole rows only, so its last visible row is never cut.
+class WholeRows : public QWidget
+{
+    QTreeWidget *list;
+
+  public:
+    WholeRows(QTreeWidget *tree, QWidget *parent) : QWidget(parent), list(tree)
+    {
+        list->setParent(this);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setMinimumHeight(150);
+    }
+    void fit()
+    {
+        list->setGeometry(rect());
+        const int row = list->topLevelItemCount() ? list->visualItemRect(list->topLevelItem(0)).height() : 0;
+        const int room = list->viewport()->height();
+        if (row > 0 && room > row && list->topLevelItemCount() * row > room)
+            list->resize(width(), height() - room % row);
+    }
+
+  protected:
+    void resizeEvent(QResizeEvent *) Q_DECL_OVERRIDE { fit(); }
+    void showEvent(QShowEvent *) Q_DECL_OVERRIDE { fit(); }
+};
 } // namespace shellui
 class TransferProgress : public RoundedActivityBar {
 public:explicit TransferProgress(QWidget *parent):RoundedActivityBar(parent){setRange(0,1000);setTextVisible(true);setFixedHeight(28);}
@@ -33,6 +58,8 @@ class DrpTransferDialog : public RoundedDialog
     OnlineWorker *worker;
     ChoiceTree *tree;
     QProgressBar *progress;
+    WholeRows *rows;
+    QWidget *metricRow;
     QLabel *status, *summary, *downRate, *upRate, *receivedValue, *peerValue;
     QPushButton *download, *check, *import, *pause;
     bool pauseRequested = false, paused = false;
@@ -58,6 +85,28 @@ class DrpTransferDialog : public RoundedDialog
                              (!selected.isEmpty() ||
                               (builder && prefs->value(QStringLiteral("offline/category0"), true).toBool())));
     }
+    // The chosen packages come first, so the total below the list is explained by what is visible.
+    void raiseSelected()
+    {
+        const QSignalBlocker quiet(tree);
+        QList<QTreeWidgetItem *> chosen, others;
+        while (auto item = tree->takeTopLevelItem(0))
+            (item->checkState(0) == Qt::Checked ? chosen : others) << item;
+        tree->addTopLevelItems(chosen + others);
+        tree->scrollToTop();
+        rows->fit();
+    }
+    // Speeds and progress take room only while there is something to measure.
+    void showTransfer(bool bar, bool values)
+    {
+        progress->setVisible(bar);
+        metricRow->setVisible(values);
+        // The list gets its new height at once, not after the next paint.
+        for (QWidget *part = metricRow->parentWidget(); part; part = part == this ? 0 : part->parentWidget())
+            if (part->layout())
+                part->layout()->activate();
+        rows->fit();
+    }
     void loaded()
     {
         catalog = worker->catalog;
@@ -75,9 +124,11 @@ class DrpTransferDialog : public RoundedDialog
             row->setData(0, Qt::UserRole, i);
             row->setText(0, f.targetName);
             row->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
-            row->setCheckState(0, (builder ? offlineCategoryEnabled(
-                                                 *preferences, OnlinePackages::packageCategory(f.targetName))
-                                           : available[i].needed)
+            // A package that is already here and current is never downloaded again unless the user ticks it.
+            row->setCheckState(0, available[i].update &&
+                                          (builder ? offlineCategoryEnabled(
+                                                         *preferences, OnlinePackages::packageCategory(f.targetName))
+                                                   : available[i].needed)
                                       ? Qt::Checked
                                       : Qt::Unchecked);
             row->setText(1, bytes(f.size));
@@ -102,6 +153,7 @@ class DrpTransferDialog : public RoundedDialog
             if (out.open(QIODevice::WriteOnly) && out.write(catalog.metadata) == catalog.metadata.size())
                 out.commit();
         }
+        raiseSelected();
         summarize();
     }
     void start(bool metadata)
@@ -109,6 +161,7 @@ class DrpTransferDialog : public RoundedDialog
         if (worker->isRunning())
             return;
         worker->checking = metadata;
+        showTransfer(true, !metadata);
         pauseRequested = false;
         paused = false;
         pause->setEnabled(!metadata);
@@ -206,7 +259,8 @@ class DrpTransferDialog : public RoundedDialog
         tree->setColumnWidth(3, 115);
         tree->setColumnWidth(4, 150);
         tree->setObjectName(QStringLiteral("transferRecords"));
-        box->addWidget(tree, 1);
+        rows = new WholeRows(tree, this);
+        box->addWidget(rows, 1);
         auto selectors = new QHBoxLayout;
         const char *en[] = {"Select all", "This PC only", "Network only", "Clear selection"};
         const char *arab[] = {"تحديد الكل", "لهذا الجهاز فقط", "الشبكة فقط", "إلغاء التحديد"};
@@ -232,11 +286,12 @@ class DrpTransferDialog : public RoundedDialog
                                        ? Qt::Checked
                                        : Qt::Unchecked);
                         }
+                        raiseSelected();
                     });
         }
         box->addLayout(selectors);
         summary = new QLabel(this);
-        box->addWidget(summary);
+        summary->setStyleSheet(QStringLiteral("font-size:15px;font-weight:700;"));
         auto transferCard = new SurfaceCard(content);
         auto transferLayout = new QVBoxLayout(transferCard);
         transferLayout->setContentsMargins(18, 14, 18, 18);
@@ -246,7 +301,9 @@ class DrpTransferDialog : public RoundedDialog
         progress->setRange(0, 1000);
         progress->setValue(0);
         transferLayout->addWidget(progress);
-        auto metrics = new QHBoxLayout;
+        metricRow = new QWidget(transferCard);
+        auto metrics = new QHBoxLayout(metricRow);
+        metrics->setContentsMargins(0, 0, 0, 0);
         metrics->setSpacing(10);
         const QString titles[] = {tr("Download speed", "سرعة التنزيل"), tr("Upload speed", "سرعة الرفع"),
                                   tr("Received", "المستلم"), tr("Peers", "النظراء")};
@@ -260,7 +317,7 @@ class DrpTransferDialog : public RoundedDialog
             layout->setContentsMargins(13, 10, 13, 12);
             layout->setSpacing(5);
             auto title = new QLabel(titles[i], card);
-            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:12px;color:%1;")
+            title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;color:%1;")
                                      .arg(Theme::color("muted", Theme::isDark(this)).name())));
             auto heading = new QHBoxLayout;
             auto icon = new QLabel(card);
@@ -273,7 +330,9 @@ class DrpTransferDialog : public RoundedDialog
             layout->addWidget(*values[i]);
             metrics->addWidget(card, 1);
         }
-        transferLayout->insertLayout(0, metrics);
+        transferLayout->insertWidget(0, metricRow);
+        progress->hide();
+        metricRow->hide();
         status = new QLabel(tr("Check the official catalog or open a local torrent file.",
                                "افحص الكتالوج الرسمي أو افتح ملف تورنت محليًا."),
                             this);
@@ -291,7 +350,8 @@ class DrpTransferDialog : public RoundedDialog
                      Theme::isDark(this) ? QStringLiteral("#432e3a") : QStringLiteral("#fff0f2"),
                      Theme::isDark(this) ? QStringLiteral("#89515e") : QStringLiteral("#efbcc4"))));
         auto footer = new QHBoxLayout;
-        footer->addStretch();
+        footer->setSpacing(10);
+        footer->addWidget(summary, 1);
         pause = button(tr("Pause", "إيقاف مؤقت"), QStringLiteral("pause"));
         pause->setObjectName(QStringLiteral("pauseTransfer"));
         pause->setMinimumWidth(160);
@@ -388,6 +448,7 @@ class DrpTransferDialog : public RoundedDialog
                 paused = pauseRequested && !worker->error.isEmpty() && !worker->checking;
                 pauseRequested = false;
                 pause->setEnabled(paused);
+                showTransfer(!worker->checking, !worker->checking);
                 pause->setText(paused ? tr("Resume", "استكمال") : tr("Pause", "إيقاف مؤقت"));
                 pause->setIcon(VectorIcons::icon(paused ? QStringLiteral("play") : QStringLiteral("pause"),
                                                  Theme::tint(QColor("#00aaa9")), 18));

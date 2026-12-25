@@ -63,9 +63,13 @@ void DriverPackShell::buildOffline(QWidget *page)
         }
     auto total = [this, download, available]()
     {
+        // Packages that are already here and current are not counted; the download skips them too.
+        const auto state = OnlinePackages::availability(available, QDir(m_library).filePath(QStringLiteral("drivers")),
+                                                        QDir(m_library).filePath(QStringLiteral("index")), QStringList());
         qint64 amount = 0;
+        int index = 0;
         for (const auto &file : available.files)
-            if (file.kind != OnlinePackages::Other &&
+            if (state[index++].update && file.kind != OnlinePackages::Other &&
                 offlineCategoryEnabled(*m_settings, OnlinePackages::packageCategory(file.targetName)))
                 amount += file.size;
         download->setText(

@@ -1702,7 +1702,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "Закройте исходный DriverPack перед очисткой его библиотеки.",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows не удалось переместить все файлы в корзину. Остальные сохранены.",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "Библиотека изменилась после показа списка. Ничего не удалено; откройте очистку снова.",
-    "Reading the selected DriverPack catalog...": "Чтение выбранной библиотеки…"
+    "Reading the selected DriverPack catalog...": "Чтение выбранной библиотеки…",
+    "Show all programs (%1)": "Показать все программы (%1)",
+    "Show fewer programs": "Показать меньше программ",
+    "Nothing newer in the library": "В библиотеке нет ничего новее",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "Эти устройства уже работают. Можно переустановить драйвер или вернуться к более старому.",
+    "Own installer": "Свой установщик",
+    "Drivers with their own installer": "Драйверы со своим установщиком",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "Эти драйверы поставляются в виде самоустанавливающейся программы, подготовленной DriverPack. Она работает без окна и может изменить не только выбранное устройство.\n\n%1\n\nСначала проверяется её цифровая подпись; без действительной подписи она не запускается. Продолжить?",
+    "A driver with its own installer requires a separate explicit confirmation.": "Драйвер со своим установщиком требует отдельного подтверждения.",
+    "This driver installs with its own program. It is never selected automatically.": "Этот драйвер устанавливается собственной программой. Он никогда не выбирается автоматически.",
+    "The driver's own installer has no valid digital signature. It was not started.": "У установщика драйвера нет действительной цифровой подписи. Он не был запущен.",
+    "The driver's own installer has a valid digital signature; it was not started.": "У установщика драйвера действительная цифровая подпись; он не был запущен.",
+    "The driver's own installer could not be started.": "Не удалось запустить установщик драйвера.",
+    "The driver's own installer ended unexpectedly.": "Установщик драйвера неожиданно завершился.",
+    "The driver's own installer reported an error.": "Установщик драйвера сообщил об ошибке.",
+    "The driver's own installer finished and Windows reports the new driver.": "Установщик драйвера завершил работу, и Windows сообщает о новом драйвере.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "Установщик драйвера завершил работу. Для использования нового драйвера нужна перезагрузка Windows.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Установщик драйвера завершил работу, но Windows сообщает о том же драйвере. Перезагрузите компьютер и повторите сканирование.",
+    "Running the driver's own installer. This can take a few minutes.": "Выполняется установщик драйвера. Это может занять несколько минут."
   },
   "driverpackLiteralLabels": 45
 }

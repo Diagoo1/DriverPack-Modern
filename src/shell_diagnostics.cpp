@@ -48,15 +48,43 @@ void DriverPackShell::buildProtection(QWidget *page)
                                         << t("Publisher", "المطور"));
     tree->setRootIsDecorated(false);
     tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    tree->setMinimumHeight(350);
+    tree->setObjectName(QStringLiteral("installedPrograms"));
+    tree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     for (const auto &p : installed)
     {
         auto item = new QTreeWidgetItem(tree);
+        item->setSizeHint(0, QSize(0, 44));
         item->setText(0, p.name);
         item->setText(1, p.version);
         item->setText(2, p.publisher);
     }
     box->addWidget(tree);
+    // The table never scrolls inside the page: it shows a few rows, or all of them on request.
+    enum { ShortList = 8 };
+    auto showPrograms = [tree](bool all)
+    {
+        const int count = tree->topLevelItemCount(), visible = all ? count : qMin<int>(count, ShortList);
+        for (int i = 0; i < count; ++i)
+            tree->topLevelItem(i)->setHidden(i >= visible);
+        tree->setFixedHeight(tree->header()->minimumHeight() + qMax(1, visible) * 44 + 24);
+    };
+    showPrograms(false);
+    if (installed.size() > ShortList)
+    {
+        const QString more = t("Show all programs (%1)", "عرض كل البرامج (%1)").arg(installed.size()),
+                      less = t("Show fewer programs", "عرض برامج أقل");
+        auto toggle = action(more, body);
+        toggle->setObjectName(QStringLiteral("allInstalledPrograms"));
+        connect(toggle, &QPushButton::clicked, this,
+                [toggle, showPrograms, more, less]()
+                {
+                    const bool all = !toggle->property("all").toBool();
+                    toggle->setProperty("all", all);
+                    toggle->setText(all ? less : more);
+                    showPrograms(all);
+                });
+        box->addWidget(toggle, 0, Qt::AlignHCenter);
+    }
     auto securityHeader = listHeader(box, QStringLiteral("shield"), Tone::good(),
                                      t("Important security software", "برامج الحماية المتاحة"),
                                      t("Choose one only if you need another product", "اختر برنامجًا فقط إذا احتجت إلى بديل"), 0);

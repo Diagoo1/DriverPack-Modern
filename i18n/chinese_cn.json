@@ -1703,7 +1703,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "清理驱动库前，请关闭原版 DriverPack。",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows 无法将所有文件移至回收站。其余文件已保留。",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "显示列表后驱动库已更改。未删除任何内容，请重新打开清理。",
-    "Reading the selected DriverPack catalog...": "正在读取所选驱动库…"
+    "Reading the selected DriverPack catalog...": "正在读取所选驱动库…",
+    "Show all programs (%1)": "显示所有程序 (%1)",
+    "Show fewer programs": "显示较少程序",
+    "Nothing newer in the library": "库中没有更新的版本",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "这些设备已正常工作。您仍可重新安装驱动程序或退回旧版本。",
+    "Own installer": "自带安装程序",
+    "Drivers with their own installer": "自带安装程序的驱动程序",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "这些驱动程序是由 DriverPack 制作的自动安装程序。它运行时不显示窗口，并且可能更改所选设备以外的内容。\n\n%1\n\n会先检查其数字签名；没有有效签名则不会启动。是否继续？",
+    "A driver with its own installer requires a separate explicit confirmation.": "自带安装程序的驱动程序需要单独确认。",
+    "This driver installs with its own program. It is never selected automatically.": "此驱动程序使用自带程序安装，绝不会被自动选择。",
+    "The driver's own installer has no valid digital signature. It was not started.": "驱动程序自带的安装程序没有有效的数字签名，未启动。",
+    "The driver's own installer has a valid digital signature; it was not started.": "驱动程序自带的安装程序具有有效的数字签名；未启动。",
+    "The driver's own installer could not be started.": "无法启动驱动程序自带的安装程序。",
+    "The driver's own installer ended unexpectedly.": "驱动程序自带的安装程序意外结束。",
+    "The driver's own installer reported an error.": "驱动程序自带的安装程序报告了错误。",
+    "The driver's own installer finished and Windows reports the new driver.": "驱动程序自带的安装程序已完成，Windows 已显示新驱动程序。",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "驱动程序自带的安装程序已完成。Windows 需要重新启动才能使用新驱动程序。",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "驱动程序自带的安装程序已完成，但 Windows 仍显示相同的驱动程序。请重新启动计算机并重新扫描。",
+    "Running the driver's own installer. This can take a few minutes.": "正在运行驱动程序自带的安装程序。可能需要几分钟。"
   },
   "driverpackLiteralLabels": 45
 }

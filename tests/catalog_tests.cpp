@@ -1,4 +1,5 @@
 #include "../native/driverpack_catalog.h"
+#include "../native/file_signature.h"
 #include "../native/origin_api.h"
 #include "../native/restore_status.h"
 #include <QCoreApplication>
@@ -138,6 +139,29 @@ int main(int argc, char **argv)
               "installation hooks are ineligible data, not executable code");
         row.hooks = QStringLiteral("invalid-json");
         check(driverpack::hasPlatformRestrictions(row), "malformed hook metadata fails closed");
+        const auto installer = [&row](const char *hooks)
+        {
+            row.hooks = QString::fromLatin1(hooks);
+            return driverpack::ownInstaller(row);
+        };
+        check(installer("{\"after\":[],\"before\":[],\"instead\":[\"VIA5.exe /S\"]}") == QStringLiteral("VIA5.exe"),
+              "a driver's own silent installer is recognised");
+        for (const char *hooks :
+             {"", "[]", "not json", "{\"exec\":\"never-run.exe\"}",
+              "{\"after\":[],\"before\":[],\"instead\":[]}",
+              "{\"after\":[\"More.exe /S\"],\"before\":[],\"instead\":[\"VIA5.exe /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"VIA5.exe /S\",\"Two.exe /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"..\\\\VIA5.exe /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"C:/VIA5.exe /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"cmd.exe /c del\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"VIA5.bat /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"CON.exe /S\"]}",
+              "{\"after\":[],\"before\":[],\"instead\":[\"VIA5.exe /S\\n\"]}"})
+            check(installer(hooks).isEmpty(), "any other installer rule is refused");
+        check(driverpack::signatureError(QCoreApplication::applicationFilePath()) != 0,
+              "a program without a digital signature is not trusted");
+        check(driverpack::signatureError(QStringLiteral("no-such-file.exe")) != 0,
+              "a missing program is not trusted");
         bool valid = false;
         check(driverpack::compareVersions(QStringLiteral("001.2"), QStringLiteral("1.2.0.0"), &valid) == 0 &&
                   valid,
@@ -353,6 +377,13 @@ int main(int argc, char **argv)
         plan.allowUnsigned = true;
         check(sdiomodern::validatePlan(snapshot, plan).size() == 1,
               "an unsigned driver is accepted after its own consent");
+        snapshot.devices[0].candidates[0].unsignedDriver = false;
+        snapshot.devices[0].candidates[0].ownInstaller = true;
+        check(rejected([&] { sdiomodern::validatePlan(snapshot, plan); }),
+              "a driver with its own installer is rejected without its own consent");
+        plan.allowInstallers = true;
+        check(sdiomodern::validatePlan(snapshot, plan).size() == 1,
+              "a driver with its own installer is accepted after its own consent");
         printf("%d DriverPack catalog and selection checks passed; no installation executed.\n", checks);
         return 0;
     }

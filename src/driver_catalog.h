@@ -18,7 +18,8 @@ struct DriverCandidate
     double catalogRank=0;int minimumBuild=0,signature=0;
     int originalOrder;
     bool valid, local, recommended;
-    bool unsignedDriver=false;
+    bool unsignedDriver=false,ownInstaller=false;
+    bool manualOnly() const {return unsignedDriver || ownInstaller;}
     QString matchReason;
     QVector<quint64> filterVisibility;
     int matchStars;             // 1..5 relative DriverPack priority; 0 = installed, invalid or unknown

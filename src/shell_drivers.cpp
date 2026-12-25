@@ -477,12 +477,57 @@ void DriverPackShell::buildDrivers(QWidget *page)
         for (int i = 0; i < DeviceFamilies; ++i)
             if (!listed[i].isEmpty() && wanted[i].isEmpty() == (pass == 1) && (m_deviceFilter < 0 || m_deviceFilter == i))
                 order << i;
-    for (int family : order)
+    // The whole list shows what can be improved first; everything else follows under its own title.
+    // One chosen type stays in a single card.
+    struct Part
     {
-        driverHeader(box, family, listed[family], wanted[family].isEmpty() ? listed[family] : wanted[family]);
+        int family;
+        QVector<int> rows;
+        bool settled;
+    };
+    QVector<Part> parts;
+    int settled = 0;
+    if (m_deviceFilter < 0 && m_driverFilter < 0)
+    {
+        for (int family : order)
+            if (!wanted[family].isEmpty())
+                parts << Part{family, wanted[family], false};
+        const bool divided = !parts.isEmpty();
+        for (int family : order)
+        {
+            QVector<int> rest;
+            for (int row : listed[family])
+                if (!wanted[family].contains(row))
+                    rest << row;
+            if (!rest.isEmpty())
+                parts << Part{family, rest, divided};
+            settled += rest.size();
+        }
+    }
+    else
+        for (int family : order)
+            parts << Part{family, listed[family], false};
+    bool titled = false;
+    for (const Part &part : parts)
+    {
+        const int family = part.family;
+        if (part.settled && !titled)
+        {
+            titled = true;
+            box->addSpacing(14);
+            listHeader(box, QStringLiteral("check"), Tone::good(),
+                       t("Nothing newer in the library", "لا يوجد أحدث منها في المكتبة"),
+                       t("These devices already work. You can still reinstall a driver or go back to an older one.",
+                         "هذه الأجهزة تعمل بالفعل. يمكنك إعادة تثبيت تعريف أو الرجوع لإصدار أقدم."),
+                       settled)
+                ->setProperty("settledDrivers", true);
+        }
+        driverHeader(box, family, part.rows,
+                     m_driverFilter < 0 && m_deviceFilter >= 0 && !wanted[family].isEmpty() ? wanted[family]
+                                                                                            : part.rows);
         auto card = new GroupCard(body);
         box->addWidget(card);
-        for (int i : listed[family])
+        for (int i : part.rows)
         {
             auto device = new QWidget(card);
             device->setObjectName(QStringLiteral("driverFamily"));
@@ -723,6 +768,7 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
     {
         auto recommended = copy(candidate == 0                       ? t("Current driver", "التعريف الحالي")
                                 : c.valid && c.unsignedDriver ? t("Unsigned", "بدون توقيع")
+                                : c.valid && c.ownInstaller   ? t("Own installer", "مثبّت خاص")
                                 : isReinstallCandidate(e, candidate) ? t("Reinstall", "إعادة تثبيت")
                                 : (c.statusBits & 0x80u)             ? t("Downgrade", "إصدار أقدم")
                                 : c.recommended                      ? t("Recommended", "موصى به")

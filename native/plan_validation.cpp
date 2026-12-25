@@ -78,6 +78,8 @@ std::vector<CheckedSelection> validatePlan(const Snapshot& snapshot,const Instal
             throw std::runtime_error("Alternative drivers require a separate explicit confirmation.");
         if(candidate->unsignedDriver && !plan.allowUnsigned)
             throw std::runtime_error("An unsigned driver requires a separate explicit confirmation.");
+        if(candidate->ownInstaller && !plan.allowInstallers)
+            throw std::runtime_error("A driver with its own installer requires a separate explicit confirmation.");
         if(!safeRelativeInfPath(candidate->inf))
             throw std::runtime_error("Unsafe or invalid relative INF path.");
         if(candidate->hardwareId.empty())throw std::runtime_error("The selected driver has no matching hardware ID.");

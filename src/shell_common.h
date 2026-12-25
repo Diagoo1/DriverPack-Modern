@@ -85,7 +85,7 @@ inline int groupCandidate(const DriverCatalog *catalog, int row, int preferred =
         if (eligible(index))
         {
             if (first < 0 ||
-                (entry.candidates[first].unsignedDriver && !entry.candidates[index].unsignedDriver))
+                (entry.candidates[first].manualOnly() && !entry.candidates[index].manualOnly()))
                 first = index;
             if (entry.candidates[index].recommended)
                 return index;

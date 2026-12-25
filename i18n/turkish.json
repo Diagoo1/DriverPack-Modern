@@ -1701,7 +1701,25 @@
     "Close the original DriverPack.exe before cleaning its library.": "Kitaplığını temizlemeden önce özgün DriverPack'i kapatın.",
     "Windows could not move every file to the Recycle Bin. The remaining files were kept.": "Windows tüm dosyaları Geri Dönüşüm Kutusu'na taşıyamadı. Kalan dosyalar korundu.",
     "The library changed after this list was shown. Nothing was deleted; open cleanup again.": "Liste gösterildikten sonra kitaplık değişti. Hiçbir şey silinmedi; temizliği yeniden açın.",
-    "Reading the selected DriverPack catalog...": "Seçilen kitaplık okunuyor…"
+    "Reading the selected DriverPack catalog...": "Seçilen kitaplık okunuyor…",
+    "Show all programs (%1)": "Tüm programları göster (%1)",
+    "Show fewer programs": "Daha az program göster",
+    "Nothing newer in the library": "Kitaplıkta daha yenisi yok",
+    "These devices already work. You can still reinstall a driver or go back to an older one.": "Bu aygıtlar zaten çalışıyor. Bir sürücüyü yeniden yükleyebilir veya eskisine dönebilirsiniz.",
+    "Own installer": "Kendi yükleyicisi",
+    "Drivers with their own installer": "Kendi yükleyicisi olan sürücüler",
+    "These drivers come as a program that installs itself, prepared by DriverPack. It works without showing a window and may change more than the selected device.\n\n%1\n\nIts digital signature is checked first; without a valid one it does not start. Continue?": "Bu sürücüler, DriverPack tarafından hazırlanmış, kendini yükleyen bir program olarak gelir. Pencere göstermeden çalışır ve seçilen aygıttan fazlasını değiştirebilir.\n\n%1\n\nÖnce dijital imzası denetlenir; geçerli imza yoksa başlamaz. Devam edilsin mi?",
+    "A driver with its own installer requires a separate explicit confirmation.": "Kendi yükleyicisi olan sürücü ayrı bir onay gerektirir.",
+    "This driver installs with its own program. It is never selected automatically.": "Bu sürücü kendi programıyla yüklenir. Hiçbir zaman otomatik seçilmez.",
+    "The driver's own installer has no valid digital signature. It was not started.": "Sürücünün yükleyicisinin geçerli dijital imzası yok. Başlatılmadı.",
+    "The driver's own installer has a valid digital signature; it was not started.": "Sürücünün yükleyicisinin geçerli dijital imzası var; başlatılmadı.",
+    "The driver's own installer could not be started.": "Sürücünün yükleyicisi başlatılamadı.",
+    "The driver's own installer ended unexpectedly.": "Sürücünün yükleyicisi beklenmedik şekilde sonlandı.",
+    "The driver's own installer reported an error.": "Sürücünün yükleyicisi bir hata bildirdi.",
+    "The driver's own installer finished and Windows reports the new driver.": "Sürücünün yükleyicisi tamamlandı ve Windows yeni sürücüyü bildiriyor.",
+    "The driver's own installer finished. Windows needs a restart to use the new driver.": "Sürücünün yükleyicisi tamamlandı. Yeni sürücünün kullanılması için Windows yeniden başlatılmalı.",
+    "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Sürücünün yükleyicisi tamamlandı, ancak Windows hâlâ aynı sürücüyü bildiriyor. Bilgisayarı yeniden başlatıp tekrar tarayın.",
+    "Running the driver's own installer. This can take a few minutes.": "Sürücünün yükleyicisi çalışıyor. Bu birkaç dakika sürebilir."
   },
   "driverpackLiteralLabels": 45
 }

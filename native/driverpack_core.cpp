@@ -6,6 +6,7 @@
 #include "driverpack_devices.h"
 #include "driverpack_archive.h"
 #include "extracted_folders.h"
+#include "file_signature.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QFile>
@@ -482,11 +483,15 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
                                             QLatin1String("Microsoft"), Qt::CaseInsensitive) == 0 &&
                                             row.directory.startsWith(QLatin1String("Microsoft/"),
                                                                      Qt::CaseInsensitive));
-            candidate.unsignedDriver = row.signature == 0;
+            // The catalog has no signature data for these rows; the program itself is checked before it runs.
+            candidate.ownInstaller = !driverpack::ownInstaller(row).isEmpty();
+            candidate.unsignedDriver = row.signature == 0 && !candidate.ownInstaller;
             const bool signature =
-                row.signature > 0 || (row.signature == 0 && driverpack::allowsUnsigned(target.major));
+                row.signature > 0 || candidate.ownInstaller ||
+                (row.signature == 0 && driverpack::allowsUnsigned(target.major));
             candidate.valid = candidateVersion && driverpack::safeRelative(q(candidate.packageName), true) &&
-                              safeRelativeInfPath(candidate.inf) && !driverpack::hasInstallerRules(row) &&
+                              safeRelativeInfPath(candidate.inf) &&
+                              (candidate.ownInstaller || !driverpack::hasInstallerRules(row)) &&
                               !row.fallback && (candidate.statusBits & 0x8) == 0 && signature &&
                               std::isfinite(row.rank) && row.rank > 0 &&
                               (!device.hasInstalledDriver || versions);
@@ -497,12 +502,15 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             else if (!std::isfinite(row.rank) || row.rank <= 0)
                 reason = QStringLiteral(
                     "The original catalog does not recommend this match. Shown for comparison only.");
-            else if (driverpack::hasInstallerRules(row))
+            else if (!candidate.ownInstaller && driverpack::hasInstallerRules(row))
                 reason = QStringLiteral("Dependencies or installation hooks require additional support; not "
                                         "eligible for installation.");
             else if (!candidate.valid)
                 reason =
                     QStringLiteral("Catalog metadata or signature applicability could not be validated.");
+            else if (candidate.ownInstaller)
+                reason = QStringLiteral("This driver installs with its own program. It is never selected "
+                                        "automatically.");
             else if (candidate.unsignedDriver)
                 reason = QStringLiteral("This driver has no digital signature. Windows XP asks before it "
                                         "accepts one.");
@@ -526,8 +534,9 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
             }
             if (!candidate.valid)
                 candidate.statusBits |= 0x8;
-            // An unsigned driver is offered for a manual choice and never recommended.
-            candidate.recommended = !recommended && candidate.valid && !candidate.unsignedDriver;
+            // An unsigned driver or one with its own installer is a manual choice and never recommended.
+            candidate.recommended = !recommended && candidate.valid && !candidate.unsignedDriver &&
+                                    !candidate.ownInstaller;
             if (candidate.recommended)
                 recommended = true;
             candidate.reason = reason.toStdWString();
@@ -592,6 +601,68 @@ void OriginCore::createRestorePoint(const std::wstring &description)
     status.nStatus=0;SetLastError(ERROR_SUCCESS);const BOOL ended=restore(&request,&status);const DWORD endError=GetLastError();
     const DWORD endStatus=driverpack::restoreStatus(ended!=FALSE,status.nStatus,endError);
     if(endStatus)restoreError(QStringLiteral("Windows could not finalize the restore point. No driver was installed."),endStatus);
+}
+// Checks the signed program and, when asked, runs it and reads the result back from Windows.
+static void ownInstallation(const QString &program, const Device &device, const Candidate &candidate, bool run,
+                            Result &result, bool &leaveFiles)
+{
+    // The lock keeps the file unchanged between the check and the end of the installation.
+    ReadLock unchanged(program);
+    result.outcome = Outcome::Failure;
+    result.nativeError = driverpack::signatureError(program);
+    if (result.nativeError)
+    {
+        result.message = L"The driver's own installer has no valid digital signature. It was not started.";
+        return;
+    }
+    if (!run)
+    {
+        result.outcome = Outcome::Success;
+        result.message = L"The driver's own installer has a valid digital signature; it was not started.";
+        return;
+    }
+    QProcess process;
+    process.setWorkingDirectory(QFileInfo(program).path());
+    process.start(program, QStringList() << QStringLiteral("/S"));
+    if (!process.waitForStarted())
+        fail(QStringLiteral("The driver's own installer could not be started."));
+    // It cannot be interrupted safely, so a request to stop applies to the next driver.
+    if (!process.waitForFinished(-1) || process.exitStatus() != QProcess::NormalExit)
+    {
+        leaveFiles = process.state() != QProcess::NotRunning;
+        fail(QStringLiteral("The driver's own installer ended unexpectedly."));
+    }
+    const DWORD code = static_cast<DWORD>(process.exitCode());
+    result.rebootRequired = code == ERROR_SUCCESS_REBOOT_REQUIRED || code == ERROR_SUCCESS_REBOOT_INITIATED;
+    if (code != ERROR_SUCCESS && !result.rebootRequired)
+    {
+        result.nativeError = ERROR_INSTALL_FAILURE;
+        result.message = L"The driver's own installer reported an error.";
+        return;
+    }
+    std::wstring version;
+    for (const auto &now : driverpack::presentDevices())
+        if (canonicalId(now.instanceId) == canonicalId(device.instanceId))
+            version = now.installed.version;
+    bool valid = false;
+    const bool expected =
+        driverpack::compareVersions(q(version), q(candidate.version), &valid) == 0 && valid;
+    if (expected || (!version.empty() && version != device.installed.version))
+    {
+        result.outcome = Outcome::Success;
+        result.message = L"The driver's own installer finished and Windows reports the new driver.";
+    }
+    else if (result.rebootRequired)
+    {
+        result.outcome = Outcome::Success;
+        result.message = L"The driver's own installer finished. Windows needs a restart to use the new driver.";
+    }
+    else
+    {
+        result.nativeError = ERROR_INSTALL_FAILURE;
+        result.message = L"The driver's own installer finished, but Windows still reports the same driver. "
+                         L"Restart the computer and scan again.";
+    }
 }
 static const Candidate *candidateFor(const Snapshot &snapshot, const Selection &selection)
 {
@@ -665,9 +736,13 @@ InstallReport OriginCore::preflight(const InstallPlan &plan,const EventSink &sin
             const auto work=extracted(folders,q(candidate.packagePath),row.directory,stop);
             const QString inf=QDir(work->path()).filePath(row.inf);
             if(!infMatches(inf,candidate))throw std::runtime_error("Extracted INF metadata differs from the selected catalog entry.");
+            if(candidate.ownInstaller) {
+                bool leaveFiles=false;ownInstallation(QFileInfo(inf).dir().filePath(driverpack::ownInstaller(row)),*selected.device,candidate,false,result,leaveFiles);
+            } else {
             result.nativeError=installFile(inf,q(candidate.hardwareId),q(selected.device->instanceId),q(candidate.version),result.rebootRequired,DRP_VALIDATE);
             result.outcome=result.nativeError?Outcome::Failure:Outcome::Success;
             result.message=result.nativeError?L"Windows compatible-node validation failed; no installation attempted.":L"Exact device and INF version validated by Windows; no installation attempted.";
+            }
         }catch(const std::exception &e){result.outcome=Outcome::Failure;result.message=QString::fromUtf8(e.what()).toStdWString();}
         report.items.push_back(result);
         event(sink,Stage::Extract,result.message,result.outcome,result.deviceId,report.items.size(),selections.size(),result.nativeError);
@@ -774,6 +849,22 @@ InstallReport OriginCore::install(const InstallPlan &plan, const EventSink &sink
                 result.outcome = Outcome::Cancelled;
                 report.cancelled = true;
                 result.message = L"Stopped before invoking Windows installation.";
+            }
+            else if (candidate.ownInstaller)
+            {
+                event(sink,Stage::Install,L"Running the driver's own installer. This can take a few minutes.",Outcome::Running,result.deviceId,completed,selections.size());
+                bool leaveFiles = false;
+                try
+                {
+                    ownInstallation(QFileInfo(inf).dir().filePath(driverpack::ownInstaller(metadata)),
+                                    *selection.device, candidate, true, result, leaveFiles);
+                }
+                catch (...)
+                {
+                    work->keep = work->keep || leaveFiles;
+                    throw;
+                }
+                report.rebootRequired = report.rebootRequired || result.rebootRequired;
             }
             else
             {

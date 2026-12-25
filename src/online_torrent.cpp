@@ -84,7 +84,8 @@ void shareVerified(const Catalog &catalog,const QString &cache,bool loopbackOnly
     if(!existing){if(sharedTorrents.size()>=2){sharedTorrents.front().session->remove_torrent(sharedTorrents.front().handle);sharedTorrents.erase(sharedTorrents.begin());}sharedTorrents.push_back(torrent);}
     lock.unlock(); // Never hold the UI status/stop lock during storage I/O.
     QSaveFile metadata(QDir(cache).filePath(QStringLiteral("sharing.torrent")));if(!metadata.open(QIODevice::WriteOnly) || metadata.write(catalog.metadata)!=catalog.metadata.size() || !metadata.commit())throw std::runtime_error("Cannot save sharing metadata.");
-    for(;;){if(!sharingEnabled.load())return;const auto status=torrent.handle.status();if(status.errc)throw std::runtime_error(status.errc.message());if(status.state!=lt::torrent_status::checking_files && status.state!=lt::torrent_status::checking_resume_data)break;QThread::msleep(30);}
+    QElapsedTimer checking;checking.start();
+    for(;;){if(!sharingEnabled.load())return;const auto status=torrent.handle.status();if(status.errc)throw std::runtime_error(status.errc.message());if(status.state!=lt::torrent_status::checking_files && status.state!=lt::torrent_status::checking_resume_data)break;if(checking.elapsed()>60000)throw std::runtime_error("Writing verified sharing data timed out.");QThread::msleep(30);}
     // One independently verified piece in flight at a time. This also bounds
     // memory when the cache is on a slower USB disk. Priorities always stay zero.
     QStorageInfo disk(cache);qint64 budget=disk.isValid()?disk.bytesAvailable():-1;

@@ -234,11 +234,12 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
                     ? t("%1 → %2", "%1 ← %2").arg(ltr(entry.device.driverVersion), ltr(candidate.version))
                     : ltr(candidate.version),
                 candidate.unsignedDriver        ? t("Unsigned", "بدون توقيع")
+                : candidate.ownInstaller        ? t("Own installer", "مثبّت خاص")
                 : older                         ? t("Downgrade", "إصدار أقدم")
                 : again                         ? t("Reinstall", "إعادة تثبيت")
                 : !entry.installedDriverPresent ? t("Installation", "تثبيت")
                                                 : t("Update", "تحديث"),
-                candidate.unsignedDriver ? Tone::bad() : older ? Tone::warning() : again ? Tone::quiet() : Tone::update());
+                candidate.unsignedDriver ? Tone::bad() : older || candidate.ownInstaller ? Tone::warning() : again ? Tone::quiet() : Tone::update());
         }
     for (const auto &p : m_programs)
         if (software.contains(p.id))
@@ -337,6 +338,22 @@ void DriverPackShell::startInstall()
                    "المتابعة؟")
                      .arg(withoutSignature.join(QLatin1Char('\n')))))
         return;
+    QStringList withInstaller;
+    if (drivers)
+        for (const auto &entry : m_catalog->entries())
+            if (entry.checked && entry.chosenCandidate > 0 &&
+                entry.candidates[entry.chosenCandidate].ownInstaller)
+                withInstaller << entry.device.name + QStringLiteral(" · ") +
+                                     entry.candidates[entry.chosenCandidate].version;
+    if (!withInstaller.isEmpty() &&
+        !confirm(t("Drivers with their own installer", "تعريفات لها برنامج تثبيت خاص"),
+                 t("These drivers come as a program that installs itself, prepared by DriverPack. It works "
+                   "without showing a window and may change more than the selected device.\n\n%1\n\nIts digital "
+                   "signature is checked first; without a valid one it does not start. Continue?",
+                   "هذه التعريفات عبارة عن برنامج يثبّت نفسه، من تجهيز درايفر باك. يعمل بدون نافذة وقد يغيّر أكثر من "
+                   "الجهاز المحدد.\n\n%1\n\nيُفحص توقيعه الرقمي أولًا، ولا يبدأ إذا لم يكن صالحًا. هل تريد المتابعة؟")
+                     .arg(withInstaller.join(QLatin1Char('\n')))))
+        return;
     if (drivers && !UiScale::administrator())
     {
         savePendingReview();
@@ -388,6 +405,7 @@ void DriverPackShell::startInstall()
     {
         auto plan = m_catalog->buildPlan(restore, true, true);
         plan.allowUnsigned = !withoutSignature.isEmpty();
+        plan.allowInstallers = !withInstaller.isEmpty();
         try
         {
             sdiomodern::validatePlan(m_catalog->nativeSnapshot(), plan);
@@ -698,7 +716,6 @@ void DriverPackShell::finalPage()
     }
     auto results = new ProjectTable(m_final);
     results->setObjectName(QStringLiteral("operationResults"));
-    results->setMinimumHeight(160);
     results->setRootIsDecorated(false);
     results->setHeaderLabels(QStringList() << t("Item", "العنصر") << t("Result", "النتيجة"));
     results->header()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -712,7 +729,7 @@ void DriverPackShell::finalPage()
     }
     results->setIconSize(QSize(20, 20));
     // The card ends with its last row; a long list scrolls with the page.
-    results->setFixedHeight(qMax(160, results->header()->minimumHeight() + results->topLevelItemCount() * 52 + 24));
+    results->setFixedHeight(results->header()->minimumHeight() + qMax(1, results->topLevelItemCount()) * 52 + 24);
     box->addWidget(results);
     box->addWidget(
         copy(m_restoreFailed ? t("The queue stopped before installation. Restore point settings have not been changed.","توقفت قائمة التثبيت قبل البدء. لم تُغيّر إعدادات نقطة الاستعادة.") : m_resultDownloadOnly
@@ -778,7 +795,9 @@ void DriverPackShell::finalPage()
         if(roomy)button->setFixedWidth(300);else commands->setStretch(i,1);
     }
     if(roomy)commands->insertStretch(0,1);
-    box->addStretch();
+    // The next step stands right under the list, not at the far end of an empty page.
+    box->addSpacing(4);
     box->addLayout(commands);
+    box->addStretch();
     m_root->setCurrentWidget(m_final);
 }
