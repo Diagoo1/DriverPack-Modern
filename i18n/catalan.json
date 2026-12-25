@@ -513,7 +513,6 @@
     "Preparing installation — SIMULATION": "Preparant la instal·lació — SIMULACIÓ",
     "Preparing selected local packages...": "Preparant paquets locals seleccionats...",
     "Preparing the driver list...": "S'està preparant la llista de controladors...",
-    "Preparing your workspace...": "Preparant el vostre espai de treball...",
     "Preview complete — no system changes": "Vista prèvia completa: no hi ha canvis al sistema",
     "Processor": "Processador",
     "Processor & memory": "Processador i memòria",
@@ -820,11 +819,7 @@
     "Create a restore point": "Crea punts de restauració",
     "Software and driver utilities": "Kits per als controladors",
     "Clean library": "Neteja la biblioteca",
-    "Keep": "Conserva",
-    "I understand. DriverPack is closed.": "Ho entenc. DriverPack està tancat.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Els fitxers fora de la llista de conservació se suprimiran permanentment. El DriverPack original deixarà de funcionar.",
     "Please wait": "Espereu",
-    "Cleanup completed": "Neteja completada",
     "Priority": "Prioritat",
     "Graphics": "Gràfics",
     "Audio": "Àudio",
@@ -846,7 +841,6 @@
     "Select recommended": "Selecciona els recomanats",
     "All devices": "Tots els dispositius",
     "Security": "Seguretat",
-    "Review drivers": "Revisa els controladors",
     "✓  Installed": "✓  Instal·lat"
   },
   "driverpackLiteralLabels": 45

@@ -542,7 +542,6 @@
     "Preparing installation — SIMULATION": "Priprema instalacije — SIMULACIJA",
     "Preparing selected local packages...": "Priprema odabranih lokalnih paketa...",
     "Preparing the driver list...": "Priprema popisa upravljačkih programa...",
-    "Preparing your workspace...": "Priprema vašeg radnog prostora...",
     "Preview complete — no system changes": "Pregled dovršen — nema promjena sustava",
     "Processor": "Procesor",
     "Processor & memory": "Procesor i memorija",
@@ -823,11 +822,7 @@
     "Time remaining": "Preostalo vrijeme",
     "Upload speed": "Brzina prijenosa",
     "Clean library": "Očisti biblioteku",
-    "Keep": "Zadrži",
-    "I understand. DriverPack is closed.": "Razumijem. DriverPack je zatvoren.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Datoteke izvan popisa za čuvanje bit će trajno izbrisane. Izvorni DriverPack više neće raditi.",
     "Please wait": "Pričekajte",
-    "Cleanup completed": "Čišćenje dovršeno",
     "Priority": "Prioritet",
     "Graphics": "Grafika",
     "Audio": "Zvuk",
@@ -851,7 +846,6 @@
     "All devices": "Svi uređaji",
     "Security": "Sigurnost",
     "Software": "Programi",
-    "Review drivers": "Pregledaj upravljačke programe",
     "✓  Installed": "✓  Instalirano"
   }
 }

@@ -512,7 +512,7 @@ void DialogHeader::mouseReleaseEvent(QMouseEvent *e)
     QWidget::mouseReleaseEvent(e);
 }
 // Quiet curves at the far edge of a page header; drawn once, never animated.
-static void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, const QColor &ink)
+void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, const QColor &ink)
 {
     painter->save();
     painter->setBrush(Qt::NoBrush);

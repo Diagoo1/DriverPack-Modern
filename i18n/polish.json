@@ -507,7 +507,6 @@
     "Preparing installation — SIMULATION": "Przygotowanie do montażu — SYMULACJA",
     "Preparing selected local packages...": "Przygotowywanie wybranych pakietów lokalnych...",
     "Preparing the driver list...": "Przygotowanie listy sterowników...",
-    "Preparing your workspace...": "Przygotowanie miejsca pracy...",
     "Preview complete — no system changes": "Podgląd ukończony — brak zmian systemowych",
     "Processor": "Procesor",
     "Processor & memory": "Procesor i pamięć",
@@ -808,11 +807,7 @@
     "Create a restore point": "Tworzenie punktów przywracania",
     "Software and driver utilities": "Narzędzia do sterowników",
     "Clean library": "Wyczyść bibliotekę",
-    "Keep": "Zachowaj",
-    "I understand. DriverPack is closed.": "Rozumiem. DriverPack jest zamknięty.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Pliki spoza listy zachowywanych plików zostaną trwale usunięte. Oryginalny DriverPack przestanie działać.",
     "Please wait": "Proszę czekać",
-    "Cleanup completed": "Czyszczenie zakończone",
     "Priority": "Priorytet",
     "Graphics": "Grafika",
     "Audio": "Dźwięk",
@@ -834,7 +829,6 @@
     "Select recommended": "Zaznacz zalecane",
     "All devices": "Wszystkie urządzenia",
     "Security": "Zabezpieczenia",
-    "Review drivers": "Przejrzyj sterowniki",
     "✓  Installed": "✓  Zainstalowano"
   },
   "driverpackLiteralLabels": 45

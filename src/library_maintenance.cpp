@@ -28,6 +28,7 @@
 #include <QCryptographicHash>
 #include <QSaveFile>
 #include <QSet>
+#include <QHash>
 #include <QUrl>
 #include <QRegularExpression>
 #include <stdexcept>
@@ -116,7 +117,7 @@ static bool retained(const QString &relative)
 {
     const QString path = relative.toLower(), name = QFileInfo(path).fileName(),
                   suffix = QFileInfo(path).suffix();
-    if (path == QStringLiteral("driverpackmodern.exe") || path == QStringLiteral("clean driverpack.cmd"))
+    if (path == QStringLiteral("driverpackmodern.exe"))
         return true;
     if (path.startsWith(QStringLiteral("licenses/")))
         return path == QStringLiteral("licenses/originaldriverpack-notices.txt");
@@ -159,7 +160,32 @@ static bool retained(const QString &relative)
             name.startsWith(QStringLiteral("copyright")) || name.startsWith(QStringLiteral("copying")) ||
             name.startsWith(QStringLiteral("notice")));
 }
-static QStringList removals(const QString &root)
+// What the original program and those who packed it are known to put into a library. Everything else may
+// belong to the person, so it stays.
+static bool original(const QString &relative, qint64 size, const QHash<QString, qint64> &packed)
+{
+    const QString path = relative.toLower(), name = QFileInfo(path).fileName(), suffix = QFileInfo(path).suffix(),
+                  folder = path.contains(QLatin1Char('/')) ? path.section(QLatin1Char('/'), 0, 0) : QString();
+    if (folder == QStringLiteral("bin") || folder == QStringLiteral("catalog") ||
+        path.startsWith(QStringLiteral("licenses/originaldriverpack/")))
+        return true;
+    const bool own = folder.isEmpty() || folder == QStringLiteral("index") || folder == QStringLiteral("drivers") ||
+                     folder == QStringLiteral("programs");
+    if (!own)
+        return false;
+    if (folder.isEmpty() &&
+        ((suffix == QStringLiteral("exe") && name.startsWith(QStringLiteral("driverpack"))) || suffix == QStringLiteral("hta") ||
+         name == QStringLiteral("autorun.inf") || name == QStringLiteral("autorun.ico") || name == QStringLiteral("readme.txt") ||
+         name == QStringLiteral("clean driverpack.cmd")))
+        return true;
+    if (folder == QStringLiteral("programs") &&
+        (DriverPackSoftware::promotionalPackage(name) || name == QStringLiteral("empty.cmd")))
+        return true;
+    // The same advertising lies in every folder, also in those of the old interface.
+    return suffix == QStringLiteral("url") || name == QStringLiteral("read_me_important.txt") ||
+           packed.value(name, -1) == size;
+}
+static QStringList removals(const QString &root, QStringList *others = 0)
 {
     QStringList result;
     QSet<QString> requiredIcons;
@@ -169,13 +195,44 @@ static QStringList removals(const QString &root)
         if (icon.startsWith(root + QLatin1Char('/')))
             requiredIcons.insert(QDir(root).relativeFilePath(icon).toLower());
     }
-    for (const QString &path : files(root))
+    const QStringList all = files(root);
+    QHash<QString, qint64> packed;
+    for (const QString &path : all)
+    {
+        const QString relative = QDir(root).relativeFilePath(path).toLower();
+        if (relative.startsWith(QStringLiteral("bin/")) || relative.startsWith(QStringLiteral("catalog/")))
+            packed.insert(QFileInfo(relative).fileName(), QFileInfo(path).size());
+    }
+    for (const QString &path : all)
     {
         const QString relative = QDir(root).relativeFilePath(path);
-        if (!retained(relative) && !requiredIcons.contains(relative.toLower()))
+        if (retained(relative) || requiredIcons.contains(relative.toLower()))
+            continue;
+        if (original(relative, QFileInfo(path).size(), packed))
             result << relative;
+        else if (others)
+            *others << relative;
     }
     return result;
+}
+// A folder that goes completely is one entry for the Recycle Bin instead of thousands.
+static bool wholeFolders(const QString &path, const QString &keep, const QSet<QString> &unwanted, QStringList *result)
+{
+    QStringList inside;
+    bool whole = true;
+    for (const auto &entry :
+         QDir(path).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System))
+    {
+        const QString at = entry.absoluteFilePath();
+        if (entry.isDir() ? wholeFolders(at, keep, unwanted, &inside) : unwanted.contains(at))
+            inside << at;
+        else
+            whole = false;
+    }
+    if (whole && !inside.isEmpty() && path.compare(keep, Qt::CaseInsensitive) != 0)
+        return true;
+    *result += inside;
+    return false;
 }
 static void emptyFolders(const QString &path, const QString &root)
 {
@@ -183,16 +240,26 @@ static void emptyFolders(const QString &path, const QString &root)
     for (const auto &entry :
          QDir(path).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System))
         emptyFolders(entry.absoluteFilePath(), root);
-    if (path != root &&
+    // Without its folder for drivers a library would not be one any more.
+    if (path != root && path.compare(root + QStringLiteral("/drivers"), Qt::CaseInsensitive) != 0 &&
         QDir(path).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System).isEmpty())
         QDir().rmdir(path);
 }
-QStringList preview(const QString &library)
+QStringList preview(const QString &library, QStringList *others)
 {
-    const QString root = rootPath(library);
-    const auto catalog = DriverPackSoftware::catalogRecords(root, false);
-    Q_UNUSED(catalog);
-    return removals(root);
+    return removals(rootPath(library), others);
+}
+bool isOriginal(const QString &library)
+{
+    const QDir root(library);
+    if (!QFileInfo(root.filePath(QStringLiteral("index/db.sqlite"))).isFile() ||
+        !QFileInfo(root.filePath(QStringLiteral("drivers"))).isDir())
+        return false;
+    for (const QString &part : {QStringLiteral("DriverPack.exe"), QStringLiteral("bin/DriverPackSolution.html"),
+                                QStringLiteral("bin/run.hta"), QStringLiteral("catalog/node.exe")})
+        if (QFileInfo(root.filePath(part)).isFile())
+            return true;
+    return false;
 }
 static void moveFile(const QString &source, const QString &target)
 {
@@ -212,6 +279,9 @@ bool recyclable(const QString &library)
     // Automatic tests must not fill the user's Recycle Bin.
     if (qgetenv("DRIVERPACK_TEST_RECYCLE") != "1")
         return false;
+#else
+    if (!qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty())
+        return false;
 #endif
     // Windows keeps a Recycle Bin on fixed drives only; elsewhere it would delete for good.
     const QString drive = QDir::toNativeSeparators(QFileInfo(library).absoluteFilePath()).left(3);
@@ -221,19 +291,23 @@ bool recyclable(const QString &library)
     return false;
 #endif
 }
-static void recycle(const QStringList &paths)
+static void recycle(const QString &root, const QStringList &paths)
 {
 #ifdef Q_OS_WIN
     if (paths.isEmpty())
         return;
-    std::wstring list;
     for (const QString &path : paths)
     {
         ordinary(path);
-        const QString native = QDir::toNativeSeparators(path);
-        if (native.size() >= MAX_PATH)
+        if (path.size() >= MAX_PATH)
             throw std::runtime_error("A file path is too long for the Recycle Bin. Nothing was deleted.");
-        list += native.toStdWString();
+    }
+    QStringList entries;
+    wholeFolders(root, root + QStringLiteral("/drivers"), paths.toSet(), &entries);
+    std::wstring list;
+    for (const QString &path : entries)
+    {
+        list += QDir::toNativeSeparators(path).toStdWString();
         list += L'\0';
     }
     const HRESULT com = CoInitializeEx(0, COINIT_APARTMENTTHREADED);
@@ -250,6 +324,7 @@ static void recycle(const QStringList &paths)
         throw std::runtime_error(
             "Windows could not move every file to the Recycle Bin. The remaining files were kept.");
 #else
+    Q_UNUSED(root);
     Q_UNUSED(paths);
 #endif
 }
@@ -506,239 +581,10 @@ void clean(const QString &library, const QStringList &reviewed)
         if (QFileInfo(duplicate).exists() && !unwanted.contains(duplicate))
             unwanted << duplicate;
     if (recyclable(root))
-        recycle(unwanted);
+        recycle(root, unwanted);
     else
         for (const QString &path : unwanted)
             erase(path);
     emptyFolders(root, root);
 }
-#ifndef MAINTENANCE_CORE_ONLY
-class CleanupPanel : public RoundedDialog
-{
-  public:
-    bool busy = false;
-    bool failed = false;
-    void reject() Q_DECL_OVERRIDE
-    {
-        if (!busy)
-            RoundedDialog::reject();
-    }
-
-  protected:
-    void closeEvent(QCloseEvent *event) Q_DECL_OVERRIDE
-    {
-        if (busy)
-            event->ignore();
-        else
-            RoundedDialog::closeEvent(event);
-    }
-};
-class CleanupJob : public QThread
-{
-  public:
-    QString library, error;
-    QStringList reviewed;
-    void run() Q_DECL_OVERRIDE
-    {
-        try
-        {
-            clean(library, reviewed);
-        }
-        catch (const std::exception &e)
-        {
-            error = QString::fromUtf8(e.what());
-        }
-    }
-};
-static QString cleanupLanguage()
-{
-    const QString forced = QString::fromUtf8(qgetenv("DRIVERPACK_CLEANUP_LANGUAGE"));
-    for (const auto &locale : UiLanguage::available(true))
-        if (locale.first == forced)
-            return forced;
-    QFile file(QStringLiteral(":/sdio/i18n/index.json"));
-    if (!file.open(QIODevice::ReadOnly))
-        return QStringLiteral("english");
-    const auto locales =
-        QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("locales")).toArray();
-    const QStringList preferences = QLocale::system().uiLanguages();
-    for (const QString &wanted : preferences)
-    {
-        const QString tag = wanted.toLower();
-        if (tag.startsWith(QStringLiteral("zh")))
-            return tag.contains(QStringLiteral("hant")) || tag.endsWith(QStringLiteral("tw")) ||
-                           tag.endsWith(QStringLiteral("hk")) || tag.endsWith(QStringLiteral("mo"))
-                       ? QStringLiteral("chinese_tw")
-                       : QStringLiteral("chinese_cn");
-        if (tag.startsWith(QStringLiteral("pt")))
-            return tag.endsWith(QStringLiteral("br")) ? QStringLiteral("brazilian")
-                                                      : QStringLiteral("portuguese");
-        if (tag.startsWith(QStringLiteral("nb")) || tag.startsWith(QStringLiteral("nn")))
-            return QStringLiteral("norwegian");
-
-        for (const auto &value : locales)
-        {
-            const auto item = value.toObject();
-            if (item.value(QStringLiteral("tag")).toString().compare(wanted, Qt::CaseInsensitive) == 0)
-                return item.value(QStringLiteral("id")).toString();
-        }
-        for (const auto &value : locales)
-        {
-            const auto item = value.toObject();
-            if (item.value(QStringLiteral("tag"))
-                    .toString()
-                    .section(QLatin1Char('-'), 0, 0)
-                    .compare(wanted.section(QLatin1Char('-'), 0, 0), Qt::CaseInsensitive) == 0)
-                return item.value(QStringLiteral("id")).toString();
-        }
-    }
-    return QStringLiteral("english");
-}
-int dialog(const QString &library)
-{
-    try
-    {
-        UiLanguage::setLanguage(cleanupLanguage());
-        auto tr = [](const char *value) { return UiLanguage::text(QString::fromUtf8(value)); };
-        const QStringList paths = preview(library);
-        CleanupPanel panel;
-        panel.setWindowTitle(tr("Clean library"));
-        panel.resize(720, 560);
-        QFont bilingual = panel.font();
-        bilingual.setFamily(UiFont::family());
-        panel.setFont(bilingual);
-        QScopedPointer<QSettings> settings(
-            createAppSettings(QCoreApplication::applicationDirPath(), 0, false));
-        const QString mode =
-            settings->value(QStringLiteral("theme/mode"), QStringLiteral("system")).toString();
-        bool dark = mode.endsWith(QStringLiteral("dark"));
-        Theme::setModern(mode.startsWith(QStringLiteral("modern")));
-        if (!Theme::modern())
-            Theme::setAccent(Theme::calmAccent(false), Theme::calmAccent(true));
-#ifdef Q_OS_WIN
-        if (mode == QStringLiteral("system") && QSysInfo::windowsVersion() >= QSysInfo::WV_WINDOWS10)
-        {
-            QSettings system(
-                QStringLiteral(
-                    "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-                QSettings::NativeFormat);
-            dark = system.value(QStringLiteral("AppsUseLightTheme"), 1).toInt() == 0;
-        }
-#endif
-        panel.setProperty("darkMode", dark);
-        panel.setStyleSheet(
-            Theme::styleSheet(dark) +
-            QStringLiteral(
-                "QLabel{color:%1;background:transparent;font-size:14px;}"
-                "QPushButton{background:%4;color:%1;border:0;outline:0;border-radius:12px;"
-                "min-height:40px;padding:0 18px;} QPushButton:hover{background:%3;}"
-                "QPushButton:pressed{background:#147c91;color:white;}"
-                "QPushButton#cleanAction:enabled{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
-                "%6,stop:1 %7);color:%8;border:0;}"
-                "QPushButton#cleanAction:hover:enabled{background:%7;}"
-                "QPushButton:disabled{color:%5;background:%2;}")
-                .arg(Theme::color("text", dark).name(), Theme::color("surface", dark).name(),
-                     Theme::color("border", dark).name(), Theme::color("elevated", dark).name(),
-                     Theme::color("muted", dark).name(), Theme::fill(false, dark).name(), Theme::fill(true, dark).name(),
-                     Theme::fillInk(dark).name()));
-        auto frame = new QVBoxLayout(&panel);
-        frame->setContentsMargins(0, 0, 0, 0);
-        frame->setSpacing(0);
-        frame->addWidget(
-            new DialogHeader(tr("Clean library"), QStringLiteral("shield"), &panel, UiLanguage::isRtl()));
-        auto body = new QWidget(&panel);
-        auto layout = new QVBoxLayout(body);
-        layout->setContentsMargins(24, 20, 24, 24);
-        layout->setSpacing(12);
-        frame->addWidget(body, 1);
-        auto text = new QLabel(recyclable(library)
-                                   ? tr("Files not in the keep list will be moved to the Recycle Bin. The "
-                                        "original DriverPack will no longer work.")
-                                   : tr("Files not in the keep list will be permanently deleted. The original "
-                                        "DriverPack will no longer work."));
-        text->setWordWrap(true);
-        text->setAlignment((UiLanguage::isRtl() ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignTop);
-        layout->addWidget(text);
-        auto list = new QTextEdit;
-        list->setReadOnly(true);
-        list->setProperty("skipTranslation", true);
-        list->setPlainText(
-            tr("Keep") +
-            QStringLiteral(
-                ":\nDriverPackModern.exe\nClean "
-                "DriverPack.cmd\ndrivers/*.{7z,zip,cab,bin}\ndrivers/.driverpack-modern-downloads/**\nindex/"
-                "db.sqlite{,-wal,-shm,-journal}\nprograms/"
-                "catalog.json\nprograms/**/*.{exe,msi,msp,dll,dat,bin,ini,cab,7z,zip}\nprograms/icons/"
-                "*.{png,jpg,jpeg,ico,svg}\nlicenses/OriginalDriverPack-NOTICES.txt\nlogs/"
-                "*.{log,jsonl,txt,dmp}\n\n") +
-            tr("Delete") + QStringLiteral(":\n") + paths.join(QLatin1Char('\n')));
-        layout->addWidget(list, 1);
-        auto accept = new QCheckBox(tr("I understand. DriverPack is closed."));
-        layout->addWidget(accept);
-        auto buttons = new QHBoxLayout;
-        auto cancel = new QPushButton(tr("Cancel"));
-        auto run = new QPushButton(tr("Clean library"));
-        run->setObjectName(QStringLiteral("cleanAction"));
-        cancel->setCursor(Qt::PointingHandCursor);
-        run->setCursor(Qt::PointingHandCursor);
-        run->setEnabled(false);
-        buttons->addWidget(cancel);
-        buttons->addWidget(run);
-        layout->addLayout(buttons);
-        QObject::connect(accept, &QCheckBox::toggled, run, &QPushButton::setEnabled);
-        QObject::connect(cancel, &QPushButton::clicked, &panel, &QDialog::reject);
-        QObject::connect(run, &QPushButton::clicked, &panel,
-                         [&]()
-                         {
-                             panel.busy = true;
-                             run->setEnabled(false);
-                             accept->setEnabled(false);
-                             cancel->setEnabled(false);
-                             list->setPlainText(tr("Please wait"));
-                             auto job = new CleanupJob;
-                             job->library = library;
-                             job->reviewed = paths;
-                             QObject::connect(job, &QThread::finished, &panel,
-                                              [=, &panel]()
-                                              {
-                                                  panel.busy = false;
-                        panel.failed = !job->error.isEmpty();
-                                                  list->setPlainText(job->error.isEmpty()
-                                                                         ? tr("Cleanup completed")
-                                                                         : job->error);
-                                                  cancel->setText(tr("Close"));
-                                                  cancel->setEnabled(true);
-                                                  job->deleteLater();
-                                              });
-                             job->start();
-                         });
-        const QString capture = QString::fromLocal8Bit(qgetenv("DRIVERPACK_CLEANUP_CAPTURE"));
-        if (!capture.isEmpty())
-            QTimer::singleShot(500, &panel,
-                               [&]()
-                               {
-                                   panel.grab().save(capture);
-                                   QJsonObject proof;
-                                   proof.insert(QStringLiteral("language"), UiLanguage::language());
-                                   proof.insert(QStringLiteral("rtl"), UiLanguage::isRtl());
-                                   proof.insert(QStringLiteral("warning"), text->text());
-                                   proof.insert(QStringLiteral("deleteCount"), paths.size());
-                                   proof.insert(QStringLiteral("databaseMarkedForDeletion"),
-                                                paths.contains(QStringLiteral("index/db.sqlite")));
-                                   proof.insert(QStringLiteral("cleanupExecuted"), false);
-                                   QFile report(capture + QStringLiteral(".json"));
-                                   if (report.open(QIODevice::WriteOnly))
-                                       report.write(QJsonDocument(proof).toJson());
-                                   panel.reject();
-                               });
-        panel.exec();
-        return panel.failed ? 1 : 0;
-    }
-    catch (const std::exception &e)
-    {
-        projectMessage(0, QStringLiteral("Cleanup stopped"), QString::fromUtf8(e.what()), false, false);
-        return 1;
-    }
-}
-#endif
 } // namespace LibraryMaintenance

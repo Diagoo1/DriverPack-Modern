@@ -547,7 +547,6 @@
     "Preparing installation — SIMULATION": "Uzstādīšanas sagatavošana — SIMULĀCIJA",
     "Preparing selected local packages...": "Notiek atlasīto vietējo pakotņu sagatavošana...",
     "Preparing the driver list...": "Notiek vadītāju saraksta sagatavošana...",
-    "Preparing your workspace...": "Notiek darbvietas sagatavošana...",
     "Preview complete — no system changes": "Priekšskatījums ir pabeigts — nav sistēmas izmaiņu",
     "Processor": "Procesors",
     "Processor & memory": "Procesors un atmiņa",
@@ -831,11 +830,7 @@
     "Time remaining": "Atlikušais laiks",
     "Upload speed": "Augšuplādes ātrums",
     "Clean library": "Tīrīt bibliotēku",
-    "Keep": "Saglabāt",
-    "I understand. DriverPack is closed.": "Es saprotu. DriverPack ir aizvērts.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Faili ārpus saglabāšanas saraksta tiks neatgriezeniski dzēsti. Sākotnējais DriverPack vairs nedarbosies.",
     "Please wait": "Lūdzu, uzgaidiet",
-    "Cleanup completed": "Tīrīšana pabeigta",
     "Priority": "Prioritāte",
     "Graphics": "Grafika",
     "Audio": "Skaņa",
@@ -858,7 +853,6 @@
     "All devices": "Visas ierīces",
     "Security": "Drošība",
     "Software": "Programmas",
-    "Review drivers": "Pārskatīt draiverus",
     "✓  Installed": "✓  Instalēts"
   }
 }

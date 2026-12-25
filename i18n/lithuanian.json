@@ -536,7 +536,6 @@
     "Preparing explicit demo fixtures...": "Rengiami aiškūs demonstraciniai įrenginiai...",
     "Preparing installation — SIMULATION": "Pasiruošimas montavimui — SIMULIACIJA",
     "Preparing selected local packages...": "Ruošiami pasirinkti vietiniai paketai...",
-    "Preparing your workspace...": "Paruošiama jūsų darbo vieta...",
     "Preview complete — no system changes": "Peržiūra baigta – jokių sistemos pakeitimų",
     "Processor": "Procesorius",
     "Processor & memory": "Procesorius ir atmintis",
@@ -814,11 +813,7 @@
     "Time remaining": "Likęs laikas",
     "Upload speed": "Išsiuntimo sparta",
     "Clean library": "Išvalyti biblioteką",
-    "Keep": "Palikti",
-    "I understand. DriverPack is closed.": "Suprantu. DriverPack uždarytas.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Failai, kurių nėra paliekamų failų sąraše, bus ištrinti visam laikui. Pradinis DriverPack nebeveiks.",
     "Please wait": "Prašome palaukti",
-    "Cleanup completed": "Valymas baigtas",
     "Priority": "Prioritetas",
     "Graphics": "Grafika",
     "Audio": "Garsas",
@@ -842,7 +837,6 @@
     "All devices": "Visi įrenginiai",
     "Security": "Sauga",
     "Software": "Programos",
-    "Review drivers": "Peržiūrėti tvarkykles",
     "✓  Installed": "✓  Įdiegta"
   }
 }

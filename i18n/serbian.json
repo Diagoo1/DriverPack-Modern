@@ -528,7 +528,6 @@
     "Preparing explicit demo fixtures...": "Припрема експлицитних демо распореда...",
     "Preparing installation — SIMULATION": "Припрема инсталације — СИМУЛАЦИЈА",
     "Preparing selected local packages...": "Припрема одабраних локалних пакета...",
-    "Preparing your workspace...": "Припрема вашег радног простора...",
     "Preview complete — no system changes": "Преглед је завршен — нема промена система",
     "Processor": "Процесор",
     "Processor & memory": "Процесор и меморија",
@@ -848,11 +847,7 @@
     "Create a restore point": "Napravi tačku za povraćaj",
     "Software and driver utilities": "Alati za drajvere",
     "Clean library": "Очисти библиотеку",
-    "Keep": "Сачувај",
-    "I understand. DriverPack is closed.": "Разумем. DriverPack је затворен.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Датотеке ван списка за чување биће трајно избрисане. Оригинални DriverPack више неће радити.",
     "Please wait": "Сачекајте",
-    "Cleanup completed": "Чишћење је завршено",
     "Priority": "Приоритет",
     "Graphics": "Графика",
     "Audio": "Звук",
@@ -873,7 +868,6 @@
     "Select recommended": "Изабери препоручено",
     "All devices": "Сви уређаји",
     "Security": "Безбедност",
-    "Review drivers": "Прегледај драјвере",
     "✓  Installed": "✓  Инсталирано"
   },
   "driverpackLiteralLabels": 45

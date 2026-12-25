@@ -666,7 +666,6 @@
     "Preparing installation — SIMULATION": "Preparing installation — SIMULATION",
     "Preparing selected local packages...": "Preparing selected local packages...",
     "Preparing the driver list...": "Preparing the driver list...",
-    "Preparing your workspace...": "Preparing your workspace...",
     "Preview complete — no system changes": "Preview complete — no system changes",
     "Priority": "Priority",
     "Processor": "Processor",
@@ -1038,12 +1037,7 @@
     "Software and driver utilities": "Driver toolkits",
     "Report a problem": "Report a bug",
     "Clean library": "Clean library",
-    "Keep": "Keep",
-    "I understand. DriverPack is closed.": "I understand. DriverPack is closed.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.",
-    "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.": "Files not in the keep list will be moved to the Recycle Bin. The original DriverPack will no longer work.",
-    "Please wait": "Please wait",
-    "Cleanup completed": "Cleanup completed"
+    "Please wait": "Please wait"
   },
   "driverpackLiteralLabels": 45
 }

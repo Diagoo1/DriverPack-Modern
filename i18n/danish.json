@@ -544,7 +544,6 @@
     "Preparing installation — SIMULATION": "Forberedelse af installation — SIMULERING",
     "Preparing selected local packages...": "Forbereder udvalgte lokale pakker...",
     "Preparing the driver list...": "Forbereder driverlisten...",
-    "Preparing your workspace...": "Forbereder dit arbejdsområde...",
     "Preview complete — no system changes": "Forhåndsvisning fuldført — ingen systemændringer",
     "Processor": "Processor",
     "Processor & memory": "Processor & hukommelse",
@@ -828,11 +827,7 @@
     "Time remaining": "Resterende tid",
     "Upload speed": "Upload hastighed",
     "Clean library": "Ryd biblioteket",
-    "Keep": "Behold",
-    "I understand. DriverPack is closed.": "Jeg forstår. DriverPack er lukket.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Filer uden for listen over filer, der beholdes, slettes permanent. Det oprindelige DriverPack vil ikke længere fungere.",
     "Please wait": "Vent venligst",
-    "Cleanup completed": "Oprydning fuldført",
     "Priority": "Prioritet",
     "Graphics": "Grafik",
     "Audio": "Lyd",
@@ -855,7 +850,6 @@
     "All devices": "Alle enheder",
     "Security": "Sikkerhed",
     "Software": "Programmer",
-    "Review drivers": "Gennemgå drivere",
     "✓  Installed": "✓  Installeret"
   }
 }

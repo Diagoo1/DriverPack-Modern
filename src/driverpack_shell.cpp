@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Independent native screen implementation. The DriverPack distribution is the
 // screen/workflow reference; no original JavaScript or HTA is executed here.
-// This file holds the window, start page and navigation; the pages are in shell_*.cpp.
+// This file holds the window and its navigation; the opening scene and the pages are in shell_*.cpp.
 #include "page_scroll.h"
 #include "shell_fetch.h"
 #include "library_finder.h"
+#include "opening_scene.h"
 
 QString DriverPackShell::t(const char *en, const char *ar) const
 {
@@ -117,8 +118,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     setObjectName(QStringLiteral("driverPackShell"));
     setProperty("readOnlyPreview", m_capture || m_demo);
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
-    setMinimumSize(560, 360);
-    resize(640, 440);
+    openingSize();
     m_settings = createAppSettings(QString(), this, false);
     applyMotion();
     m_mode = m_settings->value(QStringLiteral("driverpack/defaultRecommendations"), false).toBool() ? 2 : 0;
@@ -201,8 +201,9 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                 m_model = message;
                 loadSoftware();
                 m_initial = false;
-                startPage();
-                m_root->setCurrentWidget(m_start);
+                showSummary();
+                m_page = 0;
+                finishOpening();
             });
     connect(m_engine, &EngineBridge::nativeSnapshotReady, this,
             [this](const sdiomodern::Snapshot &s) { snapshot(s); });
@@ -231,17 +232,12 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
                 }
                 else
                 {
-                    recoveryButtons(QStringLiteral("scan"), QStringLiteral("choose"));
                     m_root->setCurrentWidget(m_loading);
-                    emit workspaceReady();
-                    m_header->show();
-                    m_loadHeading->setText(t("We couldn't read this library", "تعذّرت قراءة المكتبة"));
-                    m_loadText->setText(t("Check that the index and driver folders are available, then retry. The technical details below can be copied for a bug report.", "تأكد من توفر الفهرس ومجلد التعريفات ثم أعد المحاولة. يمكنك نسخ التفاصيل التقنية بالأسفل لإرفاقها ببلاغ."));
+                    openingWords(t("We couldn't read this library", "تعذّرت قراءة المكتبة"), t("Check that the index and driver folders are available, then retry. The technical details below can be copied for a bug report.", "تأكد من توفر الفهرس ومجلد التعريفات ثم أعد المحاولة. يمكنك نسخ التفاصيل التقنية بالأسفل لإرفاقها ببلاغ."));
                     m_loadDetail->setPlainText(UiLanguage::message(e));m_loadDetail->show();
-                    m_loadArt->finish(0, false);
                     m_loadArt->mark(QStringLiteral("alert"), QColor("#ff7d92"));
-                    // The details need the room of a small window.
-                    m_loadArt->setVisible(height() >= 600);
+                    recoveryButtons(QStringList() << QStringLiteral("scan") << QStringLiteral("choose"));
+                    emit workspaceReady();
                 }
             });
     connect(m_engine, &EngineBridge::toolFinished, this,
@@ -305,7 +301,6 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     }
     UiLanguage::setLanguage(m_language);
     UiFont::applyLanguage(m_language);
-    loadSoftware();
     rebuild();
 #ifdef Q_OS_WIN
     HWND hwnd = reinterpret_cast<HWND>(winId());
@@ -330,7 +325,7 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
 #endif
 }
 
-bool DriverPackShell::busy() const { return m_engine->isBusy() || m_installing || m_softwareActive; }
+bool DriverPackShell::busy() const { return m_engine->isBusy() || m_installing || m_softwareActive || m_cleaning; }
 #ifdef Q_OS_WIN
 bool DriverPackShell::nativeEvent(const QByteArray &, void *message, long *result)
 {
@@ -595,32 +590,6 @@ void DriverPackShell::appearance()
     styleInstallation();
     refreshChrome();
 }
-// The words and buttons of the loading page stand on a large surface that changes with the look.
-void DriverPackShell::styleLoading()
-{
-    if (!m_loading)
-        return;
-    const bool modern = Theme::modern();
-    const QString ink = Theme::stageInk(m_dark).name(), note = Theme::stageNote(m_dark).name();
-    m_loadHeading->setStyleSheet(QStringLiteral("font-size:25px;font-weight:700;color:%1;background:transparent;").arg(ink));
-    m_loadText->setStyleSheet(QStringLiteral("font-size:15px;color:%1;background:transparent;").arg(note));
-    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:%1;color:%2;border:0;border-radius:14px;padding:12px;font-size:14px;"
-                                               "selection-background-color:%2;selection-color:%3;}")
-                                    .arg(modern ? QStringLiteral("rgba(0,0,0,60)") : Theme::color("elevated", m_dark).name(), ink,
-                                         modern ? QStringLiteral("black") : Theme::color("surface", m_dark).name()));
-    const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
-    for (int i = 0; i < buttons.size(); ++i)
-        buttons[i]->setStyleSheet(
-            (i ? QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;}")
-                     .arg(modern ? QStringLiteral("rgba(255,255,255,44)") : Theme::color("elevated", m_dark).name(), ink)
-               : QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;}")
-                     .arg(modern ? Theme::glow().name()
-                                 : QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 %1,stop:1 %2)")
-                                       .arg(Theme::fill(false, m_dark).name(), Theme::fill(true, m_dark).name()),
-                          (modern ? Theme::glowInk() : Theme::fillInk(m_dark)).name())));
-    if (auto credit = m_loading->findChild<QLabel *>(QStringLiteral("loadingCredit")))
-        credit->setStyleSheet(QStringLiteral("font-size:12px;color:%1;background:transparent;").arg(Theme::color("muted", m_dark).name()));
-}
 void DriverPackShell::rebuild()
 {
     if (m_tools)
@@ -674,57 +643,8 @@ void DriverPackShell::rebuild()
     m_header->show();
     m_root = new QStackedWidget(this);
     all->addWidget(m_root, 1);
-    m_loading = new QWidget;
-    m_loading->setObjectName(QStringLiteral("drpLoading"));
-    auto loading = new QVBoxLayout(m_loading);
-    loading->setContentsMargins(20, 2, 20, 12);
-    loading->setSpacing(6);
-    auto content = new HomeTile(m_loading);
-    content->setObjectName(QStringLiteral("libraryLoadContent"));
-    loading->addWidget(content, 1);
-    auto body = new QVBoxLayout(content);
-    body->setContentsMargins(32, 22, 32, 22);
-    body->setSpacing(10);
-    body->addStretch(1);
-    m_loadArt = new LaptopArt(content);
-    m_loadArt->run();
-    body->addWidget(m_loadArt, 6);
-    m_loadHeading = copy(t("Preparing your library", "جارٍ تجهيز المكتبة"),content);
-    m_loadHeading->setAlignment(Qt::AlignCenter);m_loadHeading->setWordWrap(true);
-    body->addWidget(m_loadHeading);
-    m_loadText = copy(t("Reading your computer and matching driver packages…", "جارٍ قراءة جهازك ومطابقة حزم التعريفات…"),content);
-    m_loadText->setAlignment(Qt::AlignCenter);m_loadText->setWordWrap(true);
-    body->addWidget(m_loadText);
-    m_loadDetail = new QPlainTextEdit(content);m_loadDetail->setReadOnly(true);
-    m_loadDetail->setFixedHeight(100);
-    m_loadDetail->hide();body->addWidget(m_loadDetail);
-    auto commands = new QHBoxLayout;commands->setSpacing(16);
-    commands->addStretch(1);
-    auto retry = action(t("Scan again", "إعادة الفحص"),content);
-    auto browse = action(t("Choose library…", "اختيار المكتبة…"),content);
-    for(auto button:{retry,browse}) {
-        button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
-        button->setMinimumHeight(48);button->setMinimumWidth(190);button->setMaximumWidth(320);button->hide();
-        commands->addWidget(button,1000);
-    }
-    commands->addStretch(1);
-    for(auto button:{retry,browse})
-        connect(button,&QPushButton::clicked,this,[this,button](){
-            const QString purpose=button->property("purpose").toString();
-            if(purpose==QStringLiteral("choose"))chooseLibrary();
-            else if(purpose==QStringLiteral("use"))openLibrary(m_loading->property("foundLibrary").toString());
-            else beginScan();
-        });
-    body->addSpacing(6);
-    body->addLayout(commands);
-    body->addStretch(1);
-    auto credit = copy(t("Design & development · Tarek Sadek  |  0.22.9 Beta", "تصميم وتطوير · طارق صادق  |  0.22.9 بيتا"),m_loading);
-    credit->setObjectName(QStringLiteral("loadingCredit"));credit->setAlignment(Qt::AlignCenter);
-    loading->addWidget(credit);
+    m_loading = buildOpening();
     m_root->addWidget(m_loading);
-    m_start = new QWidget;
-    m_start->setObjectName(QStringLiteral("drpStart"));
-    m_root->addWidget(m_start);
     m_expert = new ShellFrame;
     auto side = new Sidebar(m_expert);
     m_side = side;
@@ -742,13 +662,8 @@ void DriverPackShell::rebuild()
     connect(side, &Sidebar::startRequested, this,
             [this]()
             {
-                if (busy())
-                    return;
-                Curtain *old = curtain(m_root);
-                startPage();
-                m_root->setCurrentWidget(m_start);
-                if (old)
-                    old->reveal(m_root, 16);
+                // The computer itself is described on the diagnostics page.
+                expert(m_settings->value(QStringLiteral("driverpack/enableDiagnostics"), true).toBool() ? 3 : 0);
             });
     m_pages = new QStackedWidget(m_expert);
     for (int i = 0; i < 7; ++i)
@@ -775,16 +690,14 @@ void DriverPackShell::rebuild()
     connect(m_tools, &ToolsDrawer::actionRequested, this, [this](const QString &id) { toolAction(id); });
     appearance();
     if (!m_initial)
-        startPage();
-    if (!m_initial)
     {
-        if (m_settings->value(QStringLiteral("driverpack/startExpert"), false).toBool())
-            expert(m_page);
-        else
-            m_root->setCurrentWidget(m_start);
+        showSummary();
+        expert(m_page);
+        return;
     }
-    else
-        m_root->setCurrentWidget(m_loading);
+    m_root->setCurrentWidget(m_loading);
+    if (m_askingClutter)
+        askClutter();
 }
 void DriverPackShell::loadSoftware()
 {
@@ -827,31 +740,12 @@ void DriverPackShell::applyOptions()
     p.keepTempFiles = !m_settings->value(QStringLiteral("driverpack/removeTemp"), false).toBool();
     m_engine->setSessionOptions(p);
 }
-// The two buttons of the loading page; the first one is the prominent one.
-void DriverPackShell::recoveryButtons(const QString &first, const QString &second)
-{
-    const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
-    for (int i = 0; i < buttons.size(); ++i)
-    {
-        const QString purpose = i ? second : first;
-        buttons.at(i)->setProperty("purpose", purpose);
-        buttons.at(i)->setText(purpose == QStringLiteral("use")      ? t("Use this library", "استخدام هذه المكتبة")
-                               : purpose == QStringLiteral("choose") ? t("Choose library…", "اختيار المكتبة…")
-                                                                     : t("Scan again", "إعادة الفحص"));
-        buttons.at(i)->show();
-    }
-}
 void DriverPackShell::lookForLibrary()
 {
-    for (auto button : m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")))
-        button->hide();
     m_root->setCurrentWidget(m_loading);
-    emit workspaceReady();
-    m_header->show();
     m_loadArt->run();
-    m_loadArt->show();
-    m_loadHeading->setText(t("Looking for your driver library", "جارٍ البحث عن مكتبة التعريفات"));
-    m_loadText->setText(t("Checking the disks and USB drives of this computer…", "جارٍ مراجعة أقراص الجهاز وفلاشات USB…"));
+    openingWords(t("Looking for your driver library", "جارٍ البحث عن مكتبة التعريفات"),
+                 t("Checking the disks and USB drives of this computer…", "جارٍ مراجعة أقراص الجهاز وفلاشات USB…"));
     if (findChild<QObject *>(QStringLiteral("libraryFinder"), Qt::FindDirectChildrenOnly))
         return;
     auto finder = new LibraryFinder(this);
@@ -867,44 +761,42 @@ void DriverPackShell::lookForLibrary()
 }
 void DriverPackShell::showMissingLibrary(const QString &found)
 {
-    m_loadArt->finish(0, false);
-    if (found.isEmpty())
-        m_loadArt->mark(QStringLiteral("folder"), QColor("#f2b04c"));
-    m_loadArt->show();
     m_loading->setProperty("foundLibrary", found);
     if (found.isEmpty())
     {
-        m_loadHeading->setText(t("Choose your driver library", "اختر مكتبة التعريفات"));
-        m_loadText->setText(t("No driver library was found on this computer. Connect the disk or USB drive that holds it, "
-                              "or choose its folder. It has two folders inside: drivers and index.",
-                              "لم نعثر على مكتبة تعريفات على هذا الجهاز. وصّل القرص أو الفلاشة التي تحتويها، أو اختر مجلدها. "
-                              "بداخلها مجلدان: drivers وindex."));
-        recoveryButtons(QStringLiteral("choose"), QStringLiteral("scan"));
-        return;
+        m_loadArt->mark(QStringLiteral("folder"), QColor("#f2b04c"));
+        openingWords(t("Choose your driver library", "اختر مكتبة التعريفات"),
+                     t("No driver library was found on this computer. Connect the disk or USB drive that holds it, "
+                       "or choose its folder. It has two folders inside: drivers and index.",
+                       "لم نعثر على مكتبة تعريفات على هذا الجهاز. وصّل القرص أو الفلاشة التي تحتويها، أو اختر مجلدها. "
+                       "بداخلها مجلدان: drivers وindex."));
+        recoveryButtons(QStringList() << QStringLiteral("choose") << QStringLiteral("scan"));
     }
-    m_loadHeading->setText(t("Driver library found", "عثرنا على مكتبة تعريفات"));
-    m_loadText->setText(t("It is in this folder:\n%1", "موجودة في هذا المجلد:\n%1").arg(ltr(QDir::toNativeSeparators(found))));
-    recoveryButtons(QStringLiteral("use"), QStringLiteral("choose"));
+    else
+    {
+        m_loadArt->finish(true);
+        openingWords(t("Driver library found", "عثرنا على مكتبة تعريفات"),
+                     t("It is in this folder:\n%1", "موجودة في هذا المجلد:\n%1").arg(ltr(QDir::toNativeSeparators(found))));
+        recoveryButtons(QStringList() << QStringLiteral("use") << QStringLiteral("choose"));
+    }
+    emit workspaceReady();
 }
 void DriverPackShell::beginScan()
 {
     if (busy())
         return;
     m_error.clear();
-    m_loadHeading->setText(t("Preparing your library", "جارٍ تجهيز المكتبة"));
-    m_loadDetail->clear();
-    m_loadDetail->hide();
-    m_loadArt->run();
-    m_loadArt->show();
+    if (!m_openingClock.isValid())
+        m_openingClock.start();
     if (!QFileInfo(QDir(m_library).filePath(QStringLiteral("index/db.sqlite"))).isFile())
     {
         lookForLibrary();
         return;
     }
+    if (m_initial && lookForClutter())
+        return;
     m_catalog->invalidateNative();
     applyOptions();
-    for (auto button : m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")))
-        button->hide();
     if (!m_initial)
     {
         expert(0);
@@ -913,7 +805,12 @@ void DriverPackShell::beginScan()
                             "يرجى الانتظار أثناء مطابقة المكتبة الأوفلاين مع جهازك."));
     }
     else
+    {
         m_root->setCurrentWidget(m_loading);
+        m_finds->clear();
+        openingWords(t("Getting to know your computer", "جارٍ التعرّف على جهازك"), t("Reading Windows devices…", "جارٍ قراءة أجهزة ويندوز…"));
+        m_loadArt->run();
+    }
     m_engine->requestInventory(m_demo);
 }
 // Identifies a package version across two scans; engine tokens are per scan.
@@ -960,26 +857,14 @@ void DriverPackShell::snapshot(const sdiomodern::Snapshot &s)
     m_wantedVersions.clear();
     if (m_catalog->selectedDrivers() || !m_programSelection.isEmpty())
         m_mode = 1;
-    const bool first = m_initial;
+    const bool first = m_initial, resume = m_resumeReview;
+    m_initial = m_resumeReview = false;
+    showSummary();
+    // A selection from before the restart as Administrator waits on the page of the drivers.
     if (first)
-    {
-        setMinimumSize(900, 650);
-        const QRect usable = QApplication::desktop()->availableGeometry(this);
-        resize(qMin(1360, usable.width() - 24), qMin(850, usable.height() - 24));
-        move(usable.center() - rect().center());
-        m_header->show();
-    }
-    m_initial = false;
-    m_justScanned = first && !m_capture;
-    startPage();
-    const bool resume = m_resumeReview;
-    m_resumeReview = false;
-    if (first && !resume && !m_settings->value(QStringLiteral("driverpack/startExpert"), false).toBool())
-        m_root->setCurrentWidget(m_start);
+        finishOpening();
     else
-        expert(m_page);
-    if (first)
-        emit workspaceReady();
+        expert(resume ? 0 : m_page);
 }
 QString DriverPackShell::readyText(int updates, int missing) const
 {
@@ -992,116 +877,6 @@ QString DriverPackShell::readyText(int updates, int missing) const
     if (m_arabic && updates % 100 >= 3 && updates % 100 <= 10)
         return QString::fromUtf8("%1 تحديثات جاهزة").arg(updates);
     return t("Updates ready: %1", "%1 تحديث جاهز").arg(updates);
-}
-void DriverPackShell::startPage()
-{
-    if (m_start->layout())
-    {
-        qDeleteAll(m_start->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly));
-        delete m_start->layout();
-    }
-    auto whole = new QVBoxLayout(m_start);
-    whole->setContentsMargins(28, 6, 28, 16);
-    whole->setSpacing(12);
-    auto card = new HomeTile(m_start);
-    card->setObjectName(QStringLiteral("welcomeCard"));
-    whole->addWidget(card, 1);
-    auto body = m_start;
-    auto hero = new QVBoxLayout(card);
-    hero->setContentsMargins(34, 24, 34, 26);
-    hero->setSpacing(6);
-    const auto groups = driverGroups();
-    const int updates = groups[UpdateGroup].size(), missing = groups[MissingGroup].size(), waiting = updates + missing;
-    hero->addStretch(1);
-    auto art = new LaptopArt(card);
-    art->finish(waiting, m_justScanned);
-    m_justScanned = false;
-    hero->addWidget(art, 8);
-    hero->addSpacing(6);
-    auto line = [&](const QString &text, int size, bool strong)
-    {
-        auto label = copy(text, card);
-        label->setAlignment(Qt::AlignCenter);
-        label->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:%3;")
-                                 .arg((strong ? Theme::stageInk(m_dark) : Theme::stageNote(m_dark)).name()).arg(size).arg(strong ? 700 : 400));
-        hero->addWidget(label);
-        return label;
-    };
-    line(waiting ? readyText(updates, missing) : t("No newer matches in this library", "لا توجد مطابقات أحدث في هذه المكتبة"),
-         30, true);
-    line(m_model.isEmpty() ? t("This computer", "هذا الكمبيوتر") : ltr(m_model), 16, false);
-    hero->addSpacing(12);
-    auto install = action(waiting ? t("Review updates", "مراجعة التحديثات") : t("Review drivers", "مراجعة التعريفات"), card, true);
-    connect(install, &QPushButton::clicked, this,
-            [this]()
-            {
-                m_driverFilter = m_deviceFilter = -1;
-                expert(0);
-            });
-    install->setStyleSheet(Theme::modern() ? QStringLiteral("QPushButton{font-size:16px;background:%1;color:%2;}").arg(Theme::glow().name(), Theme::glowInk().name())
-                                           : QStringLiteral("QPushButton{font-size:16px;}"));
-    install->ensurePolished();
-    install->setFixedSize(qMax(270, install->sizeHint().width()), 52);
-    hero->addWidget(install, 0, Qt::AlignHCenter);
-    hero->addSpacing(2);
-    const int chosen = m_catalog->selectedDrivers() + m_remote.size();
-    line(chosen + m_programSelection.size()
-             ? t("Selected drivers: %1 · programs: %2", "التعريفات المحددة: %1 · البرامج: %2").arg(chosen).arg(m_programSelection.size())
-             : t("Nothing is installed before you review and confirm it.", "لن يُثبّت أي شيء قبل أن تراجعه وتؤكده."),
-         13, false);
-    hero->addStretch(1);
-    int programs = 0;
-    for (const auto &p : m_programs)
-        programs += !p.excluded && !p.toolkit;
-    if (auto side = qobject_cast<Sidebar *>(m_side))
-    {
-        side->setCount(0, waiting);
-        side->setCount(1, programs);
-        side->setDevice(m_model.isEmpty() ? t("This computer", "هذا الكمبيوتر") : m_model,
-                        waiting ? readyText(updates, missing) : t("Up to date", "محدّثة"));
-    }
-    auto tiles = new QHBoxLayout;
-    tiles->setSpacing(12);
-    auto tile = [&](const QString &icon, int number, const QString &label, const QColor &tone, int page, int filter)
-    {
-        auto face = new StatTile(icon, QString::number(number), label, tone, m_start);
-        face->setEnabled(number > 0);
-        connect(face, &QAbstractButton::clicked, this,
-                [this, page, filter]()
-                {
-                    m_driverFilter = filter;
-                    m_deviceFilter = -1;
-                    expert(page);
-                });
-        tiles->addWidget(face, 1);
-        return face;
-    };
-    tile(QStringLiteral("apps"), programs, t("Programs", "البرامج المتاحة"), Tone::update(), 1, -1);
-    if (missing)
-        tile(QStringLiteral("download"), missing, t("Missing drivers", "تعريفات ناقصة"), Tone::warning(), 0, MissingGroup);
-    tile(QStringLiteral("check"), groups[CurrentGroup].size(), t("Up to date", "محدّثة"), Tone::good(), 0, CurrentGroup);
-    tile(QStringLiteral("alert"), groups[ProblemGroup].size(), t("Device problems", "أجهزة بها مشكلة"), Tone::bad(), 0, ProblemGroup);
-    whole->addLayout(tiles);
-    auto designer = new QWidget(body);
-    designer->setObjectName(QStringLiteral("designerCapsule"));
-    designer->setFixedHeight(40);
-    designer->setStyleSheet(QStringLiteral("QWidget#designerCapsule{background:%1;border:0;border-radius:20px;} QLabel{background:transparent;border:0;padding:0;}")
-                                .arg(Theme::color("surface", m_dark).name()));
-    auto signature = new QHBoxLayout(designer);
-    signature->setContentsMargins(18, 5, 18, 5);
-    signature->setSpacing(7);
-    auto made = copy(t("Made with", "صُنع بكل"), designer);
-    made->setStyleSheet(Theme::tinted(QStringLiteral("font-size:13px;color:%1;").arg(Theme::color("muted", m_dark).name())));
-    signature->addWidget(made);
-    signature->addWidget(createSignatureHeart(designer));
-    auto by = copy(t("by", "بواسطة"), designer);
-    by->setStyleSheet(Theme::tinted(made->styleSheet()));
-    signature->addWidget(by);
-    auto name = copy(t("Tarek Sadek · Diagoo1", "طارق صادق · Diagoo1"), designer);
-    name->setStyleSheet(Theme::tinted(
-        QStringLiteral("font-size:14px;font-weight:700;color:%1;").arg(Theme::color("link", m_dark).name())));
-    signature->addWidget(name);
-    whole->addWidget(designer, 0, Qt::AlignHCenter);
 }
 void DriverPackShell::expert(int page)
 {
@@ -1301,8 +1076,8 @@ void DriverPackShell::updateCounts()
         if (auto hero = m_pages->widget(0)->findChild<QWidget *>(QStringLiteral("pageHero")))
         {
             auto note = hero->findChild<QLabel *>(QStringLiteral("caption"));
-            note->setText(t("Updates: %1 · selected: %2", "التحديثات: %1 · المحدد: %2")
-                              .arg(hero->property("updates").toInt())
+            note->setText(t("%1 · selected: %2", "%1 · المحدد: %2")
+                              .arg(m_model.isEmpty() ? t("This computer", "هذا الكمبيوتر") : ltr(m_model))
                               .arg(count - m_programSelection.size()));
         }
     if (m_softwarePrimary)

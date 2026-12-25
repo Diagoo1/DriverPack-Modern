@@ -547,7 +547,6 @@
     "Preparing installation — SIMULATION": "インストールの準備 — シミュレーション",
     "Preparing selected local packages...": "選択したローカル パッケージを準備しています...",
     "Preparing the driver list...": "ドライバー リストを準備しています...",
-    "Preparing your workspace...": "ワークスペースを準備しています...",
     "Preview complete — no system changes": "プレビューが完了しました — システムの変更はありません",
     "Processor": "プロセッサ",
     "Processor & memory": "プロセッサーとメモリー",
@@ -831,11 +830,7 @@
     "Time remaining": "残り時間",
     "Upload speed": "アップロード速度",
     "Clean library": "ライブラリを整理",
-    "Keep": "保持",
-    "I understand. DriverPack is closed.": "内容を理解し、DriverPack を終了しました。",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "保持リストにないファイルは完全に削除されます。元の DriverPack は動作しなくなります。",
     "Please wait": "お待ちください",
-    "Cleanup completed": "整理が完了しました",
     "Priority": "優先度",
     "Graphics": "グラフィックス",
     "Audio": "オーディオ",
@@ -858,7 +853,6 @@
     "All devices": "すべてのデバイス",
     "Security": "セキュリティ",
     "Software": "ソフトウェア",
-    "Review drivers": "ドライバーを確認",
     "✓  Installed": "✓  インストール済み"
   }
 }

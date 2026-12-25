@@ -498,7 +498,6 @@
     "Preparing installation — SIMULATION": "Příprava instalace — SIMULACE",
     "Preparing selected local packages...": "Příprava vybraných místních balíčků...",
     "Preparing the driver list...": "Příprava seznamu ovladačů...",
-    "Preparing your workspace...": "Příprava vašeho pracovního prostoru...",
     "Preview complete — no system changes": "Náhled dokončen – žádné změny systému",
     "Processor": "Procesor",
     "Processor & memory": "Poskytovatel",
@@ -798,11 +797,7 @@
     "Create a restore point": "Vytvářet body obnovení",
     "Software and driver utilities": "Utility ovladačů",
     "Clean library": "Vyčistit knihovnu",
-    "Keep": "Ponechat",
-    "I understand. DriverPack is closed.": "Rozumím. DriverPack je zavřený.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Soubory mimo seznam k ponechání budou trvale odstraněny. Původní DriverPack již nebude fungovat.",
     "Please wait": "Čekejte prosím",
-    "Cleanup completed": "Čištění dokončeno",
     "Priority": "Priorita",
     "Graphics": "Grafika",
     "Audio": "Zvuk",
@@ -828,7 +823,6 @@
     "Select recommended": "Vybrat doporučené",
     "All devices": "Všechna zařízení",
     "Security": "Zabezpečení",
-    "Review drivers": "Zkontrolovat ovladače",
     "✓  Installed": "✓  Nainstalováno"
   },
   "driverpackLiteralLabels": 45

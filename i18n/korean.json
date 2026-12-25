@@ -545,7 +545,6 @@
     "Preparing installation — SIMULATION": "설치 준비 중 - 시뮬레이션",
     "Preparing selected local packages...": "선택한 로컬 패키지 준비 중...",
     "Preparing the driver list...": "드라이버 목록을 준비하는 중...",
-    "Preparing your workspace...": "작업 공간을 준비하는 중...",
     "Preview complete — no system changes": "미리보기 완료 — 시스템 변경 없음",
     "Processor": "프로세서",
     "Processor & memory": "프로세서 및 메모리",
@@ -870,11 +869,7 @@
     "Create a restore point": "복원 지점 생성",
     "Software and driver utilities": "드라이버 도구모음",
     "Clean library": "라이브러리 정리",
-    "Keep": "유지",
-    "I understand. DriverPack is closed.": "내용을 이해했으며 DriverPack을 종료했습니다.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "유지 목록에 없는 파일은 영구적으로 삭제됩니다. 원래 DriverPack은 더 이상 작동하지 않습니다.",
     "Please wait": "잠시 기다려 주세요",
-    "Cleanup completed": "정리 완료",
     "Priority": "우선순위",
     "Graphics": "그래픽",
     "Audio": "오디오",
@@ -894,7 +889,6 @@
     "Select recommended": "권장 항목 선택",
     "All devices": "모든 장치",
     "Security": "보안",
-    "Review drivers": "드라이버 검토",
     "✓  Installed": "✓  설치됨"
   },
   "driverpackLiteralLabels": 45

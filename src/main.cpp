@@ -197,117 +197,53 @@ int main(int argc, char **argv)
     }
     qRegisterMetaType<QVector<DeviceInfo>>("QVector<DeviceInfo>");
     const QStringList args = app.arguments();
-    const int cleanup=args.indexOf(QStringLiteral("--cleanup-library"));
-    if(cleanup>=0 && cleanup+1<args.size())return LibraryMaintenance::dialog(args[cleanup+1]);
     const int gallery=args.indexOf(QStringLiteral("--capture-gallery"));
     const bool demo = args.contains(QStringLiteral("--demo"))||gallery>=0;
-    const bool noSplash = args.contains(QStringLiteral("--no-splash"));
-
     const int liveCapture = args.indexOf(QStringLiteral("--capture-live"));
     const int previewCapture = args.indexOf(QStringLiteral("--capture-preview"));
     const int stateCapture = args.indexOf(QStringLiteral("--capture-library-states"));
     const int capture = stateCapture >= 0 ? stateCapture : liveCapture >= 0 ? liveCapture : previewCapture;
     DriverPackShell window(demo, capture >= 0||gallery>=0);
     instance.registerWindow(&window);
-    const QRect usable = QApplication::desktop()->availableGeometry(&window);
-    window.resize(qMin(1000, usable.width() - 24), qMin(680, usable.height() - 24));
-    window.move(usable.center() - window.rect().center());
     if(gallery>=0&&gallery+1<args.size())return window.gallery(args[gallery+1]);
     if (capture >= 0 && capture + 1 < args.size())
         return window.capture(args[capture + 1]);
-    if (noSplash)
+    const QString probe = QString::fromUtf8(qgetenv("DRIVERPACK_MODERN_STARTUP_REPORT"));
+    QElapsedTimer startupClock;
+    startupClock.start();
+    if (!probe.isEmpty() && !isolatedSettings.isEmpty())
     {
-        window.show();
-        QTimer::singleShot(0, &window, [&window]() { window.beginScan(); });
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+        QTimer::singleShot(30000, &app, [&app]() { app.exit(72); });
+        QObject::connect(&window, &DriverPackShell::workspaceReady, &window,
+                         [&window, &app, &startupClock, probe]()
+                         {
+                             auto stage = window.findChild<QWidget *>(QStringLiteral("libraryLoadContent"));
+                             const bool ready = window.findChild<QWidget *>(QStringLiteral("pageHero")) && stage && !stage->isVisible();
+                             QJsonObject result;
+                             result.insert(QStringLiteral("workspaceReady"), ready);
+                             result.insert(QStringLiteral("titlebarHeight"),
+                                           window.findChild<QWidget *>(QStringLiteral("customTitleBar"))->height());
+                             result.insert(QStringLiteral("applicationIconAvailable"), !window.windowIcon().isNull());
+                             result.insert(QStringLiteral("windowWidth"), window.width());
+                             result.insert(QStringLiteral("windowHeight"), window.height());
+                             result.insert(QStringLiteral("startupVisibleMs"), double(startupClock.elapsed()));
+                             result.insert(QStringLiteral("installationRequested"), false);
+                             result.insert(QStringLiteral("library"), window.property("resolvedLibrary").toString());
+                             result.insert(QStringLiteral("libraryReadOnly"), window.property("libraryReadOnly").toBool());
+                             result.insert(QStringLiteral("operationLogDirectory"),
+                                           window.property("operationLogDirectory").toString());
+                             QSaveFile file(probe);
+                             if (file.open(QIODevice::WriteOnly))
+                             {
+                                 file.write(QJsonDocument(result).toJson());
+                                 file.commit();
+                             }
+                             QTimer::singleShot(0, &app, [&app, ready]() { app.exit(ready ? 0 : 73); });
+                         });
     }
-    else
-    {
-        auto splash = new Splash();
-        // It opens in the look of the window behind it.
-        splash->setProperty("darkMode", window.property("darkMode"));
-        QPointer<Splash> guard = splash;
-        const QString probe = QString::fromUtf8(qgetenv("DRIVERPACK_MODERN_STARTUP_REPORT"));
-        const bool probing = !probe.isEmpty() && !qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty();
-        if (probing)
-        {
-            window.setAttribute(Qt::WA_DontShowOnScreen);
-            splash->setAttribute(Qt::WA_DontShowOnScreen);
-            QTimer::singleShot(30000, &app, [&app]() { app.exit(72); });
-        }
-        auto startupClock = QSharedPointer<QElapsedTimer>::create();
-        startupClock->start();
-        auto opening = QSharedPointer<bool>::create(false);
-        QObject::connect(
-            &window, &DriverPackShell::workspaceReady, &window,
-            [&window, guard, probing, probe, startupClock, opening, &app]()
-            {
-                if (*opening)
-                    return;
-                *opening = true;
-                QTimer::singleShot(
-                    qMax(0, 700 - int(startupClock->elapsed())), &window,
-                    [&window, guard, probing, probe, startupClock, &app]()
-                    {
-                        auto completion = new QPropertyAnimation(guard.data(), "progress", &window);
-                        completion->setDuration(180);
-                        completion->setStartValue(guard ? guard->progress() : 88);
-                        completion->setEndValue(100);
-                        completion->setEasingCurve(QEasingCurve::OutCubic);
-                        QObject::connect(
-                            completion, &QPropertyAnimation::finished, &window,
-                            [&window, guard, probing, probe, startupClock, &app]()
-                            {
-                                window.show();
-                                if (probing)
-                                {
-                                    QJsonObject result;
-                                    result.insert(QStringLiteral("workspaceReady"),
-                                                  window.findChild<QWidget *>(QStringLiteral("welcomeCard")) !=
-                                                      0);
-                                    result.insert(
-                                        QStringLiteral("titlebarHeight"),
-                                        window.findChild<QWidget *>(QStringLiteral("customTitleBar"))
-                                            ->height());
-                                    result.insert(QStringLiteral("applicationIconAvailable"),
-                                                  !window.windowIcon().isNull());
-                                    result.insert(QStringLiteral("splashWidth"), guard ? guard->width() : 0);
-                                    result.insert(QStringLiteral("splashHeight"),
-                                                  guard ? guard->height() : 0);
-                                    result.insert(QStringLiteral("startupVisibleMs"),
-                                                  double(startupClock->elapsed()));
-                                    result.insert(QStringLiteral("splashProgress"),
-                                                  guard ? guard->progress() : 0);
-                                    result.insert(QStringLiteral("installationRequested"), false);
-                                    result.insert(QStringLiteral("library"),window.property("resolvedLibrary").toString());
-                                    result.insert(QStringLiteral("libraryReadOnly"),window.property("libraryReadOnly").toBool());
-                                    result.insert(QStringLiteral("operationLogDirectory"),window.property("operationLogDirectory").toString());
-                                    QSaveFile file(probe);
-                                    if (file.open(QIODevice::WriteOnly))
-                                    {
-                                        file.write(QJsonDocument(result).toJson());
-                                        file.commit();
-                                    }
-                                    QTimer::singleShot(
-                                        0, &app,
-                                        [&app, result]()
-                                        {
-                                            app.exit(result.value(QStringLiteral("workspaceReady")).toBool()
-                                                         ? 0
-                                                         : 73);
-                                        });
-                                }
-                                if (guard)
-                                {
-                                    guard->close();
-                                    guard->deleteLater();
-                                }
-                            });
-                        completion->start(QAbstractAnimation::DeleteWhenStopped);
-                    });
-            });
-        splash->begin();
-        QTimer::singleShot(0, &window, [&window]() { window.beginScan(); });
-    }
-
+    // The window opens at once with its opening scene; the work starts behind it.
+    window.show();
+    QTimer::singleShot(0, &window, [&window]() { window.beginScan(); });
     return app.exec();
 }

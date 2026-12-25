@@ -537,7 +537,6 @@
     "Preparing installation — SIMULATION": "ინსტალაციის მომზადება — სიმულაცია",
     "Preparing selected local packages...": "არჩეული ადგილობრივი პაკეტების მომზადება...",
     "Preparing the driver list...": "დრაივერის სიის მომზადება...",
-    "Preparing your workspace...": "თქვენი სამუშაო ადგილის მომზადება...",
     "Preview complete — no system changes": "წინასწარი გადახედვა დასრულდა — სისტემის ცვლილებები არ არის",
     "Processor": "პროცესორი",
     "Processor & memory": "პროცესორი და მეხსიერება",
@@ -860,11 +859,7 @@
     "Create a restore point": "Создавать точки восстановления",
     "Software and driver utilities": "Драйверные утилиты",
     "Clean library": "ბიბლიოთეკის გასუფთავება",
-    "Keep": "შენარჩუნება",
-    "I understand. DriverPack is closed.": "მესმის. DriverPack დახურულია.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "შესანარჩუნებელ სიაში არმყოფი ფაილები სამუდამოდ წაიშლება. თავდაპირველი DriverPack აღარ იმუშავებს.",
     "Please wait": "გთხოვთ მოიცადოთ",
-    "Cleanup completed": "გასუფთავება დასრულდა",
     "Priority": "პრიორიტეტი",
     "Graphics": "გრაფიკა",
     "Audio": "ხმა",
@@ -884,7 +879,6 @@
     "Select recommended": "რეკომენდებულის არჩევა",
     "All devices": "ყველა მოწყობილობა",
     "Security": "უსაფრთხოება",
-    "Review drivers": "დრაივერების ნახვა",
     "✓  Installed": "✓  დაყენებულია"
   },
   "driverpackLiteralLabels": 45

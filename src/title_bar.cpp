@@ -32,6 +32,7 @@ TitleBar::TitleBar(QWidget *parent)
     l->setSpacing(0);
 
     QLabel *mark = new QLabel(this);
+    mark->setObjectName(QStringLiteral("headerMark"));
     mark->setFixedSize(40,40);
     QPixmap logo(QStringLiteral(":/sdio/assets/driverpack-emblem.png"));
     const qreal dpr=qApp->devicePixelRatio();
@@ -127,6 +128,19 @@ void TitleBar::setStatus(const QString &text) {
 void TitleBar::setRefreshEnabled(bool enabled) { m_refresh->setEnabled(enabled && !m_workflowLocked); }
 void TitleBar::setWorkflowLocked(bool locked){
     m_workflowLocked=locked;m_menu->setEnabled(!locked);m_collapse->setEnabled(!locked);m_refresh->setEnabled(!locked);
+}
+void TitleBar::setOpening(bool opening)
+{
+    for(const QString &name:{QStringLiteral("headerMark"),QStringLiteral("headerTitle")})
+        if(QLabel *part=findChild<QLabel*>(name))part->setVisible(!opening);
+}
+QRect TitleBar::emblemPlace() const{return findChild<QLabel*>(QStringLiteral("headerMark"))->geometry();}
+QRect TitleBar::namePlace() const{
+    // Only the words themselves, not the free room behind them.
+    const QLabel *title=findChild<QLabel*>(QStringLiteral("headerTitle"));
+    const QRect room=title->contentsRect().translated(title->pos());
+    const int wide=qMin(room.width(),title->fontMetrics().width(title->text()));
+    return QRect(layoutDirection()==Qt::RightToLeft?room.right()+1-wide:room.left(),room.top(),wide,room.height());
 }
 void TitleBar::setMaximized(bool maximized)
 {

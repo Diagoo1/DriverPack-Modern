@@ -543,7 +543,6 @@
     "Preparing installation — SIMULATION": "Paigaldamise ettevalmistamine — SIMULATSIOON",
     "Preparing selected local packages...": "Valitud kohalike pakettide ettevalmistamine...",
     "Preparing the driver list...": "Draiveriloendi ettevalmistamine...",
-    "Preparing your workspace...": "Teie tööruumi ettevalmistamine...",
     "Preview complete — no system changes": "Eelvaade on lõpetatud – süsteemis pole muudatusi tehtud",
     "Processor": "Protsessor",
     "Processor & memory": "Protsessor ja mälu",
@@ -868,11 +867,7 @@
     "Create a restore point": "Loo taastepunkt",
     "Software and driver utilities": "Draiverite tööriistad",
     "Clean library": "Puhasta teek",
-    "Keep": "Säilita",
-    "I understand. DriverPack is closed.": "Saan aru. DriverPack on suletud.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Säilitatavate failide loendist välja jäävad failid kustutatakse jäädavalt. Algne DriverPack ei tööta enam.",
     "Please wait": "Palun oodake",
-    "Cleanup completed": "Puhastamine lõpetatud",
     "Priority": "Prioriteet",
     "Graphics": "Graafika",
     "Audio": "Heli",
@@ -892,7 +887,6 @@
     "Select recommended": "Vali soovitatud",
     "All devices": "Kõik seadmed",
     "Security": "Turvalisus",
-    "Review drivers": "Vaata draivereid",
     "✓  Installed": "✓  Paigaldatud"
   },
   "driverpackLiteralLabels": 45

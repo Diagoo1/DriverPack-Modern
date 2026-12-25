@@ -279,6 +279,7 @@ void DriverPackShell::refreshChrome()
         bar->setDark(m_dark);
         bar->setArabic(m_arabic);
         bar->setMaximized(isMaximized());
+        bar->setOpening(m_root && m_root->currentWidget() == m_loading);
         if (auto button = bar->findChild<QToolButton *>(QStringLiteral("titleSidebarToggle")))
             button->setVisible(m_root && m_root->currentWidget() == m_expert);
     }

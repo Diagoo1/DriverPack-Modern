@@ -66,6 +66,8 @@ protected:
 // "shade" is how much of the colours is given to the dark.
 // Light and dark show their own card colour there with a breath of the chosen blend.
 void paintStage(QPainter *painter,const QWidget *on,const QRectF &area,qreal radius,bool mirrored,qreal shade=.42);
+// The thin waves in the far part of such a surface.
+void paintWaves(QPainter *painter,const QRectF &area,bool mirrored,const QColor &ink);
 // The frame of the main window: a quiet neutral shade, or one blend over the title bar and the menu.
 QBrush frameBrush(const QWidget *part);
 void paintFrame(QPainter *painter,const QWidget *part);

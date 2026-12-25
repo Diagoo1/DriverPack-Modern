@@ -507,7 +507,6 @@
     "Preparing installation — SIMULATION": "Προετοιμασία εγκατάστασης — ΠΡΟΣΟΜΟΙΩΣΗ",
     "Preparing selected local packages...": "Προετοιμασία επιλεγμένων τοπικών πακέτων...",
     "Preparing the driver list...": "Προετοιμασία της λίστας προγραμμάτων οδήγησης...",
-    "Preparing your workspace...": "Προετοιμασία του χώρου εργασίας σας...",
     "Preview complete — no system changes": "Η προεπισκόπηση ολοκληρώθηκε — δεν υπάρχουν αλλαγές στο σύστημα",
     "Processor": "Επεξεργαστής",
     "Processor & memory": "Επεξεργαστής & μνήμη",
@@ -805,11 +804,7 @@
     "Create a restore point": "Δημιουργία σημείων επαναφοράς",
     "Software and driver utilities": "Εργαλειοθήκες προγράμματων οδήγησης",
     "Clean library": "Εκκαθάριση βιβλιοθήκης",
-    "Keep": "Διατήρηση",
-    "I understand. DriverPack is closed.": "Κατανοώ. Το DriverPack είναι κλειστό.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Τα αρχεία εκτός της λίστας διατήρησης θα διαγραφούν οριστικά. Το αρχικό DriverPack δεν θα λειτουργεί πλέον.",
     "Please wait": "Παρακαλώ περιμένετε",
-    "Cleanup completed": "Η εκκαθάριση ολοκληρώθηκε",
     "Priority": "Προτεραιότητα",
     "Graphics": "Γραφικά",
     "Audio": "Ήχος",
@@ -830,7 +825,6 @@
     "Select recommended": "Επιλογή προτεινόμενων",
     "All devices": "Όλες οι συσκευές",
     "Security": "Ασφάλεια",
-    "Review drivers": "Έλεγχος οδηγών",
     "✓  Installed": "✓  Εγκατεστημένο"
   },
   "driverpackLiteralLabels": 45

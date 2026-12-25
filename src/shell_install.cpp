@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the installation and result pages.
+#include "opening_scene.h"
 #include "page_scroll.h"
 #include "shell_fetch.h"
 
@@ -553,6 +554,10 @@ void DriverPackShell::nativeProgress(const sdiomodern::Event &e)
     }
     if (!m_installing)
     {
+        if (!e.label.empty())
+            showFinds(QString::fromStdWString(e.label));
+        if (e.stage == sdiomodern::Stage::Match && e.total)
+            m_loadArt->progress(qreal(e.done) / e.total);
         m_loadText->setText(e.stage == sdiomodern::Stage::Scan
                                 ? t("Reading Windows devices…", "جارٍ قراءة أجهزة ويندوز…")
                             : e.stage == sdiomodern::Stage::Indexes

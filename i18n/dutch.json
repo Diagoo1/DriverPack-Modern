@@ -543,7 +543,6 @@
     "Preparing installation — SIMULATION": "Installatie voorbereiden — SIMULATIE",
     "Preparing selected local packages...": "Geselecteerde lokale pakketten voorbereiden...",
     "Preparing the driver list...": "Chauffeurslijst voorbereiden...",
-    "Preparing your workspace...": "Uw werkplek voorbereiden...",
     "Preview complete — no system changes": "Preview voltooid — geen systeemwijzigingen",
     "Processor": "Processor",
     "Processor & memory": "Processor en geheugen",
@@ -866,11 +865,7 @@
     "Create a restore point": "Creëer herstelpunten",
     "Software and driver utilities": "Driver hulpprogramma’s",
     "Clean library": "Bibliotheek opschonen",
-    "Keep": "Behouden",
-    "I understand. DriverPack is closed.": "Ik begrijp het. DriverPack is gesloten.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Bestanden buiten de bewaarlijst worden permanent verwijderd. Het oorspronkelijke DriverPack zal niet meer werken.",
     "Please wait": "Even geduld",
-    "Cleanup completed": "Opschonen voltooid",
     "Priority": "Prioriteit",
     "Graphics": "Grafisch",
     "Audio": "Audio",
@@ -890,7 +885,6 @@
     "Select recommended": "Aanbevolen selecteren",
     "All devices": "Alle apparaten",
     "Security": "Beveiliging",
-    "Review drivers": "Stuurprogramma's bekijken",
     "✓  Installed": "✓  Geïnstalleerd"
   },
   "driverpackLiteralLabels": 45

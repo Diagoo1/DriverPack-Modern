@@ -13,6 +13,9 @@ namespace shellui
 {
 class LaptopArt;
 }
+class OpeningStage;
+class OpeningArt;
+class OpeningFinds;
 class ShellFrame;
 class Curtain;
 class EngineBridge;
@@ -63,7 +66,24 @@ class DriverPackShell : public QWidget
     void rebuild();
     void appearance();
     void expert(int page);
-    void startPage();
+    // The opening scene, its result and the way from it into the program.
+    void openingSize();
+    QWidget *buildOpening();
+    void openingWords(const QString &heading, const QString &text);
+    void showFinds(const QString &classes);
+    QStringList deviceFamilyNames(const QStringList &classes) const;
+    void showSummary();
+    void presentOpening();
+    void finishOpening();
+    void enterWorkspace();
+    // The old interface and advertising in a library that was just copied from the original disc.
+    bool lookForClutter();
+    void askClutter();
+    void cleanLibrary();
+    void clutterDialog(const QString &picture = QString());
+    void reviewLibrary();
+    int captureOpening(const QString &folder);
+    int captureCleaning(const QString &folder);
     void buildDrivers(QWidget *);
     void buildSoftware(QWidget *, bool security = false);
     void addProgramDialog(bool security = false, int editIndex = -1);
@@ -124,7 +144,7 @@ class DriverPackShell : public QWidget
     void openLibrary(const QString &folder);
     void lookForLibrary();
     void showMissingLibrary(const QString &found);
-    void recoveryButtons(const QString &first, const QString &second);
+    void recoveryButtons(const QStringList &purposes);
     void windowsTool(const QString &, const QStringList & = QStringList());
     void setLanguage(bool);
     void applyLanguage(const QString &);
@@ -229,13 +249,19 @@ class DriverPackShell : public QWidget
     bool m_resultFailed = false;
     ShellFrame *m_expert = 0;
     QStackedWidget *m_root = 0, *m_pages = 0;
-    QWidget *m_header = 0, *m_side = 0, *m_start = 0, *m_loading = 0, *m_install = 0, *m_final = 0;
+    QWidget *m_header = 0, *m_side = 0, *m_loading = 0, *m_install = 0, *m_final = 0;
     QHBoxLayout *m_headerLayout;
     QPlainTextEdit *m_loadDetail;
     QLabel *m_loadHeading;
     QLabel *m_brand, *m_loadText, *m_installText, *m_elapsedText;
-    shellui::LaptopArt *m_loadArt;
-    bool m_justScanned = false;
+    OpeningStage *m_stage = 0;
+    OpeningArt *m_loadArt;
+    OpeningFinds *m_finds;
+    QElapsedTimer m_openingClock;
+    QStringList m_clutter, m_strangers;
+    QString m_clutterChecked;
+    qint64 m_clutterBytes = 0;
+    bool m_cleaning = false, m_askingClutter = false;
     QProgressBar *m_installBar;
     QTreeWidget *m_installItems;
     QPushButton *m_primary, *m_footerPrimary, *m_softwarePrimary;

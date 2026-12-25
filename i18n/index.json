@@ -6,7 +6,7 @@
       "tag": "ar",
       "name": "العربية",
       "rtl": true,
-      "messages": 1623,
+      "messages": 1637,
       "englishFallbacks": 16,
       "coverage": 100
     },
@@ -15,16 +15,16 @@
       "tag": "hy",
       "name": "Հայերեն",
       "rtl": false,
-      "messages": 831,
+      "messages": 825,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "azerbaijan",
       "tag": "az",
       "name": "Azərbaycanca",
       "rtl": false,
-      "messages": 892,
+      "messages": 886,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -33,16 +33,16 @@
       "tag": "be",
       "name": "Беларуская",
       "rtl": false,
-      "messages": 838,
+      "messages": 832,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "brazilian",
       "tag": "pt-BR",
       "name": "Português Brasileiro",
       "rtl": false,
-      "messages": 1665,
+      "messages": 1673,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -51,16 +51,16 @@
       "tag": "bg",
       "name": "Български",
       "rtl": false,
-      "messages": 853,
+      "messages": 847,
       "englishFallbacks": 140,
-      "coverage": 21
+      "coverage": 20
     },
     {
       "id": "catalan",
       "tag": "ca",
       "name": "Català",
       "rtl": false,
-      "messages": 843,
+      "messages": 837,
       "englishFallbacks": 140,
       "coverage": 20
     },
@@ -69,7 +69,7 @@
       "tag": "zh-CN",
       "name": "简体中文",
       "rtl": false,
-      "messages": 1712,
+      "messages": 1720,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -78,7 +78,7 @@
       "tag": "zh-TW",
       "name": "正體中文",
       "rtl": false,
-      "messages": 892,
+      "messages": 886,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -87,7 +87,7 @@
       "tag": "hr",
       "name": "Hrvatski",
       "rtl": false,
-      "messages": 848,
+      "messages": 842,
       "englishFallbacks": 140,
       "coverage": 18
     },
@@ -96,7 +96,7 @@
       "tag": "cs",
       "name": "Čeština",
       "rtl": false,
-      "messages": 825,
+      "messages": 819,
       "englishFallbacks": 140,
       "coverage": 20
     },
@@ -105,7 +105,7 @@
       "tag": "da",
       "name": "Dansk",
       "rtl": false,
-      "messages": 852,
+      "messages": 846,
       "englishFallbacks": 140,
       "coverage": 18
     },
@@ -114,7 +114,7 @@
       "tag": "nl",
       "name": "Nederlands",
       "rtl": false,
-      "messages": 887,
+      "messages": 881,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -123,7 +123,7 @@
       "tag": "en",
       "name": "English",
       "rtl": false,
-      "messages": 1039,
+      "messages": 1033,
       "englishFallbacks": 0,
       "coverage": 100
     },
@@ -132,7 +132,7 @@
       "tag": "et",
       "name": "Eesti",
       "rtl": false,
-      "messages": 889,
+      "messages": 883,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -141,7 +141,7 @@
       "tag": "fa",
       "name": "فارسی",
       "rtl": true,
-      "messages": 788,
+      "messages": 782,
       "englishFallbacks": 140,
       "coverage": 19
     },
@@ -150,7 +150,7 @@
       "tag": "fr",
       "name": "Français",
       "rtl": false,
-      "messages": 1673,
+      "messages": 1681,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -159,16 +159,16 @@
       "tag": "ka",
       "name": "ქართული",
       "rtl": false,
-      "messages": 881,
+      "messages": 875,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "german",
       "tag": "de",
       "name": "Deutsch",
       "rtl": false,
-      "messages": 1712,
+      "messages": 1720,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -177,7 +177,7 @@
       "tag": "el",
       "name": "Ελληνικά",
       "rtl": false,
-      "messages": 827,
+      "messages": 821,
       "englishFallbacks": 140,
       "coverage": 20
     },
@@ -186,25 +186,25 @@
       "tag": "hu",
       "name": "Magyar",
       "rtl": false,
-      "messages": 890,
+      "messages": 884,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "indonesian",
       "tag": "id",
       "name": "Bahasa Indonesia",
       "rtl": false,
-      "messages": 813,
+      "messages": 807,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "italian",
       "tag": "it",
       "name": "Italiano",
       "rtl": false,
-      "messages": 1688,
+      "messages": 1696,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -213,16 +213,16 @@
       "tag": "ja",
       "name": "日本語",
       "rtl": false,
-      "messages": 855,
+      "messages": 849,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "korean",
       "tag": "ko",
       "name": "한국어",
       "rtl": false,
-      "messages": 891,
+      "messages": 885,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -231,16 +231,16 @@
       "tag": "lv",
       "name": "Latviešu",
       "rtl": false,
-      "messages": 855,
+      "messages": 849,
       "englishFallbacks": 140,
-      "coverage": 19
+      "coverage": 18
     },
     {
       "id": "lithuanian",
       "tag": "lt",
       "name": "Lietuvių",
       "rtl": false,
-      "messages": 839,
+      "messages": 833,
       "englishFallbacks": 140,
       "coverage": 18
     },
@@ -249,7 +249,7 @@
       "tag": "no",
       "name": "Norsk",
       "rtl": false,
-      "messages": 889,
+      "messages": 883,
       "englishFallbacks": 140,
       "coverage": 22
     },
@@ -258,16 +258,16 @@
       "tag": "pl",
       "name": "Polski",
       "rtl": false,
-      "messages": 831,
+      "messages": 825,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "portuguese",
       "tag": "pt-PT",
       "name": "Português Europeu",
       "rtl": false,
-      "messages": 812,
+      "messages": 806,
       "englishFallbacks": 140,
       "coverage": 20
     },
@@ -276,16 +276,16 @@
       "tag": "ro",
       "name": "Română",
       "rtl": false,
-      "messages": 888,
+      "messages": 882,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "russian",
       "tag": "ru",
       "name": "Русский",
       "rtl": false,
-      "messages": 1711,
+      "messages": 1719,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -294,25 +294,25 @@
       "tag": "sr",
       "name": "Српски",
       "rtl": false,
-      "messages": 870,
+      "messages": 864,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 21
     },
     {
       "id": "slovenian",
       "tag": "sl",
       "name": "Slovenščina",
       "rtl": false,
-      "messages": 852,
+      "messages": 846,
       "englishFallbacks": 140,
-      "coverage": 21
+      "coverage": 20
     },
     {
       "id": "spanish",
       "tag": "es",
       "name": "Español",
       "rtl": false,
-      "messages": 1681,
+      "messages": 1689,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -321,7 +321,7 @@
       "tag": "sv",
       "name": "Svenska",
       "rtl": false,
-      "messages": 851,
+      "messages": 845,
       "englishFallbacks": 140,
       "coverage": 18
     },
@@ -330,7 +330,7 @@
       "tag": "th",
       "name": "ภาษาไทย",
       "rtl": false,
-      "messages": 819,
+      "messages": 813,
       "englishFallbacks": 140,
       "coverage": 20
     },
@@ -339,7 +339,7 @@
       "tag": "tr",
       "name": "Türkçe",
       "rtl": false,
-      "messages": 1710,
+      "messages": 1718,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -348,7 +348,7 @@
       "tag": "uk",
       "name": "Українська",
       "rtl": false,
-      "messages": 833,
+      "messages": 827,
       "englishFallbacks": 140,
       "coverage": 19
     },
@@ -357,9 +357,9 @@
       "tag": "vi",
       "name": "Tiếng Việt",
       "rtl": false,
-      "messages": 809,
+      "messages": 803,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     }
   ],
   "nativeReviewRequired": true

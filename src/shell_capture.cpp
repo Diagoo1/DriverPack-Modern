@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the automatic interface checks and screenshots.
+#include "opening_scene.h"
 #include "shell_facts.h"
 #include "shell_transfer.h"
 #include "accent_picker.h"
@@ -10,6 +11,8 @@ int DriverPackShell::capture(const QString &folder)
         return 50;
     setAttribute(Qt::WA_DontShowOnScreen);
     show();
+    if (qgetenv("DRIVERPACK_MODERN_TEST_PART") == "cleaning")
+        return captureCleaning(folder);
     if(QCoreApplication::arguments().contains(QStringLiteral("--capture-storage-settings"))) {
         QDir().mkpath(folder);
         for(bool arabic:{false,true})for(bool dark:{false,true}) {
@@ -213,26 +216,76 @@ int DriverPackShell::capture(const QString &folder)
     delete interaction;
     QDir().mkpath(folder);
     events(80);
-    Splash splash;
-    splash.setProgress(38);
-    splash.grab().save(QDir(folder).filePath(QStringLiteral("startup-loading.png")));
-    // The opening screen and the loading page follow the look: only Modern Color fills them with its colour.
+    // Everything in the opening scene stands inside it, nothing on top of something else, no word cut.
+    auto sceneFits = [this]()
+    {
+        QList<QWidget *> parts;
+        for (QObject *child : m_stage->children())
+            if (auto part = qobject_cast<QWidget *>(child))
+                if (part->isVisible())
+                    parts << part;
+        for (auto part : parts)
+        {
+            // Everything stands in the middle, alone or as a row of buttons.
+            if (!qobject_cast<QPushButton *>(part) && qAbs(part->geometry().center().x() - m_stage->rect().center().x()) > 2)
+                return false;
+            if (!m_stage->rect().contains(part->geometry()))
+                return false;
+            for (auto other : parts)
+                if (other != part && other->geometry().intersects(part->geometry()))
+                    return false;
+            if (auto label = qobject_cast<QLabel *>(part))
+                if (label->wordWrap() ? label->height() < label->heightForWidth(label->width()) : label->width() < label->sizeHint().width())
+                    return false;
+            if (auto button = qobject_cast<QPushButton *>(part))
+                if (button->fontMetrics().width(button->text()) > button->width() - 40)
+                    return false;
+        }
+        return true;
+    };
+    // The opening scene follows the look: only Modern Color fills it with its colour.
     {
         const QString usual = m_themeMode;
         QWidget *open = m_root->currentWidget();
+        const QStringList clutter = m_clutter;
         for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern-dark"), QStringLiteral("modern")})
         {
             setLook(look);
-            splash.setProperty("darkMode", property("darkMode"));
-            const QImage face = splash.grab().toImage();
+            m_root->setCurrentWidget(m_loading);
+            refreshChrome();
+            m_loadArt->run();
+            openingWords(t("Getting to know your computer", "جارٍ التعرّف على جهازك"), t("Reading Windows devices…", "جارٍ قراءة أجهزة ويندوز…"));
+            m_finds->clear();
+            showFinds(QStringLiteral("Display\nNet\nMedia\nSystem\nHDC\nMouse"));
+            m_loadArt->progress(.5);
+            events(1200);
+            const QImage face = grab().toImage();
             face.save(QDir(folder).filePath(QStringLiteral("opening-%1.png").arg(look)));
-            const QColor middle(face.pixel(face.width() / 2, face.height() * 9 / 10));
+            const QColor middle(face.pixel(face.width() / 3, face.height() * 9 / 10));
             if ((middle.hslSaturationF() > .35 && middle.lightnessF() < .9) != Theme::modern() || (!Theme::modern() && m_dark != (middle.lightnessF() < .4)))
                 return 248;
-            m_root->setCurrentWidget(m_loading);
-            events(60);
-            grab().save(QDir(folder).filePath(QStringLiteral("loading-%1.png").arg(look)));
+            if (m_finds->count() < 5 || !sceneFits())
+                return 251;
+            m_clutter = QStringList({QStringLiteral("DriverPack.exe"), QStringLiteral("Autorun.inf"), QStringLiteral("Read_Me_Important.txt"), QStringLiteral("bin/DriverPackSolution.html"), QStringLiteral("bin/Tools/aria2c.exe"), QStringLiteral("catalog/node.exe"), QStringLiteral("programs/downloader_browser.exe")});
+            m_strangers = QStringList(QStringLiteral("my notes.txt"));
+            m_clutterBytes = 251658240;
+            const QSize full = size();
+            for (int small = 0; small < 2; ++small)
+            {
+                resize(small ? minimumSize() : full);
+                askClutter();
+                events(80);
+                if (!sceneFits())
+                    return 252;
+                grab().save(QDir(folder).filePath(QStringLiteral("original-%1%2.png").arg(look, QLatin1String(small ? "-small" : ""))));
+            }
+            resize(full);
+            clutterDialog(QDir(folder).filePath(QStringLiteral("original-list-%1.png").arg(look)));
+            m_askingClutter = false;
         }
+        m_clutter = clutter;
+        m_strangers.clear();
+        recoveryButtons(QStringList());
         setLook(usual);
         m_root->setCurrentWidget(open);
     }
@@ -240,37 +293,29 @@ int DriverPackShell::capture(const QString &folder)
     grab().save(QDir(folder).filePath(QStringLiteral("library-reading.png")));
     const QString errorFixture = QStringLiteral("Read-only media diagnostic preview. No operation was performed.");
     QMetaObject::invokeMethod(m_engine,"engineError",Qt::DirectConnection,Q_ARG(QString,errorFixture));events(100);
-    if (m_loadArt->isRunning() || m_loadArt->isHidden() != (height() < 600) || m_loadDetail->toPlainText()!=errorFixture) return 157;
+    if (m_loadArt->isRunning() || m_loadDetail->toPlainText()!=errorFixture || !sceneFits()) return 157;
     grab().save(QDir(folder).filePath(QStringLiteral("library-error.png")));
-    m_loadDetail->hide();
-    // Both answers of the library search.
+    // Both answers of the library search, also in the smallest window.
     for (const QString &found : {QString(), QStringLiteral("D:/Programs/DriverPack Offline Library")})
     {
-        showMissingLibrary(found);events(60);
-        const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
-        // The prominent button must be the one that helps, and every word must fit.
-        if (buttons.size() != 2 || buttons.at(0)->property("purpose").toString() != (found.isEmpty() ? QStringLiteral("choose") : QStringLiteral("use")))
-            return 232;
-        for (auto button : buttons)
-            if (button->isHidden() || button->fontMetrics().width(button->text()) > button->width() - 40)
-                return 233;
-        if (m_loadText->height() < m_loadText->heightForWidth(m_loadText->width()))
-            return 234;
+        const QSize usual = size();
+        for (int small = 0; small < 2; ++small)
         {
-            // The very first window of the program is small; everything must stand inside the card.
-            const QSize usual = size();
-            resize(640, 440);
+            resize(small ? minimumSize() : usual);
+            showMissingLibrary(found);
             events(60);
-            auto card = m_loading->findChild<QWidget *>(QStringLiteral("libraryLoadContent"));
-            if (size() == QSize(640, 440))
-                for (auto part : {static_cast<QWidget *>(m_loadArt), static_cast<QWidget *>(m_loadHeading), static_cast<QWidget *>(m_loadText), static_cast<QWidget *>(buttons.at(0)), static_cast<QWidget *>(buttons.at(1))})
-                    if (!card->rect().contains(part->geometry()) || (part == m_loadText && part->height() < part->heightForWidth(part->width())))
-                        return 251;
-            grab().save(QDir(folder).filePath(found.isEmpty() ? QStringLiteral("library-missing-small.png") : QStringLiteral("library-found-small.png")));
-            resize(usual);
-            events(60);
+            const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
+            // The prominent button must be the one that helps, and every word must fit.
+            if (buttons.size() != 3 || !buttons.at(2)->isHidden() || buttons.at(0)->isHidden() || buttons.at(1)->isHidden() ||
+                buttons.at(0)->property("purpose").toString() != (found.isEmpty() ? QStringLiteral("choose") : QStringLiteral("use")))
+                return 232;
+            if (!sceneFits())
+                return 233;
+            grab().save(QDir(folder).filePath((found.isEmpty() ? QStringLiteral("library-missing") : QStringLiteral("library-found")) +
+                                              QLatin1String(small ? "-small.png" : ".png")));
         }
-        grab().save(QDir(folder).filePath(found.isEmpty() ? QStringLiteral("library-missing.png") : QStringLiteral("library-found.png")));
+        resize(usual);
+        events(60);
     }
     m_loading->setProperty("foundLibrary", QVariant());
     if(QCoreApplication::arguments().contains(QStringLiteral("--capture-library-states")))return 0;
@@ -839,6 +884,8 @@ int DriverPackShell::capture(const QString &folder)
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
     if (part.startsWith("layout-"))
         return captureLayout(folder, QString::fromLatin1(part.mid(7)));
+    if (part == "opening")
+        return captureOpening(folder);
     if (part.startsWith("pages"))
         return capturePages(folder, part);
     const int combinations = part.isEmpty() ? 8 : part.contains('-') ? 1 : 4;
@@ -855,19 +902,18 @@ int DriverPackShell::capture(const QString &folder)
             const QString root =
                 QDir(folder).filePath((locale ? QStringLiteral("ar-") : QStringLiteral("en-")) + look);
             QDir().mkpath(root);
-            startPage();
-            if (!m_start->findChildren<QSlider *>().isEmpty())
-                return 60;
-            m_root->setCurrentWidget(m_start);
-            events(100);
-            if (!grab().save(QDir(root).filePath(QStringLiteral("start.png"))))
+            m_root->setCurrentWidget(m_loading);
+            refreshChrome();
+            presentOpening();
+            events(450);
+            if (!grab().save(QDir(root).filePath(QStringLiteral("opening-result.png"))))
                 return 52;
-            auto signature = m_start->findChild<QWidget *>(QStringLiteral("designerCapsule"));
+            auto signature = m_loading->findChild<QWidget *>(QStringLiteral("designerCapsule"));
             if (!signature || !signature->findChild<QWidget *>(QStringLiteral("signatureHeart")) ||
                 AboutMotion::heartbeatScale(100) <= 1 || AboutMotion::heartbeatScale(400) <= 1 ||
                 AboutMotion::heartbeatScale(1000) != 1)
                 return 115;
-            signature->grab().save(QDir(root).filePath(QStringLiteral("start-signature.png")));
+            signature->grab().save(QDir(root).filePath(QStringLiteral("opening-signature.png")));
 
             const char *names[] = {"drivers", "software", "protection", "diagnostics",
                                    "offline", "settings", "about"};
@@ -1770,9 +1816,9 @@ int DriverPackShell::capture(const QString &folder)
                 expert(1);
                 events(120);
                 grab().save(QDir(root).filePath(QStringLiteral("software-smallest.png")));
-                m_root->setCurrentWidget(m_start);
+                m_root->setCurrentWidget(m_loading);
                 events(120);
-                grab().save(QDir(root).filePath(QStringLiteral("start-smallest.png")));
+                grab().save(QDir(root).filePath(QStringLiteral("opening-smallest.png")));
                 resize(full);
                 expert(0);
                 events(120);
@@ -1823,6 +1869,118 @@ int DriverPackShell::capture(const QString &folder)
     return 0;
 }
 
+// A copy of an original library from the first question to the page of the drivers, by the real buttons.
+int DriverPackShell::captureCleaning(const QString &folder)
+{
+    QDir().mkpath(folder);
+    if (!QFileInfo(QDir(m_library).filePath(QStringLiteral("cleaning-test-copy.txt"))).exists())
+        return 270; // Never on a library that was not made for this test.
+    auto until = [](std::function<bool()> reached, int milliseconds)
+    {
+        QElapsedTimer clock;
+        clock.start();
+        while (!reached() && clock.elapsed() < milliseconds)
+            QApplication::processEvents(QEventLoop::AllEvents, 10);
+        return reached();
+    };
+    setProperty("pageMotion", true);
+    QElapsedTimer clock;
+    clock.start();
+    QByteArray times;
+    beginScan();
+    if (!until([this]() { return m_askingClutter; }, 30000))
+        return 271;
+    times += "question " + QByteArray::number(clock.restart()) + " ms, files " + QByteArray::number(m_clutter.size()) + ", kept strangers " +
+             m_strangers.join(QStringLiteral("; ")).toUtf8() + "\n";
+    until([]() { return false; }, 100);
+    grab().save(QDir(folder).filePath(QStringLiteral("question.png")));
+    clutterDialog(QDir(folder).filePath(QStringLiteral("list.png")));
+    clock.restart();
+    m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery")).at(0)->click();
+    until([]() { return false; }, 300);
+    grab().save(QDir(folder).filePath(QStringLiteral("cleaning.png")));
+    if (!until([this]() { return !m_cleaning; }, 90000))
+        return 272;
+    times += "cleaning " + QByteArray::number(clock.restart()) + " ms\n";
+    if (!until([this]() { return m_root->currentWidget() == m_expert && !findChild<QWidget *>(QStringLiteral("openingMove")); }, 60000))
+    {
+        grab().save(QDir(folder).filePath(QStringLiteral("stopped.png")));
+        return 273;
+    }
+    times += "scan and opening " + QByteArray::number(clock.restart()) + " ms\n";
+    grab().save(QDir(folder).filePath(QStringLiteral("after.png")));
+    QFile report(QDir(folder).filePath(QStringLiteral("cleaning.txt")));
+    if (report.open(QIODevice::WriteOnly))
+        report.write(times);
+    return 0;
+}
+// The way from the opening scene into the program, step by step and also once at its own speed.
+int DriverPackShell::captureOpening(const QString &folder)
+{
+    auto wait = [](int milliseconds)
+    {
+        QElapsedTimer clock;
+        clock.start();
+        while (clock.elapsed() < milliseconds)
+            QApplication::processEvents(QEventLoop::AllEvents, 10);
+    };
+    setProperty("pageMotion", true);
+    for (const QString &language : {QStringLiteral("arabic"), QStringLiteral("english")})
+    {
+        applyLanguage(language);
+        for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern"), QStringLiteral("modern-dark")})
+        {
+            m_themeMode = look;
+            appearance();
+            m_page = 0;
+            m_root->setCurrentWidget(m_loading);
+            refreshChrome();
+            presentOpening();
+            wait(450);
+            const QString name = QDir(folder).filePath(language.left(2) + QLatin1Char('-') + look + QStringLiteral("-%1.png"));
+            grab().save(name.arg(0));
+            int ready = 0;
+            const auto counting = connect(this, &DriverPackShell::workspaceReady, this, [&ready]() { ++ready; });
+            enterWorkspace();
+            auto move = static_cast<OpeningMove *>(findChild<QWidget *>(QStringLiteral("openingMove")));
+            if (!move)
+                return 260;
+            for (int i = 0; i < 100 && move->movement()->state() != QAbstractAnimation::Running; ++i)
+                wait(5);
+            move->movement()->pause();
+            int step = 0;
+            for (int at : {0, 120, 240, 360, 470})
+            {
+                move->movement()->setCurrentTime(at);
+                move->grab().save(name.arg(++step));
+            }
+            QPointer<QWidget> alive(move);
+            move->movement()->resume();
+            wait(400);
+            // What the movement ends with is the page itself.
+            if (alive || ready != 1 || m_root->currentWidget() != m_expert)
+                return 261;
+            disconnect(counting);
+            grab().save(name.arg(9));
+        }
+    }
+    // The whole opening as somebody sees it, with its own times.
+    m_root->setCurrentWidget(m_loading);
+    m_openingClock.start();
+    bool arrived = false;
+    connect(this, &DriverPackShell::workspaceReady, this, [&arrived]() { arrived = true; });
+    finishOpening();
+    QElapsedTimer clock;
+    clock.start();
+    while (!arrived && clock.elapsed() < 6000)
+        wait(5);
+    if (!arrived || m_root->currentWidget() != m_expert)
+        return 262;
+    QFile report(QDir(folder).filePath(QStringLiteral("opening.txt")));
+    if (report.open(QIODevice::WriteOnly))
+        report.write(QByteArray("result and movement: ") + QByteArray::number(clock.elapsed()) + " ms\n");
+    return 0;
+}
 int DriverPackShell::gallery(const QString &folder) {
     if(!m_demo||!m_capture||qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty())return 50;
     setAttribute(Qt::WA_DontShowOnScreen);resize(1360,850);show();m_initial=false;m_model=QStringLiteral("Demo workstation");m_hardwareData=galleryHardware();
@@ -1833,7 +1991,7 @@ int DriverPackShell::gallery(const QString &folder) {
     for(const QString &lang:{QStringLiteral("english"),QStringLiteral("arabic")})for(const QString &mode:{QStringLiteral("light"),QStringLiteral("dark")}) {
         applyLanguage(lang);m_themeMode=mode;appearance();m_model=QStringLiteral("Demo workstation");
         const QString root=QDir(folder).filePath((lang==QStringLiteral("arabic")?QStringLiteral("ar-"):QStringLiteral("en-"))+mode);QDir().mkpath(root);
-        startPage();m_root->setCurrentWidget(m_start);snap(QDir(root).filePath(QStringLiteral("01-start.png")));
+        m_root->setCurrentWidget(m_loading);refreshChrome();presentOpening();events(450);snap(QDir(root).filePath(QStringLiteral("01-start.png")));
         const QStringList names={QStringLiteral("02-drivers.png"),QStringLiteral("03-software.png"),QStringLiteral("04-security.png"),QStringLiteral("05-diagnostics.png"),QStringLiteral("06-offline.png"),QStringLiteral("07-settings.png"),QStringLiteral("08-about.png")};
         for(int page=0;page<7;++page){expert(page);snap(QDir(root).filePath(names[page]));}
         expert(0);tools();events(300);snap(QDir(root).filePath(QStringLiteral("09-tools.png")));m_tools->closeDrawer();events(300);
@@ -2133,8 +2291,9 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
         {
             if (page < 0)
             {
-                startPage();
-                m_root->setCurrentWidget(m_start);
+                m_root->setCurrentWidget(m_loading);
+                refreshChrome();
+                presentOpening();
             }
             else
                 expert(page);
@@ -2144,7 +2303,7 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
                 wait(200);
             if (page == 3)
                 wait(500);
-            QWidget *shown = page < 0 ? m_start : m_pages->currentWidget();
+            QWidget *shown = page < 0 ? m_loading : m_pages->currentWidget();
             auto tabs = shown->findChild<QTabWidget *>();
             for (int tab = 0; tab < (tabs ? tabs->count() : 1); ++tab)
             {

@@ -545,7 +545,6 @@
     "Preparing installation — SIMULATION": "Forbereder installasjon — SIMULERING",
     "Preparing selected local packages...": "Forbereder utvalgte lokale pakker...",
     "Preparing the driver list...": "Klargjør driverlisten...",
-    "Preparing your workspace...": "Klargjør arbeidsområdet ditt...",
     "Preview complete — no system changes": "Forhåndsvisning fullført — ingen systemendringer",
     "Processor": "Prosessor",
     "Processor & memory": "Prosessor og minne",
@@ -868,11 +867,7 @@
     "Create a restore point": "Opprett gjenopprettings punkter",
     "Software and driver utilities": "Driver verktøykasse",
     "Clean library": "Rydd biblioteket",
-    "Keep": "Behold",
-    "I understand. DriverPack is closed.": "Jeg forstår. DriverPack er lukket.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Filer utenfor listen over filer som beholdes, slettes permanent. Den opprinnelige DriverPack vil ikke lenger fungere.",
     "Please wait": "Vennligst vent",
-    "Cleanup completed": "Opprydding fullført",
     "Priority": "Prioritet",
     "Graphics": "Grafikk",
     "Audio": "Lyd",
@@ -892,7 +887,6 @@
     "Select recommended": "Velg anbefalte",
     "All devices": "Alle enheter",
     "Security": "Sikkerhet",
-    "Review drivers": "Se gjennom drivere",
     "✓  Installed": "✓  Installert"
   },
   "driverpackLiteralLabels": 45

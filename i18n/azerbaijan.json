@@ -548,7 +548,6 @@
     "Preparing installation — SIMULATION": "Quraşdırmanın hazırlanması — SİMULASYON",
     "Preparing selected local packages...": "Seçilmiş yerli paketlər hazırlanır...",
     "Preparing the driver list...": "Sürücü siyahısı hazırlanır...",
-    "Preparing your workspace...": "İş yeriniz hazırlanır...",
     "Preview complete — no system changes": "Önizləmə tamamlandı — sistem dəyişikliyi yoxdur",
     "Processor": "Prosessor",
     "Processor & memory": "Prosessor və yaddaş",
@@ -871,11 +870,7 @@
     "Create a restore point": "Bərpa nöqtəsi yarat",
     "Software and driver utilities": "Driver alət çantaları",
     "Clean library": "Kitabxananı təmizlə",
-    "Keep": "Saxla",
-    "I understand. DriverPack is closed.": "Başa düşürəm. DriverPack bağlıdır.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Saxlama siyahısında olmayan fayllar həmişəlik silinəcək. Orijinal DriverPack artıq işləməyəcək.",
     "Please wait": "Zəhmət olmasa gözləyin",
-    "Cleanup completed": "Təmizləmə tamamlandı",
     "Priority": "Prioritet",
     "Graphics": "Qrafika",
     "Audio": "Səs",
@@ -895,7 +890,6 @@
     "Select recommended": "Tövsiyə olunanları seç",
     "All devices": "Bütün cihazlar",
     "Security": "Təhlükəsizlik",
-    "Review drivers": "Sürücülərə bax",
     "✓  Installed": "✓  Quraşdırılıb"
   },
   "driverpackLiteralLabels": 45

@@ -546,7 +546,6 @@
     "Preparing installation — SIMULATION": "準備安裝 — 模擬",
     "Preparing selected local packages...": "正在準備選定的本機套件...",
     "Preparing the driver list...": "正在準備驅動程式清單...",
-    "Preparing your workspace...": "正在準備您的工作空間...",
     "Preview complete — no system changes": "預覽完成 - 沒有系統更改",
     "Processor": "處理器",
     "Processor & memory": "處理器與內存",
@@ -871,11 +870,7 @@
     "Create a restore point": "建立還原點",
     "Software and driver utilities": "驅動程式工具組",
     "Clean library": "清理驅動庫",
-    "Keep": "保留",
-    "I understand. DriverPack is closed.": "我已了解，並已關閉 DriverPack。",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "未列入保留清單的檔案將被永久刪除。原版 DriverPack 將無法繼續執行。",
     "Please wait": "請稍候",
-    "Cleanup completed": "清理完成",
     "Priority": "優先順序",
     "Graphics": "顯示卡",
     "Audio": "音訊",
@@ -895,7 +890,6 @@
     "Select recommended": "選取建議項目",
     "All devices": "所有裝置",
     "Security": "安全性",
-    "Review drivers": "檢視驅動程式",
     "✓  Installed": "✓  已安裝"
   },
   "driverpackLiteralLabels": 45

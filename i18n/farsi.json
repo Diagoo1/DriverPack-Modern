@@ -473,7 +473,6 @@
     "Preparing installation — SIMULATION": "در حال آماده سازی نصب - شبیه سازی",
     "Preparing selected local packages...": "آماده سازی بسته های محلی منتخب...",
     "Preparing the driver list...": "آماده سازی لیست درایورها...",
-    "Preparing your workspace...": "آماده سازی فضای کاری شما...",
     "Preview complete — no system changes": "کامل شد — بدون تغییر سیستم",
     "Processor": "پردازنده",
     "Processor & memory": "ارائه دهنده",
@@ -762,11 +761,7 @@
     "Create a restore point": "ساخت نقاط بازگشت",
     "Software and driver utilities": "ابزارهای درایور",
     "Clean library": "پاک‌سازی کتابخانه",
-    "Keep": "نگه‌داری",
-    "I understand. DriverPack is closed.": "متوجه شدم. DriverPack بسته است.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "فایل‌هایی که در فهرست نگه‌داری نیستند برای همیشه حذف می‌شوند. DriverPack اصلی دیگر کار نخواهد کرد.",
     "Please wait": "لطفاً منتظر بمانید",
-    "Cleanup completed": "پاک‌سازی انجام شد",
     "Priority": "اولویت",
     "Graphics": "گرافیک",
     "Audio": "صدا",
@@ -791,7 +786,6 @@
     "Select recommended": "انتخاب موارد پیشنهادی",
     "All devices": "همهٔ دستگاه‌ها",
     "Security": "امنیت",
-    "Review drivers": "بررسی درایورها",
     "✓  Installed": "✓  نصب‌شده"
   },
   "driverpackLiteralLabels": 45

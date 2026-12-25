@@ -546,7 +546,6 @@
     "Preparing installation — SIMULATION": "Telepítés előkészítése — SZIMULÁCIÓ",
     "Preparing selected local packages...": "Kiválasztott helyi csomagok előkészítése...",
     "Preparing the driver list...": "A járművezetői lista előkészítése...",
-    "Preparing your workspace...": "A munkaterület előkészítése...",
     "Preview complete — no system changes": "Az előnézet kész – nincs rendszerváltozás",
     "Processor": "Processzor",
     "Processor & memory": "Processzor és memória",
@@ -869,11 +868,7 @@
     "Create a restore point": "Visszaállítási pont létrehozása",
     "Software and driver utilities": "Driver kiegészítők",
     "Clean library": "Könyvtár tisztítása",
-    "Keep": "Megtartás",
-    "I understand. DriverPack is closed.": "Megértettem. A DriverPack be van zárva.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "A megtartási listán kívüli fájlok véglegesen törlődnek. Az eredeti DriverPack többé nem fog működni.",
     "Please wait": "Kérjük, várjon",
-    "Cleanup completed": "A tisztítás befejeződött",
     "Priority": "Prioritás",
     "Graphics": "Grafika",
     "Audio": "Hang",
@@ -893,7 +888,6 @@
     "Select recommended": "Ajánlottak kijelölése",
     "All devices": "Minden eszköz",
     "Security": "Biztonság",
-    "Review drivers": "Illesztőprogramok áttekintése",
     "✓  Installed": "✓  Telepítve"
   },
   "driverpackLiteralLabels": 45

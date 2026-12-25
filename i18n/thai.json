@@ -492,7 +492,6 @@
     "Preparing installation — SIMULATION": "กำลังเตรียมการติดตั้ง — การจำลอง",
     "Preparing selected local packages...": "กำลังเตรียมแพ็คเกจท้องถิ่นที่เลือก...",
     "Preparing the driver list...": "กำลังเตรียมรายการไดรเวอร์...",
-    "Preparing your workspace...": "กำลังเตรียมพื้นที่ทำงานของคุณ...",
     "Preview complete — no system changes": "เสร็จสมบูรณ์ — ไม่มีการเปลี่ยนแปลงระบบ",
     "Processor": "โปรเซสเซอร์",
     "Processor & memory": "ผู้ให้บริการ",
@@ -796,11 +795,7 @@
     "Create a restore point": "สร้างจุดคืนค่า",
     "Software and driver utilities": "ชุดเครื่องมือไดรเวอร์",
     "Clean library": "ล้างคลังข้อมูล",
-    "Keep": "เก็บไว้",
-    "I understand. DriverPack is closed.": "ฉันเข้าใจและปิด DriverPack แล้ว",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "ไฟล์ที่ไม่อยู่ในรายการเก็บไว้จะถูกลบอย่างถาวร DriverPack รุ่นเดิมจะไม่สามารถทำงานได้อีก",
     "Please wait": "กรุณารอสักครู่",
-    "Cleanup completed": "ล้างข้อมูลเสร็จแล้ว",
     "Priority": "ลำดับความสำคัญ",
     "Graphics": "กราฟิก",
     "Audio": "เสียง",
@@ -822,7 +817,6 @@
     "Select recommended": "เลือกรายการแนะนำ",
     "All devices": "อุปกรณ์ทั้งหมด",
     "Security": "ความปลอดภัย",
-    "Review drivers": "ตรวจดูไดรเวอร์",
     "✓  Installed": "✓  ติดตั้งแล้ว"
   },
   "driverpackLiteralLabels": 45

@@ -516,7 +516,6 @@
     "Preparing installation — SIMULATION": "Підготовка до встановлення — СИМУЛЯЦІЯ",
     "Preparing selected local packages...": "Підготовка вибраних локальних пакетів...",
     "Preparing the driver list...": "Підготовка списку драйверів...",
-    "Preparing your workspace...": "Підготовка вашого робочого простору...",
     "Preview complete — no system changes": "Попередній перегляд завершено — жодних системних змін",
     "Processor": "Процесор",
     "Processor & memory": "Процесор і пам'ять",
@@ -810,11 +809,7 @@
     "Create a restore point": "Створювати контрольні точки відновлення",
     "Software and driver utilities": "Драйверні утиліти",
     "Clean library": "Очистити бібліотеку",
-    "Keep": "Зберегти",
-    "I understand. DriverPack is closed.": "Я розумію. DriverPack закрито.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Файли поза списком збереження буде видалено назавжди. Початковий DriverPack більше не працюватиме.",
     "Please wait": "Зачекайте",
-    "Cleanup completed": "Очищення завершено",
     "Priority": "Пріоритет",
     "Graphics": "Відео",
     "Audio": "Звук",
@@ -836,7 +831,6 @@
     "Select recommended": "Вибрати рекомендовані",
     "All devices": "Усі пристрої",
     "Security": "Безпека",
-    "Review drivers": "Переглянути драйвери",
     "✓  Installed": "✓  Встановлено"
   },
   "driverpackLiteralLabels": 45

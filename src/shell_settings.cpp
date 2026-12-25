@@ -117,10 +117,6 @@ void DriverPackShell::buildSettings(QWidget *page)
                  "اختر لغة كل شاشات البرنامج. النسبة بجوار اللغة تعني أن ترجمتها غير كاملة، ويظهر "
                  "الباقي بالإنجليزية."),
                {lang});
-    setting(box, "wrench", "Start on the Drivers page", "البدء من صفحة التعريفات",
-            "Skip the welcome screen and open the list of drivers.",
-            "تخطي شاشة الترحيب وفتح قائمة التعريفات مباشرة.",
-            QStringLiteral("driverpack/startExpert"), false);
     setting(box, "panel-left", "Compact menu", "القائمة المصغرة", "Use an icon-only side menu.",
             "استخدام قائمة جانبية تحتوي أيقونات فقط.", QStringLiteral("driverpack/compactMenu"), false);
     section(box, t("What the program shows", "ما يعرضه البرنامج"));
@@ -163,6 +159,14 @@ void DriverPackShell::buildSettings(QWidget *page)
                  "راجع النشاط أو نظّف البيانات المحلية. يُحتفظ بآخر الجلسات وتقارير الكراش تلقائيًا."),
                {viewLog, logs, cache})
         ->setObjectName(QStringLiteral("storageCleanupCard"));
+    auto cleaning = action(t("Clean library…", "تنظيف المكتبة…"), body);
+    cleaning->setObjectName(QStringLiteral("cleanLibrary"));
+    cleaning->setEnabled(!m_demo && !m_capture && !busy());
+    connect(cleaning, &QPushButton::clicked, this, [this]() { reviewLibrary(); });
+    settingRow(box, QStringLiteral("spark"), t("Clean library", "تنظيف المكتبة"),
+               t("Remove the old interface and advertising of an original DriverPack library. You see the list first.",
+                 "إزالة الواجهة القديمة والإعلانات من مكتبة DriverPack أصلية. ستظهر لك القائمة أولًا."),
+               {cleaning});
     category(t("Recovery", "الاستعادة"), QStringLiteral("shield"));
     section(box, t("Before and after an installation", "قبل التثبيت وبعده"));
     setting(box, "restore", "Create a restore point", "إنشاء نقطة استعادة",
@@ -400,15 +404,10 @@ void DriverPackShell::applyLanguage(const QString &locale)
     m_settings->sync();
     UiLanguage::setLanguage(locale);
     UiFont::applyLanguage(locale);
-    const bool wasStart = m_root->currentWidget() == m_start;
     Curtain *old = curtain(this);
     {
         QScopedValueRollback<bool> covered(m_covered, true);
         rebuild();
-        if (wasStart)
-            m_root->setCurrentWidget(m_start);
-        else
-            expert(m_page);
     }
     if (old)
     {
@@ -561,8 +560,6 @@ void DriverPackShell::refreshThemedPages()
         expert(m_page);
     else if (m_root->currentWidget() == m_final)
         finalPage();
-    if (!m_initial && m_start->layout())
-        startPage();
 }
 void DriverPackShell::restoreDefaults()
 {

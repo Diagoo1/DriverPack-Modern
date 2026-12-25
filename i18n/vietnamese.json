@@ -485,7 +485,6 @@
     "Preparing installation — SIMULATION": "Chuẩn bị cài đặt — MÔ PHỎNG",
     "Preparing selected local packages...": "Đang chuẩn bị các gói cục bộ đã chọn...",
     "Preparing the driver list...": "Đang chuẩn bị danh sách trình điều khiển...",
-    "Preparing your workspace...": "Đang chuẩn bị không gian làm việc của bạn...",
     "Preview complete — no system changes": "đã hoàn tất - không có thay đổi nào về hệ thống",
     "Processor": "Bộ xử lý",
     "Processor & memory": "Nhà cung cấp",
@@ -782,11 +781,7 @@
     "Create a restore point": "Tạo điểm phục hồi",
     "Software and driver utilities": "Drivers tiện ích",
     "Clean library": "Dọn thư viện",
-    "Keep": "Giữ lại",
-    "I understand. DriverPack is closed.": "Tôi hiểu. DriverPack đã đóng.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Các tệp ngoài danh sách giữ lại sẽ bị xóa vĩnh viễn. DriverPack gốc sẽ không còn hoạt động.",
     "Please wait": "Vui lòng chờ",
-    "Cleanup completed": "Dọn dẹp hoàn tất",
     "Priority": "Ưu tiên",
     "Graphics": "Đồ họa",
     "Audio": "Âm thanh",
@@ -812,7 +807,6 @@
     "Select recommended": "Chọn mục đề xuất",
     "All devices": "Tất cả thiết bị",
     "Security": "Bảo mật",
-    "Review drivers": "Xem trình điều khiển",
     "✓  Installed": "✓  Đã cài đặt"
   },
   "driverpackLiteralLabels": 45

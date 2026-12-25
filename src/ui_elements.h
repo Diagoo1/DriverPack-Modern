@@ -62,24 +62,4 @@ private:
     QPropertyAnimation *m_anim;
 };
 
-class Splash : public QWidget
-{
-    Q_OBJECT
-    Q_PROPERTY(int progress READ progress WRITE setProgress)
-public:
-    explicit Splash(QWidget *parent = 0);
-    int progress() const { return m_progress; }
-    void setProgress(int progress);
-    void begin();
-
-signals:
-    void finished();
-
-protected:
-    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
-
-private:
-    int m_progress;
-};
-
 #endif

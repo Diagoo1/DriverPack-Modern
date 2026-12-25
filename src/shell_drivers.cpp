@@ -233,9 +233,11 @@ void DriverPackShell::buildDrivers(QWidget *page)
     box->setContentsMargins(28, 18, 18, 30);
     box->setSpacing(10);
     QHBoxLayout *header;
-    auto hero = pageHero(page, QStringLiteral("wrench"), t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
-                         t("Updates: %1 · selected: %2", "التحديثات: %1 · المحدد: %2").arg(0).arg(0),
-                         &header);
+    const auto groups = driverGroups();
+    const int updates = groups[UpdateGroup].size(), missing = groups[MissingGroup].size();
+    auto hero = pageHero(page, QStringLiteral("wrench"),
+                         updates + missing ? readyText(updates, missing) : t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
+                         m_model, &header);
     auto suggested = action(t("Select recommended", "تحديد الموصى به"), hero);
     suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Theme::color("link", m_dark), 20));
     connect(suggested, &QPushButton::clicked, this,
@@ -255,8 +257,6 @@ void DriverPackShell::buildDrivers(QWidget *page)
                 if (!m_capture && !m_demo)
                     beginScan();
             });
-    const auto groups = driverGroups();
-    hero->setProperty("updates", groups[UpdateGroup].size() + groups[MissingGroup].size());
     if (m_driverFilter >= 0 && groups[m_driverFilter].isEmpty())
         m_driverFilter = -1;
     // One card holds everything that chooses what the list shows: the states, the device types and the options.
@@ -478,6 +478,18 @@ void DriverPackShell::buildDrivers(QWidget *page)
     connect(m_footerPrimary, &QPushButton::clicked, this, [this]() { startInstall(); });
     markDriverFilters(page);
     updateCounts();
+}
+QStringList DriverPackShell::deviceFamilyNames(const QStringList &classes) const
+{
+    QStringList names;
+    for (int family = 0; family < DeviceFamilies; ++family)
+        for (const QString &name : classes)
+            if (family < 6 && deviceFamily(name) == family)
+            {
+                names << t(deviceFamilies[family].english, deviceFamilies[family].arabic);
+                break;
+            }
+    return names;
 }
 QVector<QVector<int>> DriverPackShell::driverFamilies(int state) const
 {

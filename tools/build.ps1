@@ -30,7 +30,6 @@ if($Action -in @('Build','All')){
  if(Get-Command node -ErrorAction SilentlyContinue){Checked {& node (Join-Path $project 'tools\check_xp_imports.mjs') $exe (Join-Path $project 'native\install64.exe')}}
  $release=Join-Path $project 'release';New-Item -ItemType Directory -Force $release | Out-Null
  Copy-Item -LiteralPath $exe -Destination (Join-Path $release 'DriverPackModern.exe') -Force
- Copy-Item -LiteralPath (Join-Path $project 'tools\Clean DriverPack.cmd') -Destination (Join-Path $release 'Clean DriverPack.cmd') -Force
  Get-FileHash -LiteralPath (Join-Path $release 'DriverPackModern.exe') -Algorithm SHA256
 }
 if($Action -in @('Test','All')){

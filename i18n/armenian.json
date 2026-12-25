@@ -500,7 +500,6 @@
     "Preparing explicit demo fixtures...": "Հստակ ցուցադրական սարքերի պատրաստում...",
     "Preparing installation — SIMULATION": "Տեղադրման նախապատրաստում — ՍԻՄՈՒԼԱՑԻԱ",
     "Preparing selected local packages...": "Ընտրված տեղական փաթեթների պատրաստում...",
-    "Preparing your workspace...": "Պատրաստում ենք ձեր աշխատանքային տարածքը...",
     "Preview complete — no system changes": "Նախադիտումն ավարտված է՝ համակարգում փոփոխություններ չկան",
     "Processor": "Պրոցեսոր",
     "Processor & memory": "Պրոցեսոր և հիշողություն",
@@ -809,11 +808,7 @@
     "Create a restore point": "Ստեղծել վերականգնման կետեր",
     "Software and driver utilities": "Սարքավարների գործիքներ",
     "Clean library": "Մաքրել գրադարանը",
-    "Keep": "Պահել",
-    "I understand. DriverPack is closed.": "Հասկանում եմ։ DriverPack-ը փակ է։",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Պահպանման ցուցակից դուրս ֆայլերը կջնջվեն ընդմիշտ։ Սկզբնական DriverPack-ն այլևս չի աշխատի։",
     "Please wait": "Խնդրում ենք սպասել",
-    "Cleanup completed": "Մաքրումն ավարտված է",
     "Priority": "Առաջնահերթություն",
     "Graphics": "Գրաֆիկա",
     "Audio": "Ձայն",
@@ -834,7 +829,6 @@
     "Select recommended": "Ընտրել առաջարկվողները",
     "All devices": "Բոլոր սարքերը",
     "Security": "Անվտանգություն",
-    "Review drivers": "Դիտել դրայվերները",
     "✓  Installed": "✓  Տեղադրված է"
   },
   "driverpackLiteralLabels": 45

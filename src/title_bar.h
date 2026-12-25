@@ -19,6 +19,10 @@ public:
     void setRefreshEnabled(bool enabled);
     void setArabic(bool arabic);
     void setDark(bool dark);
+    // The opening scene shows the emblem and the name itself; they fly to these places afterwards.
+    void setOpening(bool opening);
+    QRect emblemPlace() const;
+    QRect namePlace() const;
     void setWorkflowLocked(bool locked);
     bool isDragArea(const QPoint &position) const;
 

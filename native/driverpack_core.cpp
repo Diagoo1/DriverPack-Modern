@@ -355,6 +355,19 @@ Snapshot OriginCore::scan(const Paths &paths, const EventSink &sink)
         fail(QStringLiteral(
             "Saved-machine matching is not implemented for this catalog; use the live computer."));
     snapshot.devices = driverpack::presentDevices();
+    if (sink)
+    {
+        // The kinds of devices, one in a line, for whoever shows what has been found so far.
+        QStringList kinds;
+        for (const auto &device : snapshot.devices)
+            if (!device.category.empty() && !kinds.contains(q(device.category)))
+                kinds << q(device.category);
+        Event found;
+        found.stage = Stage::Scan;
+        found.message = L"The devices of this computer are known.";
+        found.label = kinds.join(QLatin1Char('\n')).toStdWString();
+        sink(found);
+    }
     const QString root = QFileInfo(q(paths.drivers)).canonicalFilePath();
     if (root.isEmpty())
         fail(QStringLiteral("Choose the DriverPack drivers folder before scanning."));

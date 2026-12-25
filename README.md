@@ -24,7 +24,7 @@ Browse driver candidates, review local packages and optional applications, inspe
 English and Arabic · Light and dark · **Illustrative sample data**. Installation images are interface previews, not evidence of a real installation.
 
 <table>
-<tr><td><img src="docs/screenshots/en-light/01-start.png" alt="English light welcome screen"></td><td><img src="docs/screenshots/ar-dark/01-start.png" alt="Arabic dark welcome screen"></td></tr>
+<tr><td><img src="docs/screenshots/en-light/01-start.png" alt="English light opening scene"></td><td><img src="docs/screenshots/ar-dark/01-start.png" alt="Arabic dark opening scene"></td></tr>
 <tr><td><img src="docs/screenshots/en-dark/02-drivers.png" alt="Driver candidates in dark mode"></td><td><img src="docs/screenshots/ar-light/03-software.png" alt="Arabic optional software catalog"></td></tr>
 <tr><td><img src="docs/screenshots/en-light/05-diagnostics.png" alt="Hardware diagnostics"></td><td><img src="docs/screenshots/ar-dark/07-settings.png" alt="Arabic settings"></td></tr>
 </table>
@@ -42,7 +42,7 @@ English and Arabic · Light and dark · **Illustrative sample data**. Installati
 | Offline downloads | Torrent catalog/import, package selection, progress/speed, pause/resume and optional sharing |
 | Appearance | Light, dark and system mode, rounded controls, language selection and Arabic RTL; translation coverage varies |
 | Logs & support | Searchable local activity viewer, readable HTML export and a GitHub issue form opened only on request |
-| Cleanup | An optional CMD launcher with preview/confirmation to convert an existing library to Modern |
+| Cleanup | Beside a freshly copied original library the program offers to remove the old interface and advertising, after showing the list; also under Settings |
 
 No software is selected automatically. Original JavaScript, advertising hooks and unattended bundle arguments are not executed. Software setups are interactive. Torrent hash verification checks consistency with metadata, not publisher identity.
 
@@ -53,7 +53,6 @@ No software is selected automatically. Original JavaScript, advertising hooks an
 
 ```text
 DriverPackModern.exe
-Clean DriverPack.cmd     (optional; review its cleanup preview first)
 drivers/                (driver archives)
 index/db.sqlite         (compatible DriverPack catalog)
 programs/               (optional installers and catalog.json)

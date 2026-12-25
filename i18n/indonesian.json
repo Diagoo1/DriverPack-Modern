@@ -487,7 +487,6 @@
     "Preparing installation — SIMULATION": "Mempersiapkan instalasi — SIMULASI",
     "Preparing selected local packages...": "Mempersiapkan paket lokal pilihan...",
     "Preparing the driver list...": "Mempersiapkan daftar driver...",
-    "Preparing your workspace...": "Mempersiapkan ruang kerja Anda...",
     "Preview complete — no system changes": "Pratinjau selesai — tidak ada perubahan sistem",
     "Processor": "Prosesor",
     "Processor & memory": "Prosesor & memori",
@@ -789,11 +788,7 @@
     "Create a restore point": "Membuat titik pemulihan",
     "Software and driver utilities": "Toolkit driver",
     "Clean library": "Bersihkan pustaka",
-    "Keep": "Simpan",
-    "I understand. DriverPack is closed.": "Saya mengerti. DriverPack telah ditutup.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Berkas di luar daftar yang disimpan akan dihapus secara permanen. DriverPack asli tidak akan berfungsi lagi.",
     "Please wait": "Harap tunggu",
-    "Cleanup completed": "Pembersihan selesai",
     "Priority": "Prioritas",
     "Graphics": "Grafis",
     "Audio": "Audio",
@@ -816,7 +811,6 @@
     "Select recommended": "Pilih yang disarankan",
     "All devices": "Semua perangkat",
     "Security": "Keamanan",
-    "Review drivers": "Tinjau driver",
     "✓  Installed": "✓  Terpasang"
   },
   "driverpackLiteralLabels": 45

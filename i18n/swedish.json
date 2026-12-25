@@ -545,7 +545,6 @@
     "Preparing installation — SIMULATION": "Förbereder installation — SIMULERING",
     "Preparing selected local packages...": "Förbereder valda lokala paket...",
     "Preparing the driver list...": "Förbereder drivrutinslistan...",
-    "Preparing your workspace...": "Förbereder din arbetsyta...",
     "Preview complete — no system changes": "Förhandsgranskning klar — inga systemändringar",
     "Processor": "Processor",
     "Processor & memory": "Processor & minne",
@@ -827,11 +826,7 @@
     "Time remaining": "Återstående tid",
     "Upload speed": "Uppladdningshastighet",
     "Clean library": "Rensa biblioteket",
-    "Keep": "Behåll",
-    "I understand. DriverPack is closed.": "Jag förstår. DriverPack är stängt.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Filer utanför listan över filer som behålls tas bort permanent. Det ursprungliga DriverPack kommer inte längre att fungera.",
     "Please wait": "Vänta",
-    "Cleanup completed": "Rensningen är klar",
     "Priority": "Prioritet",
     "Graphics": "Grafik",
     "Audio": "Ljud",
@@ -854,7 +849,6 @@
     "All devices": "Alla enheter",
     "Security": "Säkerhet",
     "Software": "Program",
-    "Review drivers": "Granska drivrutiner",
     "✓  Installed": "✓  Installerad"
   }
 }

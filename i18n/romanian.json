@@ -544,7 +544,6 @@
     "Preparing installation — SIMULATION": "Pregătirea instalării — SIMULARE",
     "Preparing selected local packages...": "Se pregătesc pachetele locale selectate...",
     "Preparing the driver list...": "Se pregătește lista de drivere...",
-    "Preparing your workspace...": "Se pregătește spațiul de lucru...",
     "Preview complete — no system changes": "Previzualizare finalizată — fără modificări de sistem",
     "Processor": "Procesor",
     "Processor & memory": "Procesor și memorie",
@@ -867,11 +866,7 @@
     "Create a restore point": "Creare Punct de Restaurare",
     "Software and driver utilities": "Instrumente Driver",
     "Clean library": "Curăță biblioteca",
-    "Keep": "Păstrează",
-    "I understand. DriverPack is closed.": "Înțeleg. DriverPack este închis.",
-    "Files not in the keep list will be permanently deleted. The original DriverPack will no longer work.": "Fișierele din afara listei de păstrare vor fi șterse definitiv. DriverPack original nu va mai funcționa.",
     "Please wait": "Vă rugăm să așteptați",
-    "Cleanup completed": "Curățarea s-a încheiat",
     "Priority": "Prioritate",
     "Graphics": "Grafică",
     "Audio": "Audio",
@@ -891,7 +886,6 @@
     "Select recommended": "Selectează recomandate",
     "All devices": "Toate dispozitivele",
     "Security": "Securitate",
-    "Review drivers": "Verifică driverele",
     "✓  Installed": "✓  Instalat"
   },
   "driverpackLiteralLabels": 45

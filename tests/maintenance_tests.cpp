@@ -71,10 +71,17 @@ int main(int argc, char **argv)
         p.fileName = QStringLiteral("PotPlayer.exe");
         p.icon = QStringLiteral("bin/img/app.png");
         DriverPackSoftware::writeCatalog(root, {p});
-        const auto plan = LibraryMaintenance::preview(root);
+        put(root + QStringLiteral("/bin/advert.jpg"), "packager advert");
+        put(root + QStringLiteral("/advert.jpg"), "packager advert");
+        check(LibraryMaintenance::isOriginal(root), "original library recognised");
+        QStringList others;
+        const auto plan = LibraryMaintenance::preview(root, &others);
+        check(others.contains(QStringLiteral("unused-folder/page.html")) && others.contains(QStringLiteral("index/picture.jpg")) &&
+                  !plan.contains(QStringLiteral("index/picture.jpg")),
+              "files nobody knows are named and kept");
         check(plan.filter(QStringLiteral("bin/")).size() > 0, "preview includes legacy bin files");
         check(QFileInfo(root + QStringLiteral("/DriverPack.exe")).exists(), "preview never deletes");
-        put(root + QStringLiteral("/added-later.txt"), "user file");
+        put(root + QStringLiteral("/added-later.url"), "user file");
         put(root + QStringLiteral("/logs/session-1/.driverpack-session"), "marker");
         bool changed = false;
         try
@@ -85,10 +92,10 @@ int main(int argc, char **argv)
         {
             changed = true;
         }
-        check(changed && QFileInfo(root + QStringLiteral("/added-later.txt")).exists() &&
+        check(changed && QFileInfo(root + QStringLiteral("/added-later.url")).exists() &&
                   QFileInfo(root + QStringLiteral("/DriverPack.exe")).exists(),
               "a file added after the review stops cleanup before any change");
-        QFile::remove(root + QStringLiteral("/added-later.txt"));
+        QFile::remove(root + QStringLiteral("/added-later.url"));
         LibraryMaintenance::clean(root, plan);
         check(QFileInfo(root + QStringLiteral("/logs/session-1/.driverpack-session")).exists(),
               "log session marker preserved");
@@ -123,9 +130,10 @@ int main(int argc, char **argv)
               "catalog installer resolves after migration");
         check(!QFileInfo(root + QStringLiteral("/index/advertising.url")).exists(),
               "index advertising removed by keep policy");
-        check(!QFileInfo(root + QStringLiteral("/index/picture.jpg")).exists(), "unused index image removed");
-        check(!QFileInfo(root + QStringLiteral("/unused-folder")).exists(),
-              "unknown unused folder removed after confirmation");
+        check(QFileInfo(root + QStringLiteral("/index/picture.jpg")).exists(), "a picture nobody knows stays");
+        check(QFileInfo(root + QStringLiteral("/unused-folder/page.html")).exists(), "an unknown folder stays");
+        check(!QFileInfo(root + QStringLiteral("/advert.jpg")).exists(), "the packager advert in every folder removed");
+        check(!LibraryMaintenance::isOriginal(root), "a cleaned library is no longer an original one");
         check(QFileInfo(root + QStringLiteral("/programs/Security/AvastAntivirusA_light.exe")).exists(),
               "light antivirus classified as Security");
         check(!QFileInfo(root + QStringLiteral("/programs/Legacy/AvastAntivirusA.exe")).exists(),
@@ -144,6 +152,16 @@ int main(int argc, char **argv)
               "old individual notice copies removed only after consolidation");
         LibraryMaintenance::clean(root);
         check(true, "cleanup can be repeated safely");
+        QTemporaryDir bare;
+        put(bare.path() + QStringLiteral("/index/db.sqlite"), "SQLite fixture");
+        put(bare.path() + QStringLiteral("/drivers/advert.url"), "advert");
+        put(bare.path() + QStringLiteral("/DriverPack.exe"), "MZlegacy");
+        put(bare.path() + QStringLiteral("/bin/a/b/page.html"), "old page");
+        LibraryMaintenance::clean(bare.path());
+        check(QFileInfo(bare.path() + QStringLiteral("/drivers")).isDir() &&
+                  !QFileInfo(bare.path() + QStringLiteral("/drivers/advert.url")).exists() &&
+                  !QFileInfo(bare.path() + QStringLiteral("/bin")).exists(),
+              "an empty folder for drivers stays");
         bool refused = false;
         try
         {
