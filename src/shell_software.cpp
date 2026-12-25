@@ -160,18 +160,19 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     auto names = new QWidget(row);
     names->setLayout(nameBox);
     names->setMinimumWidth(130);
-    names->setMaximumWidth(420);
+    // Equal shares for the names of all rows keep the columns under each other.
+    names->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     names->setAttribute(Qt::WA_TransparentForMouseEvents);
     line->addWidget(names, 4);
     if (!toolkit)
     {
         auto stars = copy(p.rating ? QString(p.rating, QChar(0x2605)) : QStringLiteral("—"), row, "caption");
-        stars->setMinimumWidth(90);
+        stars->setFixedWidth(96);
         stars->setStyleSheet(QStringLiteral("color:%1;").arg(m_dark ? QStringLiteral("#e8b04a") : QStringLiteral("#b9770e")));
         stars->setToolTip(t("Rating recorded in this DriverPack software catalog",
                             "التقييم المسجل في كتالوج برامج درايفر باك"));
         stars->setProperty("wideOnly", 860);
-        line->addWidget(stars, 1);
+        line->addWidget(stars);
     }
     QString description = p.description;
     // The library describes its programs in English only.
@@ -204,7 +205,8 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     auto desc = copy(description, row, "caption");
     desc->setAttribute(Qt::WA_TransparentForMouseEvents);
     desc->setProperty("wideOnly", 760);
-    line->addWidget(desc, 4);
+    desc->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    line->addWidget(desc, 5);
     auto legal = new QWidget(row);
     legal->setFixedWidth(108);
     auto links = new QHBoxLayout(legal);
@@ -221,7 +223,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         link->setProperty("projectAction",false);
         link->setMinimumHeight(0);
         link->setIcon(
-            VectorIcons::icon(k ? QStringLiteral("shield") : QStringLiteral("info"), Theme::tint(QColor("#00aaa9")), 19));
+            VectorIcons::icon(k ? QStringLiteral("shield") : QStringLiteral("info"), Theme::color("muted", m_dark), 19));
         link->setToolTip(k ? t("Privacy Policy", "سياسة الخصوصية")
                            : t("License Agreement", "اتفاقية الترخيص"));
         link->setVisible(!address.isEmpty());
@@ -240,7 +242,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     edit->setProperty("projectAction", false);
     edit->setFixedSize(32, 36);
     edit->setMinimumHeight(0);
-    edit->setIcon(VectorIcons::icon(QStringLiteral("edit"), Theme::tint(QColor("#00aaa9")), 19));
+    edit->setIcon(VectorIcons::icon(QStringLiteral("edit"), Theme::color("muted", m_dark), 19));
     edit->setToolTip(t("Edit or remove program", "تعديل البرنامج أو حذفه"));
     edit->setProperty("editSoftwareId", p.id);
     connect(edit, &QPushButton::clicked, this, [this, index]() { addProgramDialog(false, index); });
@@ -260,16 +262,15 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
                                  .arg((p.installed ? Tone::ink(Tone::good(), m_dark) : Theme::color("muted", m_dark)).name()));
     else
     {
-        // Installing is the filled button of the whole application; downloading is the plain one.
-        state->setProperty("projectAction", downloadable);
-        state->setObjectName(downloadable ? QStringLiteral("drpAction") : QStringLiteral("rowPrimary"));
+        // A calm button on every row; the filled one is kept for the whole selection.
         state->setIcon(VectorIcons::icon(downloadable ? QStringLiteral("download") : QStringLiteral("install"),
-                                         downloadable ? Theme::color("link", m_dark) : Theme::fillInk(m_dark), 17));
+                                         Theme::color("link", m_dark), 17));
         state->setIconSize(QSize(17, 17));
     }
     // As wide as the longest of the names in this language, so the buttons of all rows are equal.
     state->ensurePolished();
-    QFont strong = state->font();
+    QFont strong = font();
+    strong.setPixelSize(14);
     strong.setBold(true);
     const QFontMetrics metrics(strong);
     int widest = 0;

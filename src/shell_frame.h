@@ -36,8 +36,8 @@ class Curtain : public QWidget
     QPoint m_from;
     bool m_loose = false;
 };
-// The menu and the pages beside it. Opening or closing the menu lays the page out once; until the
-// menu has arrived, pictures of the page move along its edge.
+// The menu and the pages beside it. The page follows the edge of the menu with its real layout: what
+// stands at the far side keeps its place on every step.
 class ShellFrame : public QWidget
 {
   public:
@@ -55,10 +55,10 @@ class ShellFrame : public QWidget
   private:
     void place();
     void placeMenu(qreal spread);
-    void finish();
+    void placePage(int menu);
     QRect pageArea(int menu) const;
     Sidebar *m_side = 0;
-    QWidget *m_pages = 0, *m_corner, *m_slide;
+    QWidget *m_pages = 0, *m_corner;
     QVariantAnimation m_move;
 };
 #endif

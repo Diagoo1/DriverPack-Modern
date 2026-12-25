@@ -554,9 +554,6 @@ void DriverPackShell::appearance()
                  "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
                  .arg(idle, muted);
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
-    sheet += QStringLiteral("QPushButton#rowPrimary{border:0;border-radius:12px;background:%1;color:@fillInk@;padding:8px "
-                            "14px;font-size:14px;font-weight:700;}")
-                 .arg(QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 @fillA@,stop:1 @fillB@)"));
     sheet = Theme::tinted(sheet);
     // The main buttons carry the same blend everywhere.
     sheet.replace(QStringLiteral("@fillA@"), Theme::fill(false, m_dark).name());

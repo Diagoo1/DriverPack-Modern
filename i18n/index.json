@@ -179,7 +179,7 @@
       "rtl": false,
       "messages": 830,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 21
     },
     {
       "id": "hungarian",
@@ -224,7 +224,7 @@
       "rtl": false,
       "messages": 894,
       "englishFallbacks": 140,
-      "coverage": 22
+      "coverage": 23
     },
     {
       "id": "latvian",

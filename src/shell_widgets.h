@@ -541,7 +541,8 @@ class LaptopArt : public QWidget
 {
     QTimer tick;
     QVariantAnimation fill;
-    QString words;
+    QString words, symbol = QStringLiteral("check");
+    QColor tone;
     qreal at = 0, span = 1;
     bool running = false;
 
@@ -603,6 +604,13 @@ class LaptopArt : public QWidget
         }
         update();
     }
+    // An outcome other than success: its own sign and colour in the full ring.
+    void mark(const QString &sign, const QColor &color)
+    {
+        symbol = sign;
+        tone = color;
+        update();
+    }
     bool isRunning() const { return running; }
 
   protected:
@@ -621,7 +629,7 @@ class LaptopArt : public QWidget
     {
         QPainter painter(this);
         const qreal tall = qMin(qreal(height()), qreal(230));
-        paintLaptop(&painter, this, QRectF(0, (height() - tall) / 2, width(), tall), at, span, words);
+        paintLaptop(&painter, this, QRectF(0, (height() - tall) / 2, width(), tall), at, span, words, symbol, tone);
     }
 };
 // The large lit surface of the start and loading pages, in the colours of the application.

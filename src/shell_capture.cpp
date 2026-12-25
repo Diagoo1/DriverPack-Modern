@@ -91,6 +91,11 @@ int DriverPackShell::capture(const QString &folder)
                     return 179;
             }
             QList<QPushButton*> buttons;for(auto b:m_final->findChildren<QPushButton*>())if(b->property("resultAction").toBool())buttons.append(b);
+            // The commands and the progress bar stand in the middle of the lit card.
+            {
+                auto middle=[](QWidget *part){return part->parentWidget()->mapToGlobal(part->geometry().center()).x();};
+                if(buttons.size()==2 && qAbs(middle(buttons[0])+middle(buttons[1])-2*middle(m_final->findChild<QWidget*>(QStringLiteral("resultHero"))))>4)return 249;
+            }
             if(buttons.size()!=2 || buttons[0]->height()!=52 || buttons[1]->height()!=52 || qAbs(buttons[0]->width()-buttons[1]->width())>1)return 160;
             grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-dark.png"):QStringLiteral("-light.png"))));
             if(confirmWithoutRestore(QDir(folder).filePath(locale+(dark?QStringLiteral("-warning-dark.png"):QStringLiteral("-warning-light.png")))))return 161;
@@ -99,8 +104,28 @@ int DriverPackShell::capture(const QString &folder)
             stage.stage=sdiomodern::Stage::Install;stage.outcome=sdiomodern::Outcome::Running;stage.deviceId=L"preview";nativeProgress(stage);m_installing=false;
             m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));m_elapsedText->setText(t("Elapsed: 00:15","الوقت المنقضي: 00:15"));events(800);
             grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-installation-busy-dark.png"):QStringLiteral("-installation-busy-light.png"))));
+            {
+                auto lit=m_install->findChild<QWidget*>(QStringLiteral("installationHero"));
+                if(qAbs(m_installBar->geometry().center().x()-lit->rect().center().x())>2 || !lit->rect().contains(m_installBar->geometry()))return 249;
+            }
             m_installBar->setRange(0,100);m_installBar->setValue(50);events(700);
             grab().save(QDir(folder).filePath(locale+(dark?QStringLiteral("-installation-progress-dark.png"):QStringLiteral("-installation-progress-light.png"))));
+            // A long mixed list, wide and in a small window: nothing is cut at the sides and the page scrolls.
+            {
+                const auto rows=m_resultRows;const auto names=m_resultNames;const auto states=m_resultStates;const QSize full=size();
+                m_resultRows.clear();m_resultNames.clear();m_resultStates.clear();
+                for(int i=0;i<9;++i){const QString id=i<6?QStringLiteral("preview%1").arg(i):QStringLiteral("software:%1").arg(i);m_resultRows.insert(id,i);m_resultNames.insert(i,QStringLiteral("Sample item %1").arg(i+1));m_resultStates.insert(id,i%4==1?t("Failed","فشل"):t("Installed","تم التثبيت"));}
+                const QString side=dark?QStringLiteral("-dark"):QStringLiteral("-light");
+                for(int step=0;step<4;++step){
+                    if(step%2)resize(640,440);else resize(full);
+                    if(step<2){installationPage();m_clock->stop();}else{m_lastReboot=true;m_resultFailed=true;finalPage();m_lastReboot=false;}
+                    events(150);
+                    auto scroll=m_root->currentWidget()->findChild<QScrollArea*>(QStringLiteral("drpPageScroll"));
+                    if(!scroll || scroll->widget()->minimumSizeHint().width()>scroll->viewport()->width())return 250;
+                    grab().save(QDir(folder).filePath(locale+(step<2?QStringLiteral("-many-installing"):QStringLiteral("-many-result"))+(step%2?QStringLiteral("-small"):QString())+side+QStringLiteral(".png")));
+                }
+                resize(full);m_resultRows=rows;m_resultNames=names;m_resultStates=states;events(60);
+            }
 
         }
         return 0;
@@ -322,30 +347,87 @@ int DriverPackShell::capture(const QString &folder)
             for(int wait=0;wait<100 && ((m_side->width()<100)!=wasCompact);++wait)events(20);
             if ((m_side->width() < 100) != wasCompact || !m_nav.value(0)->isChecked())
                 return 59;
-            // The menu slides from one width to the other while the page beside it is laid out only once.
+            // The menu slides from one width to the other; the far side of the page keeps its place on every step.
             {
+                // The Arabic part checks the menu on the right side.
+                const bool arabicPart = qgetenv("DRIVERPACK_MODERN_TEST_PART").startsWith("ar-");
+                if (arabicPart)
+                {
+                    applyLanguage(QStringLiteral("arabic"));
+                    expert(0);
+                    events(200);
+                    if (layoutDirection() != Qt::RightToLeft || m_side->x() <= m_pages->x())
+                        return 240;
+                }
                 while (m_expert->isMoving())
                     events(20);
                 const bool closed = m_side->width() < 100;
+                const bool rtl = layoutDirection() == Qt::RightToLeft;
+                // The last button of the page header stands at the far side.
+                QWidget *outermost = 0;
+                for (auto button : m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("pageHero"))->findChildren<QPushButton *>())
+                    if (!outermost || (button->x() > outermost->x()) != rtl)
+                        outermost = button;
+                const auto edge = [this, outermost, rtl]() { return outermost->mapTo(this, QPoint(rtl ? 0 : outermost->width(), 0)); };
+                if (!outermost)
+                    return 240;
+                const QPoint fixed = edge();
+                QJsonObject costs;
+                for (int page : {1, 2, 3, 4, 5, 6, 0})
+                {
+                    // What one step costs on each page: the layout and everything it paints.
+                    expert(page);
+                    events(200);
+                    QJsonArray steps;
+                    const QRect whole = m_pages->geometry();
+                    for (int step = 1; step <= 8; ++step)
+                    {
+                        QElapsedTimer cost;
+                        cost.start();
+                        const int less = step % 8 * 12;
+                        m_pages->setGeometry(rtl ? whole.adjusted(0, 0, -less, 0) : whole.adjusted(less, 0, 0, 0));
+                        for (int pass = 0; pass < 3; ++pass)
+                            QCoreApplication::sendPostedEvents(0, QEvent::LayoutRequest);
+                        const double laid = cost.nsecsElapsed() / 1e6;
+                        m_expert->repaint();
+                        steps << qRound(laid * 10) / 10. << qRound(cost.nsecsElapsed() / 1e5) / 10.;
+                    }
+                    costs.insert(QString::number(page), steps);
+                }
+                {
+                    QFile file(QDir(folder).filePath(QStringLiteral("menu-costs.json")));
+                    if (file.open(QIODevice::WriteOnly))
+                        file.write(QJsonDocument(costs).toJson(QJsonDocument::Compact));
+                }
+                outermost = 0;
+                for (auto button : m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("pageHero"))->findChildren<QPushButton *>())
+                    if (!outermost || (button->x() > outermost->x()) != rtl)
+                        outermost = button;
                 toggleSidebar();
-                const QRect settledPage = m_pages->geometry();
                 int last = m_side->width(), steps = 0;
                 for (int frame = 0; frame < 120 && m_expert->isMoving(); ++frame)
                 {
                     events(12);
                     const int now = m_side->width();
-                    if ((closed ? now < last : now > last) || m_pages->geometry() != settledPage)
+                    if ((closed ? now < last : now > last) || m_pages->width() + now != m_expert->width() ||
+                        outermost->mapTo(this, QPoint(rtl ? 0 : outermost->width(), 0)) != fixed)
                         return 240;
-                    if (now != last && ++steps == 2)
-                        grab().save(QDir(folder).filePath(QStringLiteral("menu-moving.png")));
+                    if (now != last && ++steps <= 9)
+                        grab().save(QDir(folder).filePath(QStringLiteral("menu-moving-%1.png").arg(steps)));
                     last = now;
                 }
-                if (steps < 2 || m_expert->isMoving() || settledPage.width() + m_side->width() != m_expert->width())
+                if (steps < 2 || m_expert->isMoving() || m_pages->width() + m_side->width() != m_expert->width())
                     return 240;
                 grab().save(QDir(folder).filePath(QStringLiteral("menu-moved.png")));
                 toggleSidebar();
                 while (m_expert->isMoving())
                     events(20);
+                if (arabicPart)
+                {
+                    applyLanguage(QStringLiteral("english"));
+                    expert(0);
+                    events(200);
+                }
                 // Another page fades in and leaves nothing above it.
                 setProperty("pageMotion", true);
                 expert(1);

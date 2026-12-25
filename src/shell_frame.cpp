@@ -116,37 +116,6 @@ void Curtain::paintEvent(QPaintEvent *)
 namespace
 {
 enum { CornerRadius = 18 };
-// Two pictures of the page, before and after its width changed, held at the edge of the menu.
-class SlidePictures : public QWidget
-{
-  public:
-    explicit SlidePictures(QWidget *parent) : QWidget(parent)
-    {
-        setAttribute(Qt::WA_OpaquePaintEvent);
-        hide();
-    }
-    QPixmap before, after;
-    int edge = 0;
-    qreal at = 0;
-
-  protected:
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(this);
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        painter.fillRect(rect(), Theme::color("background", Theme::isDark(this)));
-        auto draw = [&](const QPixmap &image, qreal opacity)
-        {
-            if (image.isNull() || opacity <= 0)
-                return;
-            const int wide = qRound(image.width() / image.devicePixelRatio());
-            painter.setOpacity(opacity);
-            painter.drawPixmap(rtl ? width() - edge - wide : edge, 0, image);
-        };
-        draw(before, 1);
-        draw(after, at);
-    }
-};
 // The page meets the coloured frame with a round corner.
 class FrameCorner : public QWidget
 {
@@ -171,12 +140,16 @@ class FrameCorner : public QWidget
 };
 } // namespace
 ShellFrame::ShellFrame(QWidget *parent)
-    : QWidget(parent), m_corner(new FrameCorner(this)), m_slide(new SlidePictures(this)), m_move(this)
+    : QWidget(parent), m_corner(new FrameCorner(this)), m_move(this)
 {
     m_move.setDuration(260);
     m_move.setEasingCurve(QEasingCurve::InOutCubic);
-    connect(&m_move, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) { placeMenu(value.toReal()); });
-    connect(&m_move, &QVariantAnimation::finished, this, [this]() { finish(); });
+    connect(&m_move, &QVariantAnimation::valueChanged, this,
+            [this](const QVariant &value)
+            {
+                placeMenu(value.toReal());
+                placePage(m_side->width());
+            });
 }
 void ShellFrame::setParts(Sidebar *side, QWidget *pages)
 {
@@ -198,14 +171,14 @@ void ShellFrame::placeMenu(qreal spread)
     m_side->setSpread(spread);
     m_side->setGeometry(rtl ? width() - wide : 0, 0, wide, height());
     m_corner->move(rtl ? width() - wide - CornerRadius : wide, 0);
-    auto pictures = static_cast<SlidePictures *>(m_slide);
-    if (pictures->isVisible())
-    {
-        const qreal from = m_move.startValue().toReal(), to = m_move.endValue().toReal();
-        pictures->edge = wide;
-        pictures->at = qFuzzyCompare(from, to) ? 1 : (spread - from) / (to - from);
-        pictures->update();
-    }
+}
+// The page is laid out for the width it really has, so what stands at its far edge never moves.
+void ShellFrame::placePage(int menu)
+{
+    m_pages->setGeometry(pageArea(menu));
+    // Heights that follow the width settle before anything is painted.
+    for (int pass = 0; pass < 3; ++pass)
+        QCoreApplication::sendPostedEvents(0, QEvent::LayoutRequest);
 }
 void ShellFrame::place()
 {
@@ -213,15 +186,8 @@ void ShellFrame::place()
         return;
     if (isMoving())
         m_move.stop();
-    finish();
     m_pages->setGeometry(pageArea(Sidebar::widthFor(m_side->isCollapsed() ? 0 : 1)));
     placeMenu(m_side->isCollapsed() ? 0 : 1);
-}
-void ShellFrame::finish()
-{
-    auto pictures = static_cast<SlidePictures *>(m_slide);
-    pictures->hide();
-    pictures->before = pictures->after = QPixmap();
 }
 void ShellFrame::setCollapsed(bool collapsed, bool animated)
 {
@@ -232,31 +198,7 @@ void ShellFrame::setCollapsed(bool collapsed, bool animated)
         place();
         return;
     }
-    auto pictures = static_cast<SlidePictures *>(m_slide);
-    const QRect target = pageArea(Sidebar::widthFor(to));
-    if (isMoving())
-    {
-        // Half way back: the two pictures change places.
-        m_move.stop();
-        qSwap(pictures->before, pictures->after);
-        m_pages->setGeometry(target);
-    }
-    else
-    {
-        pictures->before = Curtain::picture(m_pages, m_pages->rect());
-        pictures->setGeometry(rect());
-        pictures->edge = m_side->width();
-        pictures->at = 0;
-        pictures->show();
-        pictures->raise();
-        m_corner->raise();
-        m_side->raise();
-        m_pages->setGeometry(target);
-        // The page settles behind its picture, before the movement starts.
-        for (int pass = 0; pass < 4; ++pass)
-            QCoreApplication::sendPostedEvents(0, QEvent::LayoutRequest);
-        pictures->after = Curtain::picture(m_pages, m_pages->rect());
-    }
+    m_move.stop();
     m_move.setStartValue(from);
     m_move.setEndValue(to);
     m_move.start();

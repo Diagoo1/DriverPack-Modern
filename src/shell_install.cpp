@@ -2,6 +2,49 @@
 // DriverPackShell: the installation and result pages.
 #include "shell_fetch.h"
 
+// The installation and its result share the large lit card of the start page.
+static HomeTile *stageCard(QWidget *body, QVBoxLayout *box, LaptopArt **art)
+{
+    auto card = new HomeTile(body);
+    card->setStyleSheet(Theme::stageSheet(Theme::isDark(body)));
+    auto inside = new QVBoxLayout(card);
+    inside->setContentsMargins(34, 22, 34, 24);
+    inside->setSpacing(6);
+    inside->addStretch(1);
+    *art = new LaptopArt(card);
+    inside->addWidget(*art, 8);
+    inside->addSpacing(6);
+    box->addWidget(card, 1);
+    return card;
+}
+static QLabel *stageLine(HomeTile *card, QLabel *label, int size, bool strong, bool dark)
+{
+    label->setAlignment(Qt::AlignCenter);
+    label->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:%3;")
+                             .arg((strong ? Theme::stageInk(dark) : Theme::stageNote(dark)).name())
+                             .arg(size)
+                             .arg(strong ? 700 : 400));
+    static_cast<QVBoxLayout *>(card->layout())->addWidget(label);
+    return label;
+}
+// In the middle of the card, narrower than it whenever there is room.
+static void stageMiddle(HomeTile *card, QWidget *part)
+{
+    auto line = new QHBoxLayout;
+    line->addStretch(1);
+    line->addWidget(part, 1000);
+    line->addStretch(1);
+    static_cast<QVBoxLayout *>(card->layout())->addLayout(line);
+}
+// The card of a list ends with its last row; a long list scrolls with the page.
+static void fitTable(ProjectTable *table, int rowHeight)
+{
+    int rows = 0;
+    for (int i = 0; i < table->topLevelItemCount(); ++i)
+        rows += 1 + table->topLevelItem(i)->childCount();
+    table->setFixedHeight(table->header()->minimumHeight() + qMax(1, rows) * rowHeight + 24);
+}
+
 void DriverPackShell::installationPage()
 {
     if (m_install->layout())
@@ -9,23 +52,37 @@ void DriverPackShell::installationPage()
         qDeleteAll(m_install->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly));
         delete m_install->layout();
     }
-    m_install->setObjectName(QStringLiteral("installationWorkspace"));m_install->setAttribute(Qt::WA_StyledBackground,true);
-    m_install->setStyleSheet(Theme::tinted(QStringLiteral("QWidget#installationWorkspace{background:%1;}").arg(Theme::color("background",m_dark).name())));
-    m_install->setProperty("currentStage",-1);
-    auto whole=new QVBoxLayout(m_install);whole->setContentsMargins(0,0,0,0);whole->setSpacing(0);
-    auto box=new QVBoxLayout;box->setContentsMargins(28,20,28,24);box->setSpacing(16);
-    auto hero=new StageBand(m_install);hero->setObjectName(QStringLiteral("installationHero"));
-    hero->setStyleSheet(Theme::stageSheet(m_dark));
-    const QColor heroInk=Theme::stageInk(m_dark);
-    auto heroBox=new QVBoxLayout(hero);heroBox->setContentsMargins(26,24,26,22);heroBox->setSpacing(16);
-    auto titleLine=new QHBoxLayout;
-    titleLine->setSpacing(16);titleLine->addWidget(new HeroEmblem(QStringLiteral("install"),Theme::modern()?heroInk:Theme::color("link",m_dark),hero));
-    auto headings=new QVBoxLayout;headings->setSpacing(6);
-    headings->addWidget(copy(t("Configuring your computer","جارٍ إعداد الكمبيوتر"),hero,"title"));
-    m_installText=copy(t("Preparing the selected items…","جارٍ تجهيز العناصر المحددة…"),hero,"caption");headings->addWidget(m_installText);titleLine->addLayout(headings,1);
-    auto count=copy(t("Selected items: %1","العناصر المحددة: %1").arg(m_resultRows.size()),hero);count->setStyleSheet(QStringLiteral("color:%1;background:rgba(%2,%3,%4,32);border:0;border-radius:12px;padding:9px 14px;font-size:13px;").arg(heroInk.name()).arg(heroInk.red()).arg(heroInk.green()).arg(heroInk.blue()));titleLine->addWidget(count,0,Qt::AlignVCenter);heroBox->addLayout(titleLine);
-    m_installBar=new RoundedActivityBar(hero);m_installBar->setObjectName(QStringLiteral("installationProgress"));m_installBar->setProperty("heroProgress",true);m_installBar->setTextVisible(true);m_installBar->setFixedHeight(28);m_installBar->setRange(0,0);heroBox->addWidget(m_installBar);
-    m_elapsedText=copy(t("Elapsed: %1:%2","الوقت: %1:%2").arg(QStringLiteral("00"),QStringLiteral("00")),hero,"caption");heroBox->addWidget(m_elapsedText);whole->addWidget(hero);whole->addLayout(box,1);
+    m_install->setObjectName(QStringLiteral("installationWorkspace"));
+    m_install->setAttribute(Qt::WA_StyledBackground, true);
+    m_install->setStyleSheet(QStringLiteral("QWidget#installationWorkspace{background:%1;}").arg(Theme::color("background", m_dark).name()));
+    m_install->setProperty("currentStage", -1);
+    QVBoxLayout *box;
+    auto body = pageBody(m_install, &box);
+    box->setContentsMargins(28, 6, 28, 22);
+    box->setSpacing(12);
+    LaptopArt *art;
+    auto hero = stageCard(body, box, &art);
+    hero->setObjectName(QStringLiteral("installationHero"));
+    auto inside = static_cast<QVBoxLayout *>(hero->layout());
+    // The ring only shows that work goes on; the bar below it carries the real progress.
+    art->run();
+    stageLine(hero, copy(t("Configuring your computer", "جارٍ إعداد الكمبيوتر"), hero), 28, true, m_dark);
+    m_installText = stageLine(hero, copy(t("Preparing the selected items…", "جارٍ تجهيز العناصر المحددة…"), hero), 15, false, m_dark);
+    inside->addSpacing(8);
+    m_installBar = new RoundedActivityBar(hero);
+    m_installBar->setObjectName(QStringLiteral("installationProgress"));
+    m_installBar->setProperty("heroProgress", true);
+    m_installBar->setTextVisible(true);
+    m_installBar->setFixedHeight(28);
+    m_installBar->setMaximumWidth(620);
+    m_installBar->setRange(0, 0);
+    stageMiddle(hero, m_installBar);
+    m_elapsedText = stageLine(hero, copy(t("Elapsed: %1:%2", "الوقت: %1:%2").arg(QStringLiteral("00"), QStringLiteral("00")), hero), 13, false, m_dark);
+    inside->addSpacing(8);
+    auto cancel = Theme::modern() ? static_cast<QPushButton *>(new HeroButton(t("Stop the remaining queue", "إيقاف باقي القائمة"), hero))
+                                  : action(t("Stop the remaining queue", "إيقاف باقي القائمة"), hero);
+    inside->addWidget(cancel, 0, Qt::AlignHCenter);
+    inside->addStretch(1);
     bool withDrivers=false;for(const QString &key:m_resultRows.keys())withDrivers=withDrivers || !key.startsWith(QStringLiteral("software:"));
     if(withDrivers) {
         auto stages=new QHBoxLayout;stages->setSpacing(12);
@@ -54,7 +111,8 @@ void DriverPackShell::installationPage()
     m_itemStarted.clear();
     m_activeItem.clear();
     QTreeWidgetItem *drivers = 0, *programs = 0;
-    if (!m_downloadOnly &&
+    // With drivers in the list the steps above already show the restore point.
+    if (!withDrivers && !m_downloadOnly &&
         m_settings->value(QStringLiteral("installation/restorePointRequired"), true).toBool())
     {
         auto restore = new QTreeWidgetItem(m_installItems);
@@ -63,25 +121,29 @@ void DriverPackShell::installationPage()
         restore->setIcon(0, VectorIcons::icon(QStringLiteral("shield"), Tone::ink(Tone::good(), m_dark), 20));
         m_installItemMap.insert(QStringLiteral("restore"), restore);
     }
+    bool withPrograms = false;
+    for (const QString &key : m_resultRows.keys())
+        withPrograms = withPrograms || key.startsWith(QStringLiteral("software:"));
     for (auto it = m_resultRows.begin(); it != m_resultRows.end(); ++it)
     {
         const bool software = it.key().startsWith(QStringLiteral("software:"));
         QTreeWidgetItem *&group = software ? programs : drivers;
-        if (!group)
+        // One kind of items needs no title of its own.
+        if (!group && withDrivers && withPrograms)
         {
             group = new QTreeWidgetItem(m_installItems);
             group->setText(0, software ? t("Software", "البرامج") : t("Drivers", "التعريفات"));
             QFont face = font();
             face.setPixelSize(15);face.setWeight(QFont::Bold);
             group->setFont(0, face);
-            group->setSizeHint(0, QSize(0, 42));
+            group->setSizeHint(0, QSize(0, 54));
             group->setForeground(0,QBrush(Theme::color("link",m_dark)));
             group->setExpanded(true);
         }
-        auto item = new QTreeWidgetItem(group);
+        auto item = group ? new QTreeWidgetItem(group) : new QTreeWidgetItem(m_installItems);
         item->setText(0, m_resultNames.value(it.value()));
         item->setText(1, t("Waiting", "بانتظار الدور"));
-        item->setSizeHint(0, QSize(0, 60));
+        item->setSizeHint(0, QSize(0, 54));
         QString symbol = software ? QStringLiteral("apps") : QStringLiteral("chip");
         for (const auto &e : m_catalog->entries())
             if (e.device.instanceId == it.key())
@@ -89,9 +151,11 @@ void DriverPackShell::installationPage()
         item->setIcon(0, VectorIcons::icon(symbol, Tone::ink(Tone::update(), m_dark), 20));
         m_installItemMap.insert(it.key(), item);
     }
-    box->addWidget(m_installItems, 1);
-    auto cancel = action(t("Stop the remaining queue", "إيقاف باقي القائمة"), m_install);
-    cancel->setIcon(VectorIcons::icon(QStringLiteral("close"),Theme::color("link",m_dark),20));cancel->setFixedHeight(46);
+    fitTable(static_cast<ProjectTable *>(m_installItems), 54);
+    box->addWidget(m_installItems);
+    cancel->setIcon(VectorIcons::icon(QStringLiteral("close"), Theme::modern() ? Theme::stageInk(m_dark) : Theme::color("link", m_dark), 20));
+    cancel->setFixedHeight(46);
+    cancel->setMinimumWidth(240);
     connect(cancel, &QPushButton::clicked, this,
             [this]()
             {
@@ -119,7 +183,6 @@ void DriverPackShell::installationPage()
                         nextSoftware();
                 }
             });
-    box->addWidget(cancel, 0, Qt::AlignTrailing);
     m_root->setCurrentWidget(m_install);
     m_elapsed.restart();
     m_clock->start();
@@ -647,6 +710,7 @@ void DriverPackShell::presentInstallationResult()
         m_installBar->setRange(0,1000);m_installBar->setValue(1000);
         if(auto bar=qobject_cast<RoundedActivityBar*>(m_installBar)) {
             const int remaining=bar->remainingAnimationMs();
+            if(auto art=dynamic_cast<LaptopArt*>(m_install->findChild<QWidget*>(QStringLiteral("laptopArt"))))if(art->isRunning())art->finish(0,true);
             if(remaining>0){m_installText->setText(t("Completed. Preparing the results…","اكتملت العملية. جارٍ عرض النتائج…"));QTimer::singleShot(qMin(850,remaining+30),this,[this](){finalPage();});return;}
         }
     }
@@ -663,41 +727,41 @@ void DriverPackShell::finalPage()
     }
     m_final->setObjectName(QStringLiteral("operationResultPage"));
     m_final->setAttribute(Qt::WA_StyledBackground,true);
-    m_final->setStyleSheet(Theme::tinted(QStringLiteral("QWidget#operationResultPage{background:%1;}").arg(Theme::color("background",m_dark).name())));
+    m_final->setStyleSheet(QStringLiteral("QWidget#operationResultPage{background:%1;}").arg(Theme::color("background", m_dark).name()));
     QVBoxLayout *box;
     auto page = pageBody(m_final, &box);
-    auto whole = static_cast<QVBoxLayout *>(page->parentWidget()->layout());
-    box->setContentsMargins(28,20,28,24);
-    box->setSpacing(16);
-    auto hero=new StageBand(m_final);
-    hero->setStyleSheet(Theme::stageSheet(m_dark));
-    const bool vivid=Theme::modern() || m_dark;
-    auto stack=new QVBoxLayout(hero);stack->setContentsMargins(28,24,28,22);stack->setSpacing(20);
-    auto summary=new QHBoxLayout;summary->setSpacing(20);stack->addLayout(summary);
-    const bool stopped=m_setupStopped || m_cancelSoftware;
-    summary->addWidget(new HeroEmblem(m_restoreFailed?QStringLiteral("shield"):(m_resultFailed || stopped)?QStringLiteral("alert"):QStringLiteral("check"),
-        m_restoreFailed || stopped?QColor(vivid?"#f2b04c":"#b56a08"):m_resultFailed?QColor(vivid?"#ff7d92":"#c33a55"):QColor(vivid?"#5be0a0":"#238350"),hero,64));
-    auto labels=new QVBoxLayout;labels->setSpacing(7);
+    box->setContentsMargins(28, 6, 28, 22);
+    box->setSpacing(12);
+    LaptopArt *art;
+    auto hero = stageCard(page, box, &art);
+    hero->setObjectName(QStringLiteral("resultHero"));
+    const bool stopped = m_setupStopped || m_cancelSoftware;
+    art->finish(0, false);
+    if (m_restoreFailed)
+        art->mark(QStringLiteral("shield"), QColor("#f2b04c"));
+    else if (m_resultFailed || stopped)
+        art->mark(QStringLiteral("alert"), QColor(m_resultFailed ? "#ff7d92" : "#f2b04c"));
     const QString heading=m_capture?t("Result screen preview — no installation performed","معاينة النتائج — لم يُنفّذ تثبيت"):
         m_restoreFailed?t("Installation paused: restore point unavailable","التثبيت متوقف: تعذّر إنشاء نقطة الاستعادة"):
         m_cancelSoftware?t("Operation cancelled","أُلغيت العملية"):
         m_setupStopped?t("Software installation stopped","توقف تثبيت البرامج"):
         m_resultFailed?t("Operation completed with errors","انتهت العملية مع أخطاء"):m_restoreSkipped?t("Completed without a restore point","اكتمل بدون نقطة استعادة"):t("Operation completed","اكتملت العملية");
-    auto title=copy(heading,hero,"title");title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:700;color:%1;").arg(Theme::stageInk(m_dark).name()));labels->addWidget(title);
-    labels->addWidget(copy(m_restoreFailed?t("No driver was installed. Review the details below before trying again.","لم يُثبّت أي تعريف. راجع التفاصيل أدناه قبل إعادة المحاولة."):
-        m_resultDownloadOnly?t("Selected packages saved for offline use.","حُفظت الحزم المحددة للاستخدام الأوفلاين."):
-        t("Review each item and refresh the device list.","راجع نتيجة كل عنصر وحدّث قائمة الأجهزة."),hero,"caption"));
-    summary->addLayout(labels,1);whole->insertWidget(0,hero);
+    stageLine(hero, copy(heading, hero), 28, true, m_dark);
+    stageLine(hero, copy(m_restoreFailed ? t("No driver was installed. Review the details below before trying again.","لم يُثبّت أي تعريف. راجع التفاصيل أدناه قبل إعادة المحاولة.")
+        : m_resultDownloadOnly ? t("Packages were saved for offline use. No installer was started.","حُفظت الحزم للاستخدام الأوفلاين. لم يتم تشغيل أي مثبت.")
+        : m_restoreSkipped ? t("You confirmed installation without a restore point. Refresh to read the actual device state.","وافقت على التثبيت بدون نقطة استعادة. حدّث القائمة لقراءة الحالة الفعلية للأجهزة.")
+        : t("Refresh to read the actual device and software state from Windows.","حدّث القائمة لقراءة الحالة الفعلية للأجهزة والبرامج من ويندوز."), hero), 15, false, m_dark);
     int finished=0,failed=0;
     for(const QString &key:m_resultRows.keys()){const int mark=resultMark(m_resultStates.value(key));finished+=mark>0;failed+=mark<0;}
+    const int left=m_resultRows.size()-finished-failed;
     auto tiles=new QHBoxLayout;tiles->setSpacing(12);
     const qint64 seconds=m_elapsed.isValid()?m_elapsed.elapsed()/1000:0;
-    tiles->addWidget(new StatTile(QStringLiteral("check"),QString::number(finished),t("Completed","اكتمل"),Tone::good(),hero,false),1);
-    tiles->addWidget(new StatTile(QStringLiteral("alert"),QString::number(failed),t("Failed","فشل"),failed?Tone::bad():Tone::quiet(),hero,false),1);
-    tiles->addWidget(new StatTile(QStringLiteral("minimize"),QString::number(m_resultRows.size()-finished-failed),t("Not completed","لم يكتمل"),Tone::quiet(),hero,false),1);
-    tiles->addWidget(new StatTile(QStringLiteral("clock"),ltr(QStringLiteral("%1:%2").arg(seconds/60,2,10,QLatin1Char('0')).arg(seconds%60,2,10,QLatin1Char('0'))),t("Time","الوقت"),QColor("#3b7be0"),hero,false),1);
-    for(auto tile:hero->findChildren<StatTile*>())tile->useStage();
-    stack->addLayout(tiles);
+    // Only the numbers that say something: no tile for zero failures.
+    tiles->addWidget(new StatTile(QStringLiteral("check"),QString::number(finished),t("Completed","اكتمل"),Tone::good(),page,false),1);
+    if(failed)tiles->addWidget(new StatTile(QStringLiteral("alert"),QString::number(failed),t("Failed","فشل"),Tone::bad(),page,false),1);
+    if(left)tiles->addWidget(new StatTile(QStringLiteral("minimize"),QString::number(left),t("Not completed","لم يكتمل"),Tone::quiet(),page,false),1);
+    tiles->addWidget(new StatTile(QStringLiteral("clock"),ltr(QStringLiteral("%1:%2").arg(seconds/60,2,10,QLatin1Char('0')).arg(seconds%60,2,10,QLatin1Char('0'))),t("Time","الوقت"),Tone::update(),page,false),1);
+    box->addLayout(tiles);
     if(!m_error.isEmpty()) {
         auto notice=new SurfaceCard(m_final);auto textBox=new QVBoxLayout(notice);textBox->setContentsMargins(18,14,18,14);
         auto details=copy(UiLanguage::message(m_error),notice);details->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -730,20 +794,18 @@ void DriverPackShell::finalPage()
         row->setSizeHint(0, QSize(0, 52));
     }
     results->setIconSize(QSize(20, 20));
-    // The card ends with its last row; a long list scrolls with the page.
-    results->setFixedHeight(results->header()->minimumHeight() + qMax(1, results->topLevelItemCount()) * 52 + 24);
+    fitTable(results, 52);
     box->addWidget(results);
-    box->addWidget(
-        copy(m_restoreFailed ? t("The queue stopped before installation. Restore point settings have not been changed.","توقفت قائمة التثبيت قبل البدء. لم تُغيّر إعدادات نقطة الاستعادة.") : m_resultDownloadOnly
-                 ? t("Packages were saved for offline use. No installer was started.",
-                     "حُفظت الحزم للاستخدام الأوفلاين. لم يتم تشغيل أي مثبت.")
-                 : m_restoreSkipped?t("You confirmed installation without a restore point. Refresh to read the actual device state.","وافقت على التثبيت بدون نقطة استعادة. حدّث القائمة لقراءة الحالة الفعلية للأجهزة.")
-                 : t("Refresh to read the actual device and software state from Windows.","حدّث القائمة لقراءة الحالة الفعلية للأجهزة والبرامج من ويندوز."),
-             m_final, "caption"));
-    auto commands = new QHBoxLayout;
+    // The next step stands on the lit card, right under the outcome.
+    auto bar = new QWidget(hero);
+    auto commands = new QHBoxLayout(bar);
+    commands->setContentsMargins(0, 0, 0, 0);
+    auto side = [&](const QString &text) {
+        return Theme::modern() ? static_cast<QPushButton *>(new HeroButton(text, bar)) : action(text, bar);
+    };
     auto back = action(m_resultDownloadOnly ? t("Return to offline packages", "العودة لحزم الأوفلاين")
                                             : t("Refresh and return to drivers", "تحديث والعودة للتعريفات"),
-                       m_final, true);
+                       bar, true);
     connect(back, &QPushButton::clicked, this,
             [this]()
             {
@@ -755,25 +817,25 @@ void DriverPackShell::finalPage()
                 m_page = 0;
                 beginScan();
             });
-    back->setIcon(VectorIcons::icon(QStringLiteral("refresh"),Theme::fillInk(m_dark),20));
+    back->setIcon(VectorIcons::icon(QStringLiteral("refresh"), Theme::modern() ? Theme::glowInk() : Theme::fillInk(m_dark), 20));
     commands->addWidget(back);
     if (m_restoreFailed)
     {
-        auto protection = action(t("System Protection", "حماية النظام"), m_final);
+        auto protection = side(t("System Protection", "حماية النظام"));
         connect(protection, &QPushButton::clicked, this,
                 [this]() { windowsTool(QStringLiteral("SystemPropertiesProtection.exe")); });
-        protection->setIcon(VectorIcons::icon(QStringLiteral("shield"),Theme::tint(QColor("#00aaa9")),20));
+        protection->setIcon(VectorIcons::icon(QStringLiteral("shield"), Theme::modern() ? Theme::stageInk(m_dark) : Theme::color("link", m_dark), 20));
         commands->addWidget(protection);
     }
     if (!m_capture && !m_demo && !m_resultDownloadOnly && !DriverHistory::restorableNow().isEmpty())
     {
-        auto undo = action(t("Restore a previous driver…", "الرجوع لتعريف سابق…"), m_final);
+        auto undo = side(t("Restore a previous driver…", "الرجوع لتعريف سابق…"));
         connect(undo, &QPushButton::clicked, this, [this]() { restorePreviousDriver(); });
         commands->addWidget(undo);
     }
     if (m_lastReboot && m_settings->value(QStringLiteral("installation/rebootAfter"), true).toBool())
     {
-        auto restart = action(t("Restart computer…", "إعادة تشغيل الكمبيوتر…"), m_final);
+        auto restart = side(t("Restart computer…", "إعادة تشغيل الكمبيوتر…"));
         restart->setObjectName(QStringLiteral("resultRestartAction"));
         connect(restart, &QPushButton::clicked, this,
                 [this]()
@@ -788,18 +850,23 @@ void DriverPackShell::finalPage()
         commands->addWidget(restart);
     }
     commands->setSpacing(12);
-    const bool roomy=commands->count()<=2;
-    for(int i=0;i<commands->count();++i)if(auto button=qobject_cast<QPushButton*>(commands->itemAt(i)->widget())) {
-        button->setFixedHeight(52);button->setMinimumWidth(0);button->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
-        QFont f=button->font();f.setPixelSize(15);f.setWeight(QFont::Bold);button->setFont(f);
-        button->setStyleSheet(Theme::tinted(QStringLiteral("font-size:15px;font-weight:700;padding:0 16px;border-radius:12px;")));
-        button->setIconSize(QSize(20,20));button->setProperty("resultAction",true);
-        if(roomy)button->setFixedWidth(300);else commands->setStretch(i,1);
-    }
-    if(roomy)commands->insertStretch(0,1);
-    // The next step stands right under the list, not at the far end of an empty page.
-    box->addSpacing(4);
-    box->addLayout(commands);
-    box->addStretch();
+    for (int i = 0; i < commands->count(); ++i)
+        if (auto button = qobject_cast<QPushButton *>(commands->itemAt(i)->widget()))
+        {
+            button->setFixedHeight(52);
+            button->setMinimumWidth(0);
+            button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            button->setStyleSheet(QStringLiteral("QPushButton{font-size:15px;font-weight:700;padding:0 16px;border-radius:12px;%1}")
+                                      .arg(button == back && Theme::modern() ? QStringLiteral("background:%1;color:%2;").arg(Theme::glow().name(), Theme::glowInk().name())
+                                                                             : QString()));
+            button->setIconSize(QSize(20, 20));
+            button->setProperty("resultAction", true);
+            commands->setStretch(i, 1);
+        }
+    bar->setMaximumWidth(commands->count() * 312 - 12);
+    auto inside = static_cast<QVBoxLayout *>(hero->layout());
+    inside->addSpacing(12);
+    stageMiddle(hero, bar);
+    inside->addStretch(1);
     m_root->setCurrentWidget(m_final);
 }

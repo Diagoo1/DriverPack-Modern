@@ -1337,7 +1337,7 @@ class IconTextButton : public QPushButton
         painter.drawControl(QStyle::CE_PushButtonBevel, option);
         if (level > 0)
         {
-            const bool bright = objectName() == QStringLiteral("drpPrimary") || objectName() == QStringLiteral("rowPrimary") ||
+            const bool bright = objectName() == QStringLiteral("drpPrimary") ||
                                 property("mainAction").toBool();
             painter.save();
             painter.setRenderHint(QPainter::Antialiasing);

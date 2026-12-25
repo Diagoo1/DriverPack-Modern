@@ -309,6 +309,13 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     QColor base = primary ? Theme::color("accent", dark) : Theme::tint(QColor(dark ? "#2a4a5b" : "#e3eef0"));
     QColor hover =
         primary ? Theme::color("accentHover", dark) : Theme::tint(QColor(dark ? "#375f73" : "#d0e4e6"));
+    // Beside the neutral pages the plain buttons are neutral too, with a breath of the accent.
+    const bool neutral = !primary && !Theme::modern();
+    if (neutral)
+    {
+        base = Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .04);
+        hover = Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .2);
+    }
     auto mix = [amount](int a, int b) { return qRound(a + (b - a) * amount * .55); };
     QColor fill(mix(base.red(), hover.red()), mix(base.green(), hover.green()),
                 mix(base.blue(), hover.blue()));
@@ -342,7 +349,7 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
     p.drawRoundedRect(QRectF(button->rect()), 12, 12);
     p.setPen(primary
                  ? Theme::fillInk(dark)
-                 : (command ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
+                 : (command || neutral ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
     QFont face = button->font();
     face.setFamily(UiFont::family());
     face.setStyleHint(QFont::SansSerif);
@@ -611,7 +618,8 @@ void paintStage(QPainter *painter, const QWidget *on, const QRectF &area, qreal 
         painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
     painter->restore();
 }
-void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal from, qreal span, const QString &words)
+void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal from, qreal span, const QString &words,
+                 const QString &symbol, const QColor &tone)
 {
     const qreal scale = qMin(area.width() / 260, area.height() / 156);
     painter->save();
@@ -651,12 +659,12 @@ void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal
     painter->setBrush(Qt::NoBrush);
     painter->setPen(QPen(QColor(255, 255, 255, 38), 7));
     painter->drawEllipse(circle);
-    const QColor light = modern ? Theme::glow() : Theme::fill(false, true);
+    const QColor light = tone.isValid() ? tone : modern ? Theme::glow() : Theme::fill(false, true);
     if (span > .001)
     {
         QLinearGradient ring(circle.topLeft(), circle.bottomRight());
         ring.setColorAt(0, light);
-        ring.setColorAt(1, modern ? light : Theme::fill(true, true));
+        ring.setColorAt(1, modern || tone.isValid() ? light : Theme::fill(true, true));
         painter->setPen(QPen(QBrush(ring), 7, Qt::SolidLine, Qt::RoundCap));
         painter->drawArc(circle, qRound((90 - from * 360) * 16), -qRound(qMin(span, qreal(1)) * 360 * 16));
     }
@@ -670,7 +678,7 @@ void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal
         painter->drawText(circle, Qt::AlignCenter, words);
     }
     else if (span >= 1)
-        VectorIcons::paint(painter, QStringLiteral("check"), QRectF(111, 49, 38, 38), light);
+        VectorIcons::paint(painter, symbol, QRectF(111, 49, 38, 38), light);
     painter->restore();
 }
 void AccentCard::paintEvent(QPaintEvent *)
