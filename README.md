@@ -1,94 +1,110 @@
 <div align="center">
-  <img src="assets/driverpack-emblem.png" width="110" alt="DriverPack Modern emblem designed by Tarek Sadek">
-  <h1>DriverPack Modern</h1>
-  <p><strong>Your offline library. A clearer Windows experience.</strong></p>
-  <p>A native desktop interface for DriverPack libraries — without the original advertising interface.<br>Designed and developed by <strong>Tarek Sadek · Diagoo1</strong></p>
-  <p>
-    <a href="https://github.com/Diagoo1/DriverPack-Modern/releases/tag/v0.23.0"><img src="https://img.shields.io/badge/Download-0.23.0_Beta-008D86?style=for-the-badge" alt="Download Beta"></a>
-    <img src="https://img.shields.io/badge/License-GPL--3.0-075266?style=for-the-badge" alt="GPL 3">
-    <img src="https://img.shields.io/badge/Desktop-C%2B%2B_%2F_Qt-075266?style=for-the-badge" alt="C++ and Qt">
-  </p>
-  <p><a href="README_AR.md">العربية</a> · <a href="docs/GALLERY.md">Screenshot gallery</a> · <a href="docs/BUILDING.md">Build from source</a> · <a href="https://github.com/Diagoo1/DriverPack-Modern/issues/new?template=bug_report.yml">Report a bug</a></p>
+
+<img src="docs/images/banner.png" alt="DriverPack Modern" width="460">
+
+# DriverPack Modern · درايفر باك مودرن
+
+**Your DriverPack library, in a calmer program.**
+It reads the library on your disk, shows which drivers are newer than yours, and installs only what you choose.
+
+**[Before and after: the website →](https://diagoo1.github.io/DriverPack-Modern/?lang=en)**
+
+<p><a href="README.md"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/lang-en-on.png" alt="English" height="32"></a><a href="README.ar.md"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/lang-ar-off.png" alt="العربية" height="32"></a></p>
+
+<p>
+  <a href="https://github.com/Diagoo1/DriverPack-Modern/releases/latest/download/DriverPackModern.exe"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/get-setup-en.png" alt="Download the EXE" height="58"></a>
+  <a href="https://diagoo1.github.io/DriverPack-Modern/?lang=en"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/website-en.png" alt="Website" height="58"></a>
+</p>
+<p>
+  <img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/windows-en.png" alt="Windows XP – 11" height="32">
+  <a href="https://github.com/Diagoo1/DriverPack-Modern/releases/latest"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/release-en.png" alt="Latest release" height="32"></a>
+  <a href="https://github.com/Diagoo1/DriverPack-Modern/releases"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/downloads-en.png" alt="Downloads" height="32"></a>
+  <br>
+  <img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/languages-en.png" alt="10 languages" height="32">
+  <a href="LICENSE-GPL-3.0.txt"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/license-en.png" alt="GPL-3.0" height="32"></a>
+</p>
+
 </div>
 
----
+<p align="center"><img src="docs/images/hero-en.jpg" alt="DriverPack Modern" width="900"></p>
 
-## A familiar workflow, rebuilt for the desktop
+> **Public Beta, version 0.23.0.** An independent program, not the official DriverPack. Real driver installation and older Windows versions still need testing: see [what was tested](docs/VALIDATION.md). Versions before 0.23.0 had faults and should not be used.
 
-Browse driver candidates, review local packages and optional applications, inspect hardware and manage downloads through one calm interface: a soft header with a drawing for every page, device types in one row, and no outlines. Preferences stay in the Windows registry. The portable release is **one EXE with no companion runtime DLLs**; driver archives, the SQLite index and software installers remain external.
+## What you get
 
-**Public Beta:** this is an independent native implementation, not the original DriverPack engine wrapped in a new window. Matching exceptions and online index refreshing are still incomplete. It is not yet a drop-in replacement with guaranteed identical results. See [validation and limits](docs/VALIDATION.md).
+| | |
+|---|---|
+| 🧩 **Drivers** | Devices grouped by type, with your version beside the one in the library. Upgrade, reinstall or choose another version. |
+| ✅ **Review first** | Nothing is ticked for you, and nothing is installed before you confirm the list. |
+| ↩️ **Way back** | Offers a restore point first, and can bring back the previous driver. |
+| 📦 **Software** | One catalog of optional programs that you can edit, with folders by category. |
+| 🩺 **Diagnostics** | Processor, memory, board, disks and network on cards. Copy any value or save a report. |
+| 🛡️ **Security** | Windows protection tools and the state Windows itself reports. |
+| 🧲 **DriverPack Offline** | Choose driver packages from a torrent, with progress, pause and resume. |
+| 🧹 **Clean the old library** | Lists the old interface and advertising files it knows, then removes them if you agree. |
+| 🎨 **Your look** | Modern Color, light, dark or automatic, with any colour or blend. |
+| 🌍 **Ten languages** | English, Arabic (right to left) and eight more. |
 
-## Screenshots
+## Install
 
-Modern Color, light and dark · English and Arabic · **Illustrative sample data**. Installation images are interface previews, not evidence of a real installation.
-
-<table>
-<tr><td><img src="docs/screenshots/en-modern/02-drivers.png" alt="Drivers in Modern Color"></td><td><img src="docs/screenshots/ar-modern-dark/02-drivers.png" alt="Arabic drivers page in dark Modern Color"></td></tr>
-<tr><td><img src="docs/screenshots/en-light/05-diagnostics.png" alt="Hardware diagnostics in the light look"></td><td><img src="docs/screenshots/ar-dark/07-settings.png" alt="Arabic settings in the dark look"></td></tr>
-<tr><td><img src="docs/screenshots/en-modern/01-start.png" alt="Opening scene"></td><td><img src="docs/screenshots/ar-modern-dark/03-software.png" alt="Arabic software catalog"></td></tr>
-</table>
-
-[Browse all 48 screenshots →](docs/GALLERY.md)
-
-## What is included
-
-| Area | Available behavior |
-| --- | --- |
-| Drivers | Compatible local SQLite catalog, hardware-ID candidates, installed/alternative versions, device types in one row, upgrade/downgrade/reinstall review and explicit selection |
-| Software | One editable catalog, optional applications, original program artwork when available, category folders and per-program editing |
-| Security | Windows protection tools and supported locally reported status; no invented malware verdict |
-| Diagnostics | Hardware/system cards, component tables, selectable/copyable values and local reports |
-| Offline downloads | Torrent catalog/import, package selection, progress/speed, pause/resume and optional sharing |
-| Appearance | Modern Color, dark Modern Color, light, dark and system looks; your own colour or blend; ten languages and Arabic RTL |
-| Logs & support | Searchable local activity viewer, readable HTML export and a GitHub issue form opened only on request |
-| Cleanup | Beside a freshly copied original library the program offers to remove the old interface and advertising, after showing the list; also under Settings |
-
-No software is selected automatically. Original JavaScript, advertising hooks and unattended bundle arguments are not executed. Software setups are interactive. Torrent hash verification checks consistency with metadata, not publisher identity.
-
-## Get started
-
-1. Download **DriverPackModern.exe** from the [Beta release](https://github.com/Diagoo1/DriverPack-Modern/releases/tag/v0.23.0).
-2. Place it beside a compatible DriverPack library, keeping this structure:
+1. Download **[DriverPackModern.exe](https://github.com/Diagoo1/DriverPack-Modern/releases/latest/download/DriverPackModern.exe)**. It is one file, with no setup and no extra DLLs.
+2. Put it in your DriverPack library:
 
 ```text
 DriverPackModern.exe
-drivers/                (driver archives)
-index/db.sqlite         (compatible DriverPack catalog)
-programs/               (optional installers and catalog.json)
+drivers/                driver archives
+index/db.sqlite         the DriverPack catalog
+programs/               optional installers
 ```
 
-3. Open the application, scan and review the candidate/version details. Elevated rights are required for actual system changes. Review restore-point and reboot options before confirming.
+3. Open it, scan, and review before you confirm. Windows asks for administrator rights when something is installed.
 
-A library can also be selected explicitly:
+| You need | |
+|---|---|
+| **Windows** | Built for XP to 11, 32 and 64-bit. Tested on Windows 11 only so far |
+| **A library** | A compatible DriverPack library. Drivers and programs are not inside the EXE |
 
-```powershell
-.\DriverPackModern.exe --library "D:\DriverPack"
-```
+> **Windows may say "Windows protected your PC"**, because the file is not signed with a paid certificate. Check that you downloaded it from this page and compare its SHA-256 with the one on the release page.
 
-The release does **not** bundle DriverPack's library or third-party applications. Settings are stored under `HKCU\Software\TarekSadek\DriverPackModern`.
+## A look inside
 
-## Know the current limits
+| | |
+|---|---|
+| <img src="docs/screenshots/en-modern/02-drivers.png" alt="Drivers" width="100%"> | <img src="docs/screenshots/en-modern/03-software.png" alt="Software" width="100%"> |
+| **Drivers**: your version and the library's | **Software**: optional, and nothing ticked |
+| <img src="docs/screenshots/en-light/05-diagnostics.png" alt="Diagnostics" width="100%"> | <img src="docs/screenshots/ar-dark/07-settings.png" alt="Settings" width="100%"> |
+| **Diagnostics**, in the light look | **Settings**, in Arabic and dark |
 
-- The matching adapter does not yet implement every original rule, dependency ordering or duplicate-device exception. Unsupported candidates remain ineligible with an explanation.
-- Drivers that come as their own silent installer (mostly USB controllers) are offered for a manual choice only. The installer needs a valid digital signature and a separate confirmation. Installers that must run after an INF installation are not supported.
-- Downloading newer driver archives alone does not update `db.sqlite`. Refreshing an index bundled inside an original application archive is not implemented.
-- Original cloud classification, accounts, saved-machine matching and SQLite rebuilding are unavailable.
-- Windows XP–11 and x86/x64 are targets, **not a completed compatibility certification**. Actual driver/software installation, reboot and a complete device/VM matrix still need validation. One Windows 11 restore-point test succeeded with explicit user authorization; see validation details.
-- Ten finished languages are offered. The other dictionaries stay in the source until they are complete; rare technical messages may still appear in English.
+The pictures use sample data. **[Every screen →](docs/GALLERY.md)**
 
-## Documentation
+## Good to know
 
-[Software catalog & folders](docs/SOFTWARE.md) · [Cleanup & activity logs](docs/CLEANUP-AND-LOGS.md) · [Build instructions](docs/BUILDING.md) · [Validation](docs/VALIDATION.md) · [Credits & licenses](THIRD_PARTY_NOTICES.md)
+- **Matching** does not follow every rule of the original engine yet. A driver it cannot judge stays unavailable, with the reason.
+- **Drivers with their own installer** (mostly USB controllers) are only offered by hand, after a signature check and a separate question.
+- **Newer archives do not update the catalog.** `db.sqlite` stays as it came with your library.
+- **Not included:** the original cloud service, accounts, and matching another computer from a saved report.
+- **Your data stays on your computer.** Settings are under `HKCU\Software\TarekSadek\DriverPackModern`, and logs can be cleared from Settings. Nothing is uploaded by itself.
 
-## Credits and contributions
+## More
 
-Interface design, development and the supplied application emblem: **Tarek Sadek · Diagoo1**. DriverPack Solution and its original authors retain their rights. Program logos, drivers and third-party software belong to their respective owners. This is an independent project, not an official DriverPack product.
+[Software catalog](docs/SOFTWARE.md) · [Cleaning and logs](docs/CLEANUP-AND-LOGS.md) · [Crash reports](docs/CRASH_DIAGNOSTICS.md) · [Build from source](docs/BUILDING.md) · [What was tested](docs/VALIDATION.md) · [Report a problem](https://github.com/Diagoo1/DriverPack-Modern/issues/new?template=bug_report.yml)
 
-Shared visual components come from [Snappy Driver Installer Modern](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern). Project source is GPL-3.0; dependencies keep their own licenses. See [notices](THIRD_PARTY_NOTICES.md).
+## Support
 
-Reproducible bug reports, compatibility results, translations and pull requests are welcome. Please remove private device details before submitting logs/screenshots.
+If DriverPack Modern is useful to you, a ⭐ on GitHub or a coffee keeps it going.
 
-<div align="center">
-  <a href="https://github.com/Diagoo1">GitHub</a> · <a href="https://ko-fi.com/diagoo1">Buy me a coffee</a> · <a href="https://paypal.me/Diagoo1">Support development</a>
-</div>
+<p align="center">
+  <a href="https://paypal.me/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/paypal-en.png" alt="PayPal" height="58"></a>
+  <a href="https://ko-fi.com/diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/kofi-en.png" alt="Ko-fi" height="58"></a>
+</p>
+
+## Credits
+
+- Design, development and emblem: **Tarek Sadek · Diagoo1**
+- DriverPack Solution, its name and its library belong to Artur Kuzyakov and its authors. This project is not affiliated with them.
+- Shared parts: [Snappy Driver Installer Modern](https://github.com/Diagoo1/Snappy-Driver-Installer-Modern)
+- Font: [Sidra Pro](https://github.com/Orvana-Hotels/sidra-pro) (SIL OFL 1.1)
+- License: [GPL-3.0](LICENSE-GPL-3.0.txt). Other parts keep their own: [notices](THIRD_PARTY_NOTICES.md)
+
+---
+<p align="center"><a href="https://github.com/Diagoo1"><img src="https://raw.githubusercontent.com/Diagoo1/DriverPack-Modern/badges/signature-en.png" alt="Tarek Sadek" height="58"></a></p>

@@ -1,5 +1,5 @@
 # Screenshot gallery / معرض الصور
-[Project](../README.md) · [العربية](../README_AR.md)
+[Project](../README.md) · [العربية](../README.ar.md)
 
 All images use illustrative sample data. Installation screens are layout previews: no driver or software was installed to make these images.
 
