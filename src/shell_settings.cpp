@@ -67,10 +67,10 @@ void DriverPackShell::buildSettings(QWidget *page)
     QVBoxLayout *box;
     QWidget *const outer = pageBody(page, &box);
     QWidget *body = outer;
-    box->setContentsMargins(28, 18, 28, 14);
+    box->setContentsMargins(28, 0, 28, 14);
     page->setObjectName(QStringLiteral("settingsPage"));
     QHBoxLayout *heading;
-    auto hero = pageHero(page, QStringLiteral("settings"), t("Settings", "الإعدادات"),
+    auto hero = pageHero(page, t("Settings", "الإعدادات"),
                          t("Make DriverPack Modern work the way you prefer.", "اضبط درايفر باك مودرن بالطريقة المناسبة لك."),
                          &heading);
     auto report = action(t("Report a problem", "الإبلاغ عن مشكلة"), hero);
@@ -92,7 +92,7 @@ void DriverPackShell::buildSettings(QWidget *page)
         tabs->addTab(tab, VectorIcons::icon(symbol, Theme::tint(QColor("#00aaa9")), 20), name);
         body = tab;
         box = new QVBoxLayout(tab);
-        box->setContentsMargins(0, 6, 0, 16);
+        box->setContentsMargins(0, 16, 0, 16);
         box->setSpacing(10);
     };
     category(t("General", "عام"), QStringLiteral("settings"));
@@ -376,9 +376,7 @@ void DriverPackShell::buildAbout(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     box->setContentsMargins(0, 0, 0, 0);
-    QHBoxLayout *line;
-    pageHero(page, QStringLiteral("info"), t("DriverPack Modern", "درايفر باك مودرن"),
-             t("Find the right driver. Keep the process clear.", "اعثر على التعريف المناسب، بخطوات واضحة."), &line);
+    // The card of the designer is the banner of this page.
     auto about = new AboutPage(m_arabic, body);
     about->setProperty("darkMode", m_dark);
     about->setStyleSheet(Theme::styleSheet(m_dark));

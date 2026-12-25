@@ -186,7 +186,7 @@ class DriverPackShell : public QWidget
     QWidget *listHeader(QVBoxLayout *, const QString &icon, const QColor &tone, const QString &title, const QString &note, int count);
     QWidget *driverHeader(QVBoxLayout *, int family, const QVector<int> &rows, const QVector<int> &selectable);
     static QVBoxLayout *groupRows(QVBoxLayout *);
-    QWidget *pageHero(QWidget *page, const QString &icon, const QString &title, const QString &note, QHBoxLayout **line);
+    QWidget *pageHero(QWidget *page, const QString &title, const QString &note, QHBoxLayout **line);
     void programRow(QVBoxLayout *, int, bool toolkit = false);
     void driverRow(QVBoxLayout *, int);
     // One version of an opened driver: a line of a small table.

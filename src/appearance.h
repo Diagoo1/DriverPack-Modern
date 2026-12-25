@@ -78,6 +78,9 @@ QLinearGradient softBlend(const QRectF &area,bool mirrored,bool dark);
 // A laptop with a ring on its screen. The ring starts at "from" and covers "span", both parts of a
 // whole turn; the words stand inside it, or a check mark when they are empty and the ring is full.
 void paintLaptop(QPainter *painter,const QWidget *on,const QRectF &area,qreal from,qreal span,const QString &words,const QString &symbol=QStringLiteral("check"),const QColor &tone=QColor());
+// One of several choices beside each other. It is a button at first sight: its own face and outline,
+// and the chosen one is filled with the colour of the program.
+void paintChoice(QPainter *painter,const QRectF &area,bool dark,bool chosen,qreal hover);
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
 // One look for every drop-down, menu and small panel.

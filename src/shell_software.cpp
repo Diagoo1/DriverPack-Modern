@@ -331,8 +331,7 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
     auto body = pageBody(page, &box);
     box->setSpacing(10);
     QHBoxLayout *header;
-    auto hero = pageHero(page, security ? QStringLiteral("shield") : QStringLiteral("apps"),
-                         security ? t("Important security software", "برامج الحماية")
+    auto hero = pageHero(page, security ? t("Important security software", "برامج الحماية")
                                   : t("All useful software in one place", "البرامج المفيدة في مكان واحد"),
                          t("Choose the programs you need, then review their local setup wizards. Nothing is added "
                            "automatically.",

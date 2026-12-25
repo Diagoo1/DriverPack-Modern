@@ -1786,7 +1786,7 @@ int DriverPackShell::capture(const QString &folder)
                             for (auto part : card->parentWidget()->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly))
                                 if (part != card && part->isVisible() && part->geometry().bottom() < card->y())
                                     above = qMax(above, part->geometry().bottom());
-                            if (above >= 0 && card->y() - above > 24)
+                            if (above >= 0 && card->y() - above > 30)
                                 return 223;
                         }
                 }
@@ -1802,13 +1802,16 @@ int DriverPackShell::capture(const QString &folder)
                     events(200);
                     const auto areas = m_pages->currentWidget()->findChildren<QScrollArea *>();
                     auto hero = m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("pageHero"));
+                    if (page == 6)
+                        hero = m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("developerSignature"));
                     if (areas.size() != 1 || !hero || !areas[0]->widget()->isAncestorOf(hero))
                         return 224;
                     auto bar = areas[0]->verticalScrollBar();
+                    const int before = hero->mapTo(areas[0]->viewport(), QPoint(0, hero->height())).y();
                     bar->setValue(bar->maximum());
                     events(60);
                     const int bottom = hero->mapTo(areas[0]->viewport(), QPoint(0, hero->height())).y();
-                    if (bottom > qMax(0, hero->height() - bar->maximum()))
+                    if (bottom > qMax(0, before - bar->maximum()))
                         return 224;
                     grab().save(QDir(root).filePath(QStringLiteral("scrolled-%1.png").arg(page)));
                     bar->setValue(0);

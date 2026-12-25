@@ -14,8 +14,7 @@ void DriverPackShell::buildProtection(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     QHBoxLayout *header;
-    pageHero(page, QStringLiteral("shield"),
-                            t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
+    pageHero(page, t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
                             t("Review installed software and use the protection tools available in Windows.",
                               "راجع البرامج المثبتة واستخدم أدوات الحماية المتاحة في ويندوز."),
                             &header);
@@ -123,7 +122,7 @@ static double gigabytes(const QString &text)
 void DriverPackShell::fillDiagnostics(QWidget *body, int block)
 {
     auto box = new QVBoxLayout(body);
-    box->setContentsMargins(0, 14, 0, 18);
+    box->setContentsMargins(0, 16, 0, 18);
     box->setSpacing(16);
     auto propertyCaption = [this](const QString &field)
     {
@@ -489,10 +488,10 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     page->setAttribute(Qt::WA_StyledBackground, true);
     QVBoxLayout *box;
     QWidget *body = pageBody(page, &box);
-    box->setContentsMargins(28, 18, 28, 14);
+    box->setContentsMargins(28, m_hardwareData.isEmpty() ? 20 : 0, 28, 14);
     box->setSpacing(14);
     QHBoxLayout *title;
-    auto hero = pageHero(page, QStringLiteral("activity"), t("Computer diagnostics", "تشخيص الكمبيوتر"),
+    auto hero = pageHero(page, t("Computer diagnostics", "تشخيص الكمبيوتر"),
                          t("Explore your hardware, system records and Windows information.",
                            "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز."),
                          &title);

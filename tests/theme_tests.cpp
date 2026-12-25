@@ -42,7 +42,7 @@ int main(int argc,char **argv){
     check(!unreadable,"the modern look stays readable in every colour");
     Theme::setAccent(QStringLiteral("#8B5CF6"),QString());const QColor page=Theme::color("background");
     check(page.hslHue()>230 && page.hslHue()<290 && Theme::tint(page)==page && Theme::color("background",true).lightness()<60 && Theme::color("background",true).hslHue()>230,"the modern pages follow the colour, light and dark");
-    Theme::setModern(false);check(Theme::color("background")==QColor("#F9FAFB") && Theme::color("background",true)==QColor("#202020"),"light and dark stay neutral with a chosen colour");
+    Theme::setModern(false);check(Theme::color("background")==QColor("#F4F6F8") && Theme::color("background",true)==QColor("#202020"),"light and dark stay neutral with a chosen colour");
     // The main buttons can be read in every look and every colour.
     int dim=0;
     for(int look=0;look<4;++look){Theme::setModern(look>1);const bool dark=look%2;

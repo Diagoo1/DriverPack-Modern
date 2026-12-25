@@ -16,7 +16,7 @@ static bool modernLook=false;static QJsonObject modernShades[2];
 static QHash<QRgb,QRgb> moved;static QSet<QRgb> results;
 static void fail(const char *message){throw std::runtime_error(message);}
 QJsonObject defaultDocument(){
-    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F9FAFB","surface":"#FFFFFF","elevated":"#EDF0F3","text":"#1B1B1B","muted":"#5A5D61","border":"#E3E7EB","scrollbar":"#B5BAC0","link":"#00736B"},"dark":{"background":"#202020","surface":"#2B2B2B","elevated":"#363636","text":"#F5F5F5","muted":"#B4B4B4","border":"#3B3B3B","scrollbar":"#6A6A6A","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
+    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F4F6F8","surface":"#FFFFFF","elevated":"#EDF0F3","text":"#1B1B1B","muted":"#5A5D61","border":"#E3E7EB","scrollbar":"#B5BAC0","link":"#00736B"},"dark":{"background":"#202020","surface":"#2B2B2B","elevated":"#363636","text":"#F5F5F5","muted":"#B4B4B4","border":"#3B3B3B","scrollbar":"#6A6A6A","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
     return QJsonDocument::fromJson(json).object();
 }
 QJsonObject document(){return active.isEmpty()?defaultDocument():active;}
@@ -121,6 +121,7 @@ QColor fill(bool second,bool dark){
     const QColor chosen=accentFirst.isEmpty()?color("link",true):QColor(second && !accentSecond.isEmpty()?accentSecond:accentFirst);
     return readable(chosen,color("elevated",true),4.6,false);
 }
+QColor flat(bool dark){return modernLook?color("accent"):fill(false,dark);}
 QColor fillInk(bool dark){return modernLook || !dark?QColor(Qt::white):mix(fill(false,true),Qt::black,.86);}
 QColor stageInk(bool dark){return modernLook?QColor(Qt::white):color("text",dark);}
 QColor stageNote(bool dark){return modernLook?tint(QColor("#C4EBEC")):color("muted",dark);}

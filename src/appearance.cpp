@@ -576,6 +576,29 @@ QLinearGradient softBlend(const QRectF &area, bool mirrored, bool dark)
     blend.setStops(stops);
     return blend;
 }
+void paintChoice(QPainter *painter, const QRectF &area, bool dark, bool chosen, qreal hover)
+{
+    // One flat colour for the chosen one, a clear outline for the others.
+    if (chosen)
+    {
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(Theme::flat(dark));
+        painter->drawRoundedRect(area, 11, 11);
+        return;
+    }
+    const QColor line = Theme::mix(Theme::color("border", dark), Theme::color("text", dark), dark ? .18 : .14);
+    painter->setBrush(Theme::color(dark ? "elevated" : "surface", dark));
+    painter->setPen(QPen(Theme::mix(line, Theme::color("link", dark), .75 * hover), 1));
+    painter->drawRoundedRect(area, 11, 11);
+    if (hover > 0)
+    {
+        QColor wash = Theme::color("link", dark);
+        wash.setAlphaF((dark ? .16 : .09) * hover);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(wash);
+        painter->drawRoundedRect(area, 12, 12);
+    }
+}
 static void paintCalmStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored, bool dark)
 {
     painter->save();

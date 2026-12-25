@@ -614,11 +614,34 @@ class ContentLoader : public QWidget
                                           QString::fromUtf8("درايفر باك مودرن | واجهة طارق صادق")));
     }
 };
+// A symbol in the colour of the words beside it, whatever colour it was made in.
+inline void paintTinted(QPainter *painter, const QIcon &icon, const QRect &spot, const QColor &ink, qreal dpr)
+{
+    QPixmap face(spot.size() * dpr);
+    face.setDevicePixelRatio(dpr);
+    face.fill(Qt::transparent);
+    {
+        QPainter tint(&face);
+        const QRect whole(QPoint(), spot.size());
+        icon.paint(&tint, whole);
+        tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        tint.fillRect(whole, ink);
+    }
+    painter->drawPixmap(spot.topLeft(), face);
+}
 class PillTabBar : public QTabBar
 {
     QVariantAnimation slide;
     QRectF highlight;
-    QRectF face(int index) const { return QRectF(tabArea(index)).adjusted(4, 5, -4, -7); }
+    // Buttons of one width with a gap between them, flush with the cards below.
+    QRectF face(int index) const
+    {
+        if (index < 0 || index >= count())
+            return QRectF();
+        const int visual = layoutDirection() == Qt::RightToLeft ? count() - 1 - index : index, gap = 8;
+        const qreal step = (width() + gap) / qreal(qMax(1, count()));
+        return QRectF(visual * step, 0, step - gap, height() - 20).adjusted(.5, .5, -.5, -.5);
+    }
 
   public:
     explicit PillTabBar(QWidget *parent) : QTabBar(parent), slide(this)
@@ -746,22 +769,10 @@ class PillTabBar : public QTabBar
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Theme::color(dark ? "surface" : "elevated", dark));
-        painter.drawRoundedRect(QRectF(rect()).adjusted(0, 1, 0, -3), 16, 16);
         for (int i = 0; i < count(); ++i)
-            if (i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())))
-            {
-                painter.setBrush(dark ? QColor(255, 255, 255, 14) : QColor(255, 255, 255, 120));
-                painter.drawRoundedRect(face(i), 12, 12);
-            }
+            paintChoice(&painter, face(i), dark, false, i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())) ? 1 : 0);
         if (!highlight.isEmpty())
-        {
-            painter.setBrush(QColor(0, 0, 0, dark ? 40 : 14));
-            painter.drawRoundedRect(highlight.translated(0, 1.5), 12, 12);
-            painter.setBrush(dark ? Theme::mix(Theme::color("elevated", true), Qt::white, .08) : QColor(Qt::white));
-            painter.drawRoundedRect(highlight, 12, 12);
-        }
+            paintChoice(&painter, highlight, dark, true, 0);
         const int step = squeeze(), symbol = step < 2 ? 28 : 0;
         for (int i = 0; i < count(); ++i)
         {
@@ -770,14 +781,21 @@ class PillTabBar : public QTabBar
             label.setPixelSize(step ? 12 : count() > 4 ? 13 : 14);
             label.setWeight(i == currentIndex() ? QFont::Bold : QFont::Normal);
             painter.setFont(label);
-            painter.setPen(Theme::color(i == currentIndex() ? "text" : "muted", dark));
+            const QColor ink = i == currentIndex() ? Theme::fillInk(dark) : Theme::color("text", dark);
+            painter.setPen(ink);
             const QString caption = painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight,
                                                                      qMax(1, int(area.width()) - (symbol ? 34 : 8)));
             const int textWidth = painter.fontMetrics().width(caption) + 2;
             const qreal start = area.center().x() - (textWidth + symbol) / 2.;
             if (symbol)
-                tabIcon(i).paint(&painter, QRect(qRound(rtl ? start + textWidth + 8 : start),
-                                             qRound(area.center().y()) - 10, 20, 20));
+            {
+                const QRect spot(qRound(rtl ? start + textWidth + 8 : start), qRound(area.center().y()) - 10, 20, 20);
+                if (i != currentIndex())
+                    tabIcon(i).paint(&painter, spot);
+                else
+                    // On the filled button the symbol has the colour of the words.
+                    paintTinted(&painter, tabIcon(i), spot, ink, devicePixelRatioF());
+            }
             painter.drawText(QRectF(rtl ? start : start + symbol, area.top(), textWidth, area.height()),
                              Qt::AlignCenter, caption);
         }
@@ -857,6 +875,7 @@ class SettingsTabs : public QTabWidget
     explicit SettingsTabs(QWidget *parent) : QTabWidget(parent)
     {
         setTabBar(new PillTabBar(this));
+        tabBar()->setProperty("pageBand", true);
         setDocumentMode(true);
         setAutoFillBackground(false);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -1203,21 +1222,39 @@ class HeroButton : public QPushButton
             painter.setOpacity(.45);
         painter.setPen(Qt::NoPen);
         // Light glass on the deep card of Modern Color, a plain button on the neutral cards.
-        const bool dark = Theme::isDark(this);
+        const bool dark = Theme::isDark(this), prominent = property("prominent").toBool(), banner = prominent || property("onBanner").toBool();
+        const QRectF whole = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
+        QColor ink = Theme::stageInk(dark), mark = Theme::modern() ? Theme::glow() : Theme::color("link", dark);
+        if (banner)
+        {
+            ink = Theme::color("text", dark);
+            mark = Theme::color("link", dark);
+            paintChoice(&painter, whole, dark, prominent, amount);
+            if (prominent)
+            {
+                ink = mark = Theme::fillInk(dark);
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(255, 255, 255, qRound(38 * amount)));
+                painter.drawRoundedRect(whole, 12, 12);
+            }
+        }
+        else
+        {
         painter.setBrush(Theme::modern() ? QColor(255, 255, 255, qRound(34 + amount * 16 + (isDown() ? 12 : 0)))
                                          : Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark), .04 + amount * .06 + (isDown() ? .05 : 0)));
         painter.drawRoundedRect(QRectF(rect()), 12, 12);
+        }
         QFont face = font();
         face.setPixelSize(15);
         painter.setFont(face);
-        painter.setPen(Theme::stageInk(dark));
+        painter.setPen(ink);
         const int iconWidth = icon().isNull() ? 0 : 20;
         const int textWidth = painter.fontMetrics().width(text());
         const int total = textWidth + (iconWidth ? iconWidth + 8 : 0);
         const int start = (width() - total) / 2;
         const bool rtl = layoutDirection() == Qt::RightToLeft;
         if (iconWidth)
-            icon().paint(&painter, QRect(rtl ? start + textWidth + 8 : start, (height() - 20) / 2, 20, 20));
+            paintTinted(&painter, icon(), QRect(rtl ? start + textWidth + 8 : start, (height() - 20) / 2, 20, 20), mark, devicePixelRatioF());
         painter.drawText(QRect(start + (!rtl && iconWidth ? 28 : 0), 0, textWidth, height()), Qt::AlignCenter,
                          text());
     }
@@ -1445,23 +1482,23 @@ class StageBand : public AccentCard
                          Theme::modern() ? QColor(0, 0, 0, 60) : Theme::color("border", Theme::isDark(this)));
     }
 };
-// The header of a page: a sign in the colour of the page, the words and the buttons.
-class PageHero : public QWidget
+// The header of a page. It is a banner of its own: the only lit surface of the page, with more room below it
+// than between any two cards. Below it stand the choices (outlined buttons, the chosen one filled), then the cards.
+class PageHero : public AccentCard
 {
-    IconTile *sign;
     QHBoxLayout *line = 0, *foot = 0;
     QList<QPushButton *> buttons;
+    bool roomy = true;
 
   public:
-    PageHero(const QString &icon, QWidget *parent) : QWidget(parent)
+    enum { Side = 28, Top = 22, Under = 22 };
+    explicit PageHero(QWidget *parent) : AccentCard(parent)
     {
         setObjectName(QStringLiteral("pageHero"));
         QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
         policy.setHeightForWidth(true);
         setSizePolicy(policy);
-        sign = new IconTile(icon, Tone::update(), this, 48);
     }
-    IconTile *emblem() const { return sign; }
     void setLines(QHBoxLayout *title, QHBoxLayout *under)
     {
         line = title;
@@ -1469,14 +1506,17 @@ class PageHero : public QWidget
     }
 
   protected:
-    // The sign and the second line step aside when the title and buttons need the room.
+    // The band behind it belongs to the page, see PageCanvas.
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE {}
+    // The second line steps aside when the title and buttons need the room.
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);
-        if (sign->isHidden() == (width() >= 860))
+        if (parentWidget())
+            parentWidget()->update();
+        if (roomy != (width() >= 860))
         {
-            const bool roomy = width() >= 860;
-            sign->setVisible(roomy);
+            roomy = !roomy;
             if (auto note = findChild<QLabel *>(QStringLiteral("caption"), Qt::FindDirectChildrenOnly))
                 note->setVisible(roomy);
             if (auto title = findChild<QLabel *>(QStringLiteral("title"), Qt::FindDirectChildrenOnly))
@@ -1496,11 +1536,9 @@ class PageHero : public QWidget
         if (buttons.isEmpty())
             return;
         const int space = width() - hiddenWidth(this);
-        int room = 72;
+        int room = 2 * Side + 16;
         if (auto title = findChild<QLabel *>(QStringLiteral("title"), Qt::FindDirectChildrenOnly))
             room += qMax(230, title->minimumSizeHint().width());
-        if (!sign->isHidden())
-            room += sign->width() + 28;
         for (auto button : buttons)
             room += button->sizeHint().width() + line->spacing();
         const bool under = foot->count() > 0;

@@ -21,7 +21,8 @@ QLabel *DriverPackShell::copy(const QString &s, QWidget *p, const char *role)
 }
 QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
 {
-    auto b = !primary && dynamic_cast<AccentCard *>(p) && Theme::modern() ? static_cast<QPushButton *>(new HeroButton(s, p))
+    const bool banner = dynamic_cast<PageHero *>(p) || (p && p->property("pageBand").toBool());
+    auto b = banner || (!primary && dynamic_cast<AccentCard *>(p) && Theme::modern()) ? static_cast<QPushButton *>(new HeroButton(s, p))
                                                        : static_cast<QPushButton *>(new IconTextButton(s, p));
     b->setObjectName(primary ? QStringLiteral("drpPrimary") : QStringLiteral("drpAction"));
     b->setProperty("projectAction", !primary);
@@ -29,22 +30,24 @@ QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
     b->setToolTip(s);
     b->setAccessibleName(s);
     b->setMinimumHeight(primary ? 48 : 40);
+    if (banner)
+    {
+        b->setProperty(primary ? "prominent" : "onBanner", true);
+        b->setFixedHeight(44);
+    }
     return b;
 }
-// Every page starts the same way: a sign, the title, one line about the page and its buttons.
-QWidget *DriverPackShell::pageHero(QWidget *page, const QString &icon, const QString &title, const QString &note,
-                                   QHBoxLayout **line)
+// Every page starts the same way: the title, one line about the page and its buttons.
+QWidget *DriverPackShell::pageHero(QWidget *page, const QString &title, const QString &note, QHBoxLayout **line)
 {
-    auto hero = new PageHero(icon, page);
-    hero->setStyleSheet(QStringLiteral("QLabel#title{font-size:25px;}"));
+    auto hero = new PageHero(page);
+    hero->setStyleSheet(QStringLiteral("QLabel#title{font-size:26px;}"));
     auto stack = new QVBoxLayout(hero);
-    stack->setContentsMargins(28, 14, 28, 0);
+    stack->setContentsMargins(PageHero::Side, PageHero::Top, PageHero::Side, PageHero::Under);
     stack->setSpacing(12);
     *line = new QHBoxLayout;
-    (*line)->setSpacing(12);
+    (*line)->setSpacing(10);
     stack->addLayout(*line);
-    (*line)->addWidget(hero->emblem(), 0, Qt::AlignVCenter);
-    (*line)->addSpacing(4);
     auto words = new QVBoxLayout;
     words->setSpacing(4);
     words->addWidget(copy(title, hero, "title"));
@@ -73,16 +76,76 @@ QVBoxLayout *DriverPackShell::groupRows(QVBoxLayout *box)
 }
 // The smallest height of wrapped words is the one they have in the narrowest column. A scroll area would
 // keep that much room under the page, so the page gives only the height for the width it really has.
+// One rule for all pages: the band at the top holds the title and what the page is steered with, the ground below
+// holds the content. The band is the surface of the cards from edge to edge and ends in a fine line.
 class PageCanvas : public QWidget
 {
+    // The place of the scroll bar belongs to the band as well.
+    class Edge : public QWidget
+    {
+        PageCanvas *canvas;
+
+      public:
+        Edge(PageCanvas *page, QScrollArea *area) : QWidget(area), canvas(page)
+        {
+            setAttribute(Qt::WA_TransparentForMouseEvents);
+            area->installEventFilter(this);
+            connect(area->verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() { update(); });
+            lower();
+        }
+
+      protected:
+        bool eventFilter(QObject *object, QEvent *event) Q_DECL_OVERRIDE
+        {
+            if (event->type() == QEvent::Resize)
+                resize(static_cast<QWidget *>(object)->size());
+            return QWidget::eventFilter(object, event);
+        }
+        void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+        {
+            QPainter painter(this);
+            paintBand(&painter, this, canvas->bandEnd() + canvas->mapTo(parentWidget(), QPoint()).y());
+        }
+    };
+    static void paintBand(QPainter *painter, const QWidget *part, int end)
+    {
+        if (end <= 0)
+            return;
+        const bool dark = Theme::isDark(part);
+        painter->fillRect(0, 0, part->width(), end, Theme::color("surface", dark));
+        painter->fillRect(0, end - 1, part->width(), 1,
+                          Theme::mix(Theme::color("border", dark), Theme::color("text", dark), .06));
+    }
+    QWidget *edge;
+
   public:
-    explicit PageCanvas(QWidget *parent) : QWidget(parent) {}
+    explicit PageCanvas(QScrollArea *area) : QWidget(area), edge(new Edge(this, area)) {}
+    // The lower end of the title, or of the tabs or choices that belong to it.
+    int bandEnd() const
+    {
+        auto hero = findChild<QWidget *>(QStringLiteral("pageHero"));
+        if (!hero)
+            return 0;
+        int end = hero->mapTo(this, QPoint(0, hero->height())).y();
+        for (auto part : findChildren<QWidget *>())
+            if (part->property("pageBand").toBool() && !part->isHidden())
+                end = qMax(end, part->mapTo(this, QPoint(0, part->height())).y());
+        return end;
+    }
     QSize minimumSizeHint() const Q_DECL_OVERRIDE
     {
         QSize size = QWidget::minimumSizeHint();
         if (layout() && layout()->hasHeightForWidth())
             size.setHeight(0);
         return size;
+    }
+
+  protected:
+    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
+    {
+        QPainter painter(this);
+        paintBand(&painter, this, bandEnd());
+        edge->update();
     }
 };
 QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
@@ -106,7 +169,7 @@ QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
     body->setObjectName(QStringLiteral("drpBody"));
     parts->addWidget(body, 1);
     *layout = new QVBoxLayout(body);
-    (*layout)->setContentsMargins(28, 22, 28, 30);
+    (*layout)->setContentsMargins(28, 24, 28, 30);
     (*layout)->setSpacing(16);
     scroll->setWidget(whole);
     host->addWidget(scroll);
@@ -444,7 +507,7 @@ void DriverPackShell::appearance()
                   passing = Theme::mix(cardColor, raised, .6).name();
     QString sheet =
         QStringLiteral(
-            "QWidget#driverPackShell,QWidget#drpBody,QWidget#drpStart,QWidget#drpLoading,QWidget#drpFinal,QWidget#drpPage "
+            "QWidget#driverPackShell,QWidget#drpStart,QWidget#drpLoading,QWidget#drpFinal,QWidget#drpPage "
             "{background:%9;color:%2;}"
             "QWidget {color:%2;font-size:15px;} QLabel {background:transparent;} QLabel#title "
             "{font-size:27px;font-weight:700;} QLabel#startTitle {font-size:38px;font-weight:400;} "
@@ -508,7 +571,7 @@ void DriverPackShell::appearance()
     sheet += QStringLiteral("QScrollArea#drpPageScroll,QScrollArea#drpPageScroll>QWidget>QWidget{background:%1;}").arg(ground);
     sheet += QStringLiteral("QLabel#signature{font-size:17px;font-weight:700;color:#00a99e;padding:12px "
                             "18px;border:1px solid #53b9bd;border-radius:16px;background:%2;} "
-                            "QWidget#drpBody{background:%1;} QWidget#drpRow{background:%2;border:1px solid "
+                            "QWidget#drpBody{background:transparent;} QWidget#drpRow{background:%2;border:1px solid "
                             "%3;border-radius:14px;} QLabel#section{font-weight:700;} "
                             "QComboBox::drop-down{border:0;width:28px;}")
                  .arg(Theme::color("background", m_dark).name(), row, Theme::color("border", m_dark).name());
@@ -579,8 +642,8 @@ void DriverPackShell::appearance()
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
     sheet = Theme::tinted(sheet);
     // The main buttons carry the same blend everywhere.
-    sheet.replace(QStringLiteral("@fillA@"), Theme::fill(false, m_dark).name());
-    sheet.replace(QStringLiteral("@fillB@"), Theme::fill(true, m_dark).name());
+    sheet.replace(QStringLiteral("@fillA@"), Theme::flat(m_dark).name());
+    sheet.replace(QStringLiteral("@fillB@"), Theme::flat(m_dark).name());
     sheet.replace(QStringLiteral("@fillInk@"), Theme::fillInk(m_dark).name());
     if (sheet != styleSheet())
         setStyleSheet(sheet);

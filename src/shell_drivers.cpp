@@ -16,7 +16,7 @@ QWidget *DriverPackShell::listHeader(QVBoxLayout *box, const QString &icon, cons
                                      const QString &note, int count)
 {
     if (box->count())
-        box->addSpacing(qMax(0, 22 - box->spacing()));
+        box->addSpacing(qMax(0, 26 - box->spacing()));
     auto card = new GroupCard(box->parentWidget());
     auto group = new ClickRow(card);
     group->setObjectName(QStringLiteral("drpGroup"));
@@ -230,13 +230,12 @@ void DriverPackShell::buildDrivers(QWidget *page)
     auto body = pageBody(page, &box);
     // Keep the card width stable when an expansion first needs scrolling.
     page->findChild<QScrollArea *>()->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-    box->setContentsMargins(28, 18, 18, 30);
+    box->setContentsMargins(28, 0, 28, 30);
     box->setSpacing(10);
     QHBoxLayout *header;
     const auto groups = driverGroups();
     const int updates = groups[UpdateGroup].size(), missing = groups[MissingGroup].size();
-    auto hero = pageHero(page, QStringLiteral("wrench"),
-                         updates + missing ? readyText(updates, missing) : t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
+    auto hero = pageHero(page, updates + missing ? readyText(updates, missing) : t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
                          m_model, &header);
     auto suggested = action(t("Select recommended", "تحديد الموصى به"), hero);
     suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Theme::color("link", m_dark), 20));
@@ -259,10 +258,13 @@ void DriverPackShell::buildDrivers(QWidget *page)
             });
     if (m_driverFilter >= 0 && groups[m_driverFilter].isEmpty())
         m_driverFilter = -1;
-    // One card holds everything that chooses what the list shows: the states, the device types and the options.
-    auto filters = new GroupCard(body);
-    filters->setObjectName(QStringLiteral("driverFilterCard"));
-    auto toolbar = new QWidget(filters);
+    // The states of the devices and the options stand on the band under the title; the device types begin the content.
+    auto filters = new QWidget(body);
+    filters->setObjectName(QStringLiteral("driverFilters"));
+    auto filterRows = new QVBoxLayout(filters);
+    filterRows->setContentsMargins(0, 0, 0, 0);
+    filterRows->setSpacing(24);
+    auto toolbar = new SurfaceCard(filters);
     toolbar->setObjectName(QStringLiteral("viewOptionsPanel"));
     auto options = new QHBoxLayout(toolbar);
     options->setContentsMargins(20, 14, 16, 14);
@@ -391,10 +393,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     // The pressed button finishes its own event first.
     auto relist = [this]() { QTimer::singleShot(0, this, [this]() { refreshDrivers(); }); };
     // One tile for each device type; pressing it again brings the whole list back.
-    auto kindsPlace = new QWidget(filters);
-    auto kindsBox = new QVBoxLayout(kindsPlace);
-    kindsBox->setContentsMargins(8, 8, 8, 8);
-    auto kinds = new TileGrid(kindsPlace);
+    auto kinds = new TileGrid(filters);
     for (int i = 0; i < DeviceFamilies; ++i)
     {
         if (kindsListed[i].isEmpty())
@@ -417,11 +416,11 @@ void DriverPackShell::buildDrivers(QWidget *page)
                     relist();
                 });
     }
-    kinds->fit(m_pages->width() - 46 - 12 - 28);
-    kindsBox->addWidget(kinds);
+    kinds->fit(m_pages->width() - 56 - 9);
     auto band = new QWidget(filters);
     auto choices = new QHBoxLayout(band);
-    choices->setContentsMargins(8, 5, 6, 5);
+    choices->setContentsMargins(0, 0, 0, 20);
+    band->setProperty("pageBand", true);
     choices->setSpacing(12);
     auto chips = new ChipRow(band);
     auto chip = [&](const QString &icon, const QString &name, int count, int state)
@@ -450,7 +449,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     choices->addWidget(chips, 1);
     auto view = action(t("View options", "خيارات العرض"), band);
     view->setObjectName(QStringLiteral("viewOptions"));
-    view->setFixedHeight(38);
+    view->setFixedHeight(42);
     view->setIcon(VectorIcons::icon(QStringLiteral("sliders"), Theme::color("link", m_dark), 18));
     view->setIconSize(QSize(18, 18));
     connect(view, &QPushButton::clicked, this,
@@ -463,12 +462,13 @@ void DriverPackShell::buildDrivers(QWidget *page)
                     before->reveal(m_pages, 0);
             });
     choices->addWidget(view, 0, Qt::AlignTop);
-    filters->setHead(band);
-    filters->rows()->addWidget(kindsPlace);
-    filters->rows()->addWidget(toolbar);
+    filterRows->addWidget(band);
+    filterRows->addWidget(toolbar);
+    filterRows->addWidget(kinds);
     toolbar->setVisible(m_viewOptions);
     box->addWidget(filters);
-    box->addSpacing(12);
+    // The list is another part of the page, not one more row of the choices.
+    box->addSpacing(14);
     auto list = new QWidget(body);
     list->setObjectName(QStringLiteral("driverList"));
     fillDriverList(list);

@@ -34,6 +34,8 @@ QColor frameInk(bool dark);
 QColor frameColor(bool dark);
 // The blend of the main buttons and marks, and words on it.
 QColor fill(bool second,bool dark);
+// The one flat colour of chosen parts and main buttons.
+QColor flat(bool dark);
 QColor fillInk(bool dark);
 // Words on the large surface of the start page and of the page headers.
 QColor stageInk(bool dark);

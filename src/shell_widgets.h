@@ -41,7 +41,8 @@ inline QColor hoverVeil(bool dark, qreal amount, bool bright = false)
 inline void paintIconTile(QPainter *painter, const QRectF &area, const QString &icon, const QColor &tone, bool dark)
 {
     painter->setPen(Qt::NoPen);
-    painter->setBrush(Tone::wash(tone, dark));
+    // Colour is kept for what means something; a usual sign stands on the neutral shade.
+    painter->setBrush(tone == Tone::update() ? Theme::color("elevated", dark) : Tone::wash(tone, dark));
     painter->drawRoundedRect(area, area.width() * .28, area.width() * .28);
     const qreal side = area.width() * .52;
     VectorIcons::paint(painter, icon, QRectF(area.center().x() - side / 2, area.center().y() - side / 2, side, side),
@@ -332,7 +333,7 @@ class FilterChip : public QAbstractButton
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
         const QFontMetrics words(face(true));
-        return QSize(14 + (icon.isEmpty() ? 0 : 25) + words.width(text()) + 8 + words.width(count) + 16, 38);
+        return QSize(14 + (icon.isEmpty() ? 0 : 25) + words.width(text()) + 1 + 10 + words.width(count) + 15 + 10, 42);
     }
 
   protected:
@@ -353,34 +354,31 @@ class FilterChip : public QAbstractButton
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
-        // The chosen one is filled; the others stand plainly on the band of their card.
-        painter.setPen(Qt::NoPen);
-        if (isChecked())
-        {
-            painter.setBrush(Theme::modern() ? QBrush(Theme::mix(Theme::color("surface", dark), Tone::update(), dark ? .42 : .18))
-                                             : QBrush(softBlend(area, rtl, dark)));
-            painter.drawRoundedRect(area, 12, 12);
-        }
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(hoverVeil(dark, focused ? 1 : amount));
-        painter.drawRoundedRect(area, 12, 12);
-        const QColor ink = isChecked() ? Theme::modern() ? Tone::ink(Tone::update(), dark) : Theme::color("text", dark) : Theme::color("text", dark);
+        paintChoice(&painter, area, dark, isChecked(), focused ? 1 : amount);
+        const QColor ink = isChecked() ? Theme::fillInk(dark) : Theme::color("text", dark);
         int at = 14;
         auto place = [&](int size) { const int x = rtl ? width() - at - size : at; at += size; return x; };
         if (!icon.isEmpty())
         {
             VectorIcons::paint(&painter, icon, QRectF(place(17), (height() - 17) / 2., 17, 17),
-                               isChecked() ? ink : Theme::color("muted", dark));
+                               isChecked() ? ink : Theme::color("link", dark));
             at += 8;
         }
         const int wide = QFontMetrics(face(true)).width(text()) + 1, narrow = QFontMetrics(face(true)).width(count) + 1;
         painter.setFont(face(isChecked()));
         painter.setPen(ink);
         painter.drawText(QRect(place(wide), 0, wide, height()), Qt::AlignCenter, text());
-        at += 7;
+        // The number stands in its own small badge.
+        at += 10;
+        const QRect badge(place(narrow + 14), (height() - 22) / 2, narrow + 14, 22);
+        QColor wash = isChecked() ? ink : Theme::color("link", dark);
+        wash.setAlphaF(isChecked() ? .22 : dark ? .22 : .13);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(wash);
+        painter.drawRoundedRect(badge, 11, 11);
         painter.setFont(face(true));
-        painter.setPen(isChecked() ? ink : Theme::color("muted", dark));
-        painter.drawText(QRect(place(narrow), 0, narrow, height()), Qt::AlignCenter, count);
+        painter.setPen(ink);
+        painter.drawText(badge, Qt::AlignCenter, count);
     }
 };
 // A device type: its icon, name and what waits there. Pressing it shows only that type.
@@ -460,9 +458,12 @@ class KindTile : public QAbstractButton
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(chosen ? QBrush(accentBlend(area, rtl, dark))
-                                : QBrush(Theme::mix(Theme::color("surface", dark), Theme::color("elevated", dark), .55)));
+        painter.setBrush(chosen ? QBrush(Theme::flat(dark))
+                                : QBrush(Theme::color("surface", dark)));
+        if (!chosen)
+            painter.setPen(QPen(Theme::mix(Theme::color("border", dark), Theme::color("link", dark), .6 * amount), 1));
         painter.drawRoundedRect(area, 14, 14);
+        painter.setPen(Qt::NoPen);
         // Light and dark mark the chosen one quietly, like the open page in the menu.
         if (isChecked() && !chosen)
         {
@@ -665,7 +666,7 @@ class ChipRow : public QWidget, public SteadyPart
     {
         int x = 0, y = 0;
         const bool rtl = layoutDirection() == Qt::RightToLeft;
-        int tall = 38;
+        int tall = 42;
         for (auto chip : findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly))
         {
             const QSize size = chip->sizeHint().expandedTo(chip->minimumSize());
@@ -688,7 +689,7 @@ class ChipRow : public QWidget, public SteadyPart
         setObjectName(QStringLiteral("chipRow"));
         setMinimumWidth(200);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(38);
+        setFixedHeight(42);
     }
 
   protected:

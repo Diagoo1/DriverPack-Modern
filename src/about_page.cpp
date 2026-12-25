@@ -50,7 +50,7 @@ AboutPage::AboutPage(bool arabic,QWidget *parent):QWidget(parent),m_body(0){
 void AboutPage::setArabic(bool ar){
     auto t=[ar](const char *en,const char *arabic){return ar?QString::fromUtf8(arabic):QString::fromUtf8(en);};
     if(m_body){m_body->hide();m_body->deleteLater();}
-    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,22,28,30);box->setSpacing(16);
+    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,18,28,30);box->setSpacing(16);
     auto text=[ar](const QString &value,const char *name,QWidget *parent){QLabel *v=new QLabel(value,parent);v->setObjectName(QString::fromLatin1(name));v->setWordWrap(true);v->setAlignment(Qt::AlignAbsolute|(ar?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter);v->setTextFormat(Qt::PlainText);return v;};
     QWidget *developer=new DeveloperCard(body);QHBoxLayout *profile=new QHBoxLayout(developer);profile->setContentsMargins(30,27,30,27);profile->setSpacing(24);profile->addWidget(new DeveloperPortrait(developer),0,Qt::AlignVCenter);
     const bool dark=Theme::isDark(this);const QColor ink=Theme::stageInk(dark),note=Theme::stageNote(dark),link=Theme::color("link",dark);

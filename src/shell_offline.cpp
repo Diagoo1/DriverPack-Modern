@@ -40,7 +40,7 @@ void DriverPackShell::buildOffline(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     QHBoxLayout *heroLine;
-    auto hero = pageHero(page, QStringLiteral("layers"), t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"),
+    auto hero = pageHero(page, t("Your DriverPack Offline build", "مكتبتك من درايفر باك أوفلاين"),
                          t("Choose the driver categories to keep available without an Internet connection.",
                            "اختر فئات التعريفات التي تريد إتاحتها دون اتصال بالإنترنت."),
                          &heroLine);
