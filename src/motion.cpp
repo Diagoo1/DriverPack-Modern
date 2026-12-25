@@ -22,16 +22,11 @@ Environment environment() {
 #endif
     return e;
 }
-bool reduced(const QString &mode, const Environment &e) {
-    if (mode == QStringLiteral("full"))
-        return false;
-    if (mode == QStringLiteral("none"))
-        return true;
-    return e.oldWindows || e.battery || e.remote || e.disabledInWindows;
-}
-void apply(const QString &mode) {
-    qApp->setProperty("reduceMotion", reduced(mode, environment()));
-    qApp->setProperty("idleMotion", mode == QStringLiteral("full"));
+bool reduced(const Environment &e) { return e.oldWindows || e.remote || e.disabledInWindows; }
+void apply(bool always) {
+    const Environment e = environment();
+    qApp->setProperty("reduceMotion", !always && reduced(e));
+    qApp->setProperty("idleMotion", always || !(reduced(e) || e.battery));
 }
 bool allowed() { return !qApp->property("reduceMotion").toBool(); }
 bool idleAllowed() { return allowed() && qApp->property("idleMotion").toBool(); }

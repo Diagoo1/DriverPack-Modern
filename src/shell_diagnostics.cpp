@@ -2,6 +2,13 @@
 // DriverPackShell: the Security and Diagnostics pages.
 #include "shell_common.h"
 
+// Words on their own line of a card stand under its title.
+static QLabel *inCard(QLabel *label)
+{
+    label->setContentsMargins(15, 6, 15, 6);
+    return label;
+}
+
 void DriverPackShell::buildProtection(QWidget *page)
 {
     QVBoxLayout *box;
@@ -35,7 +42,7 @@ void DriverPackShell::buildProtection(QWidget *page)
             });
     command(QStringLiteral("spark"), Tone::update(), t("Disk Cleanup", "تنظيف القرص"),
             t("Free up disk space", "توفير مساحة على القرص"), [this]() { windowsTool(QStringLiteral("cleanmgr.exe")); });
-    command(QStringLiteral("apps"), QColor("#7c5ce6"), t("Uninstall programs", "إزالة البرامج"),
+    command(QStringLiteral("apps"), Tone::update(), t("Uninstall programs", "إزالة البرامج"),
             t("Remove what you do not use", "إزالة ما لا تستخدمه"), [this]()
             { windowsTool(QStringLiteral("control.exe"), QStringList() << QStringLiteral("appwiz.cpl")); });
     box->addLayout(commands);
@@ -58,7 +65,8 @@ void DriverPackShell::buildProtection(QWidget *page)
         item->setText(1, p.version);
         item->setText(2, p.publisher);
     }
-    box->addWidget(tree);
+    tree->setProperty("inCard", true);
+    groupRows(box)->addWidget(tree);
     // The table never scrolls inside the page: it shows a few rows, or all of them on request.
     enum { ShortList = 8 };
     auto showPrograms = [tree](bool all)
@@ -83,7 +91,7 @@ void DriverPackShell::buildProtection(QWidget *page)
                     toggle->setText(all ? less : more);
                     showPrograms(all);
                 });
-        box->addWidget(toggle, 0, Qt::AlignHCenter);
+        groupRows(box)->addWidget(toggle, 0, Qt::AlignHCenter);
     }
     auto securityHeader = listHeader(box, QStringLiteral("shield"), Tone::good(),
                                      t("Important security software", "برامج الحماية المتاحة"),
@@ -263,7 +271,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 : klass.contains(QStringLiteral("Battery"))  ? QStringLiteral("battery")
                                                              : QStringLiteral("chip");
             header->setSpacing(12);
-            header->addWidget(new IconTile(symbol, Tone::device(symbol), card, 38));
+            header->addWidget(new IconTile(symbol, Tone::update(), card, 38));
             auto title = copy(caption, card, "section");
             title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:18px;font-weight:700;")));
             title->setWordWrap(false);
@@ -468,21 +476,21 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             const auto log = m_hardwareData.value(QStringLiteral("eventLog")).toObject();
             section(box, t("Daily and weekly errors", "الأخطاء اليومية والأسبوعية"));
             if (log.contains(QStringLiteral("error")))
-                box->addWidget(copy(t("System event log is unavailable. Windows error: %1",
+                groupRows(box)->addWidget(inCard(copy(t("System event log is unavailable. Windows error: %1",
                                       "سجل أحداث النظام غير متاح. خطأ ويندوز: %1")
                                         .arg(log.value(QStringLiteral("error")).toInt()),
-                                    body, "caption"));
+                                    body, "caption")));
             else
             {
-                box->addWidget(
+                groupRows(box)->addWidget(inCard(
                     copy(t("Last 24 hours: %1 · Last 7 days: %2", "آخر 24 ساعة: %1 · آخر 7 أيام: %2")
                              .arg(log.value(QStringLiteral("last24Hours")).toInt())
                              .arg(log.value(QStringLiteral("last7Days")).toInt()),
-                         body));
+                         body)));
                 if (log.value(QStringLiteral("boundedRead")).toBool())
-                    box->addWidget(copy(t("Counts cover the bounded portion read from the System log.",
+                    groupRows(box)->addWidget(inCard(copy(t("Counts cover the bounded portion read from the System log.",
                                           "الأعداد تخص الجزء المقروء ضمن حدود سجل النظام."),
-                                        body, "caption"));
+                                        body, "caption")));
                 auto table = new ProjectTable(body);
                 table->setRootIsDecorated(false);
                 table->setHeaderLabels(QStringList() << t("Time", "الوقت") << t("Source", "المصدر")
@@ -497,7 +505,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                     row->setText(2, QString::number(event.value(QStringLiteral("eventId")).toInt()));
                 }
                 table->setMinimumHeight(220);
-                box->addWidget(table);
+                table->setProperty("inCard", true);
+                groupRows(box)->addWidget(table);
             }
         }
         if (block == 4)
@@ -516,7 +525,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 row->setText(2, installed.publisher);
             }
             table->setMinimumHeight(480);
-            box->addWidget(table);
+            table->setProperty("inCard", true);
+            groupRows(box)->addWidget(table);
         }
         if (block == 0 || block == 2 || block == 3)
             box->addStretch();

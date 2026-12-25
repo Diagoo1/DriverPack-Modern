@@ -989,8 +989,6 @@
     "Wait for the current operation to finish, then check again.": "انتظر انتهاء العملية الحالية ثم أعد الفحص.",
     "Follow Windows theme automatically": "اتباع ثيم ويندوز تلقائيًا",
     "Uses the Windows 10/11 app theme. Older Windows defaults to light. Manual toggles turn automatic mode off.": "يتبع ثيم التطبيقات في ويندوز 10 و11. الإصدارات الأقدم تبدأ بالفاتح. التبديل اليدوي يلغي الوضع التلقائي.",
-    "Switch to light mode": "التبديل إلى الوضع الفاتح",
-    "Switch to dark mode": "التبديل إلى الوضع الداكن",
     "Elapsed": "المنقضي",
     "Total elapsed: %1": "الوقت الإجمالي: %1",
     "Measured processing time; waiting in the queue is excluded.": "وقت المعالجة المقاس؛ لا يشمل الانتظار في القائمة.",
@@ -1015,7 +1013,6 @@
     "PC diagnostics and configuring": "تشخيص الكمبيوتر وإعداده",
     "Driver toolkits": "أدوات التعريفات",
     "System restore point": "نقطة استعادة النظام",
-    "Version: ": "الإصدار: ",
     "Video card": "كارت شاشة",
     "Install": "تثبيت",
     "Download parameters": "خيارات التنزيل",
@@ -1113,10 +1110,8 @@
     "Show or hide driver versions": "عرض إصدارات التعريف أو إخفاؤها",
     "System device": "جهاز نظام",
     "Software component": "مكوّن برمجي",
-    "Date: ": "التاريخ: ",
     "Minimum Windows build: ": "الحد الأدنى لبناء ويندوز: ",
     "[Not downloaded]": "[غير محمّل]",
-    "Priority derived from DriverPack's catalog rank, not a safety rating.": "أولوية مشتقة من ترتيب كتالوج درايفر باك وليست تقييم أمان.",
     "Rollback": "إرجاع لإصدار أقدم",
     "Driver actions": "إجراءات التعريف",
     "Driver information": "معلومات التعريف",
@@ -1630,8 +1625,11 @@
     "Updates: %1 · selected: %2": "التحديثات: %1 · المحدد: %2",
     "Updates: %1": "التحديثات: %1",
     "Devices: %1": "الأجهزة: %1",
-    "Tile colors": "ألوان البلاطات",
-    "The colors of pages and device types. Text on them always stays readable.": "ألوان الصفحات وأنواع الأجهزة. الكلام فوقها يظل واضحًا دائمًا."
+    "Modern Color": "مودرن كلر",
+    "Choose colors…": "اختيار الألوان…",
+    "Not suitable": "غير مناسب",
+    "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "مودرن كلر يضع لون البرنامج على الإطار والصفحات. الفاتح والداكن محايدان كما في ويندوز.",
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "لون واحد أو تدرّج للأزرار والعلامات، وللإطار كله في مودرن كلر."
   },
   "driverpackLiteralLabels": 31
 }

@@ -13,6 +13,8 @@ namespace shellui
 {
 class LaptopArt;
 }
+class ShellFrame;
+class Curtain;
 class EngineBridge;
 class ToolsDrawer;
 class QSettings;
@@ -119,9 +121,13 @@ class DriverPackShell : public QWidget
     void toolAction(const QString &);
     void applyMotion();
     void loadColors();
-    void saveTile(int kind, const QString &color);
     void saveAccent(const QString &start, const QString &end);
-    void setDark(const QString &);
+    // light, dark, system or modern (the colours of the program on the frame and the pages).
+    void setLook(const QString &);
+    void lookMenu(QWidget *button);
+    void openPalette();
+    // The old page as a picture that fades away; 0 where nothing moves.
+    Curtain *curtain(QWidget *whole = 0);
     void refreshThemedPages();
     bool compact() const;
     void refreshHardware();
@@ -148,7 +154,11 @@ class DriverPackShell : public QWidget
     static QVBoxLayout *groupRows(QVBoxLayout *);
     QWidget *pageHero(QWidget *page, const QString &icon, const QString &title, const QString &note, QHBoxLayout **line);
     void programRow(QVBoxLayout *, int, bool toolkit = false);
-    void driverRow(QVBoxLayout *, int, int candidate = -1);
+    void driverRow(QVBoxLayout *, int);
+    // One version of an opened driver: a line of a small table.
+    void versionRow(QVBoxLayout *, int row, int candidate);
+    QPushButton *driverMenu(QWidget *line, int row, int candidate);
+    void watchTick(QAbstractButton *tick, int row, int candidate);
     // One flat card: icon, title, a short note and the controls at the end.
     QWidget *settingRow(QVBoxLayout *, const QString &icon, const QString &title, const QString &note,
                         const QList<QWidget *> &controls);
@@ -161,7 +171,7 @@ class DriverPackShell : public QWidget
     int m_driverFilter = -1;
     int m_deviceFilter = -1;
     bool m_narrow = false;
-    bool m_viewOptions = false;
+    bool m_viewOptions = false, m_covered = false;
     bool m_downloadOnly = false, m_resultDownloadOnly = false, m_restoreFailed = false, m_restoreSkipped=false;
     sdiomodern::InstallPlan m_activeInstallPlan;
     bool m_cancelSoftware = false, m_softwareOnly = false, m_setupStopped = false;
@@ -200,8 +210,9 @@ class DriverPackShell : public QWidget
     QMap<QString, int> m_resultRows;
     QStringList m_resultNames;
     bool m_resultFailed = false;
-    QStackedWidget *m_root, *m_pages;
-    QWidget *m_header, *m_side, *m_start, *m_expert, *m_loading, *m_install, *m_final;
+    ShellFrame *m_expert = 0;
+    QStackedWidget *m_root = 0, *m_pages = 0;
+    QWidget *m_header, *m_side, *m_start, *m_loading, *m_install, *m_final;
     QHBoxLayout *m_headerLayout;
     QPlainTextEdit *m_loadDetail;
     QLabel *m_loadHeading;

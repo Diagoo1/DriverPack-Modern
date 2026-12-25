@@ -23,6 +23,7 @@
 #include "theme.h"
 #include "tools_drawer.h"
 #include "title_bar.h"
+#include "shell_frame.h"
 #include "sidebar.h"
 #include "searchable_language_combo.h"
 #include "ui_elements.h"
@@ -339,8 +340,9 @@ class ProjectTable : public QTreeWidget
         const bool dark = Theme::isDark(this);
         if (selected || hovered)
         {
-            painter->setBrush(selected ? (dark ? Theme::tint(QColor("#175c72")) : Theme::tint(QColor("#cdece8")))
-                                       : (dark ? Theme::tint(QColor("#22404f")) : Theme::tint(QColor("#f4faf9"))));
+            const QColor card = Theme::color("surface", dark);
+            painter->setBrush(selected ? Theme::mix(card, Theme::color("accent"), dark ? .34 : .13)
+                                       : Theme::mix(card, Theme::color("elevated", dark), .6));
             painter->drawRoundedRect(face, 10, 10);
         }
         else
@@ -838,6 +840,7 @@ class DriverAlternatives : public QWidget
     }
 
   public:
+    enum { Side = 9, Under = 9 };
     std::function<void()> populate;
     explicit DriverAlternatives(QWidget *parent)
         : QWidget(parent), animation(this), content(new QWidget(this))
@@ -845,7 +848,7 @@ class DriverAlternatives : public QWidget
         setObjectName(QStringLiteral("driverAlternatives"));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setFixedHeight(0);
-        animation.setDuration(150);
+        animation.setDuration(200);
         animation.setEasingCurve(QEasingCurve::OutCubic);
         connect(&animation, &QVariantAnimation::valueChanged, this,
                 [this](const QVariant &v) { setFixedHeight(v.toInt()); });
@@ -860,17 +863,22 @@ class DriverAlternatives : public QWidget
     bool isAnimating() const { return animation.state() == QAbstractAnimation::Running; }
 
   protected:
-    // A sunken panel under the device, so its versions never read as separate devices.
+    // A sunken table under the device: one panel over the whole width, thin lines between versions.
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         if (height() < 12)
             return;
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        painter.setPen(QPen(Theme::color("border", Theme::isDark(this)), 1));
-        painter.setBrush(Theme::color("background", Theme::isDark(this)));
-        painter.drawRoundedRect(QRectF(rect()).adjusted(rtl ? 6.5 : 42.5, .5, rtl ? -42.5 : -6.5, -4.5), 12, 12);
+        const bool dark = Theme::isDark(this);
+        painter.setPen(QPen(Theme::color("border", dark), 1));
+        painter.setBrush(Theme::mix(Theme::color("surface", dark), Theme::color("background", dark), .6));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(Side + .5, .5, -Side - .5, -Under - .5), 12, 12);
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        for (int i = 1; content->layout() && i < content->layout()->count(); ++i)
+            if (auto part = content->layout()->itemAt(i)->widget())
+                if (part->y() < height() - Under)
+                    painter.drawLine(Side + 1, part->y() - 2, width() - Side - 2, part->y() - 2);
     }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
@@ -1361,7 +1369,7 @@ class PageHero : public QWidget
         QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
         policy.setHeightForWidth(true);
         setSizePolicy(policy);
-        sign = new IconTile(icon, Tone::page(icon), this, 48);
+        sign = new IconTile(icon, Tone::update(), this, 48);
     }
     IconTile *emblem() const { return sign; }
     void setLines(QHBoxLayout *title, QHBoxLayout *under)

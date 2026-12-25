@@ -85,7 +85,7 @@ void DriverPackShell::installationPage()
         for (const auto &e : m_catalog->entries())
             if (e.device.instanceId == it.key())
                 symbol = deviceIcon(e.device.deviceClass);
-        item->setIcon(0, VectorIcons::icon(symbol, Tone::ink(Tone::device(symbol), m_dark), 20));
+        item->setIcon(0, VectorIcons::icon(symbol, Tone::ink(Tone::update(), m_dark), 20));
         m_installItemMap.insert(it.key(), item);
     }
     box->addWidget(m_installItems, 1);
@@ -229,7 +229,7 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
             const auto &candidate = entry.candidates[entry.chosenCandidate];
             const bool older = candidate.statusBits & 0x80u, again = isReinstallCandidate(entry, entry.chosenCandidate);
             const QString symbol = deviceIcon(entry.device.deviceClass);
-            add(symbol, Tone::device(symbol), entry.device.name,
+            add(symbol, Tone::update(), entry.device.name,
                 entry.installedDriverPresent && !entry.device.driverVersion.isEmpty()
                     ? t("%1 → %2", "%1 ← %2").arg(ltr(entry.device.driverVersion), ltr(candidate.version))
                     : ltr(candidate.version),
@@ -243,7 +243,7 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
         }
     for (const auto &p : m_programs)
         if (software.contains(p.id))
-            add(QStringLiteral("apps"), QColor("#7c5ce6"), p.name,
+            add(QStringLiteral("apps"), Tone::update(), p.name,
                 t("Opens its own setup window for you to complete.", "يفتح نافذة التثبيت الخاصة به لتكملها بنفسك."),
                 t("Program", "برنامج"), Tone::quiet());
     list->addStretch(1);

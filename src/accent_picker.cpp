@@ -28,13 +28,13 @@ class ColorTile : public QAbstractButton {
 public:
     ColorTile(const QString &start,const QString &end,bool circle,QWidget *parent):QAbstractButton(parent),first(start),second(end),m_circle(circle){
         setCheckable(true);setProperty("ownHover",true);setCursor(Qt::PointingHandCursor);setFixedSize(circle?QSize(40,40):QSize(66,40));setObjectName(QStringLiteral("colorTile"));}
-    QString first,second;QColor original;
+    QString first,second;
 protected:
     void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE{
         QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const qreal inset=(underMouse() || hasFocus()) && !isChecked()?2.5:4;const QRectF area=QRectF(rect()).adjusted(inset,inset,-inset,-inset);const qreal radius=m_circle?area.height()/2:9;
-        fillBlend(&p,area,radius,first.isEmpty() && original.isValid()?original.name():first,second);
+        fillBlend(&p,area,radius,first,second);
         if(isChecked()){p.setBrush(Qt::NoBrush);p.setPen(QPen(Theme::color("text",Theme::isDark(this)),2));p.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),radius+3,radius+3);}
-        if(isChecked())VectorIcons::paint(&p,QStringLiteral("check"),QRectF(area.center()-QPointF(8,8),QSizeF(16,16)),original.isValid()?Theme::inkFor(first.isEmpty()?original:QColor(first)):QColor(Qt::white));
+        if(isChecked())VectorIcons::paint(&p,QStringLiteral("check"),QRectF(area.center()-QPointF(8,8),QSizeF(16,16)),Qt::white);
     }
     void enterEvent(QEvent *e) Q_DECL_OVERRIDE{update();QAbstractButton::enterEvent(e);}
     void leaveEvent(QEvent *e) Q_DECL_OVERRIDE{update();QAbstractButton::leaveEvent(e);}
@@ -66,15 +66,9 @@ AccentPicker::AccentPicker(QWidget *parent):QAbstractButton(parent){
     setObjectName(QStringLiteral("accentPicker"));setCursor(Qt::PointingHandCursor);setAttribute(Qt::WA_Hover);setProperty("ownHover",true);setFixedSize(sizeHint());
     connect(this,&QAbstractButton::clicked,this,[this](){openPanel();});
 }
-QColor AccentPicker::first()const{return m_original.isValid()?m_original:Theme::defaultAccent(false);}
 void AccentPicker::setChoice(const QString &start,const QString &end){m_start=start;m_end=end;update();}
 void AccentPicker::choose(const QString &start,const QString &end){if(start==m_start && end==m_end)return;setChoice(start,end);emit chosen(start,end);}
 void AccentPicker::paintEvent(QPaintEvent*){
-    if(m_original.isValid()){
-        QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.setPen(Qt::NoPen);const QColor fill=m_start.isEmpty()?m_original:QColor(m_start);
-        const bool lit=underMouse() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange));p.setBrush(lit?Theme::mix(fill,Qt::white,.25):fill);p.drawRoundedRect(QRectF(rect()).adjusted(2,0,-2,0),12,12);
-        VectorIcons::paint(&p,QStringLiteral("edit"),QRectF(width()/2.-8,height()/2.-8,16,16),Theme::inkFor(fill));return;
-    }
     paintDropField(this,underMouse() || isDown());
     QPainter p(this);p.setRenderHint(QPainter::Antialiasing);
     fillBlend(&p,QRectF(layoutDirection()==Qt::RightToLeft?34:12,10,width()-46,20),6,m_start,m_end);
@@ -82,15 +76,13 @@ void AccentPicker::paintEvent(QPaintEvent*){
 QWidget *AccentPicker::openPanel(){
     static const char *const colors[]={"#5CC8FF","#3B82F6","#6366F1","#8B5CF6","#D946EF","#EC4899","#F43F5E","#FB923C","#D4AF37","#22C55E","#14B8A6","#94A3B8"};
     static const char *const blends[][2]={{"",""},{"#5CCBEA","#3B9EE5"},{"#22D3EE","#4ADE80"},{"#5CC8FF","#8B5CF6"},{"#8B5CF6","#EC4899"},{"#F43F5E","#FB923C"},{"#3B82F6","#14B8A6"},{"#D4AF37","#EF4444"},{"#6366F1","#22D3EE"},{"#94A3B8","#475569"},{"#EC4899","#FBBF24"},{"#5EEAD4","#6366F1"}};
-    static const char *const soft[]={"","#B9E6D3","#D3CFF6","#F7CFDD","#FBDC9F","#C3DEF6","#F6C9B8","#D9E8A8","#B5E3EA","#E9C8F0","#E0D7C8","#CFD6DE"};
-    const bool single=m_original.isValid();const QColor original=first();
     RoundedPanel *panel=new RoundedPanel(window());connect(panel,&QObject::destroyed,this,&AccentPicker::panelClosed);panel->setAttribute(Qt::WA_DeleteOnClose);panel->setObjectName(QStringLiteral("accentPanel"));
     panel->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);panel->setLayoutDirection(layoutDirection());
     const auto restyle=[panel,this](){panel->setProperty("darkMode",Theme::isDark(this));panel->setStyleSheet(Theme::styleSheet(Theme::isDark(this)));};restyle();
     QVBoxLayout *body=new QVBoxLayout(panel);body->setContentsMargins(18,14,18,16);body->setSpacing(10);
     const auto title=[&](const QString &text){QLabel *label=new QLabel(text,panel);label->setObjectName(QStringLiteral("settingTitle"));body->addWidget(label);};
     QGridLayout *plain=new QGridLayout,*mixed=new QGridLayout;plain->setHorizontalSpacing(12);plain->setVerticalSpacing(8);mixed->setHorizontalSpacing(8);mixed->setVerticalSpacing(8);
-    if(!single){title(t("Blends","تدرّجات"));body->addLayout(mixed);}title(t("Suggested colors","ألوان مقترحة"));body->addLayout(plain);
+    title(t("Blends","تدرّجات"));body->addLayout(mixed);title(t("Suggested colors","ألوان مقترحة"));body->addLayout(plain);
     QList<ColorTile*> *tiles=new QList<ColorTile*>;connect(panel,&QObject::destroyed,[tiles](){delete tiles;});
 
     QWidget *own=new QWidget(panel);QVBoxLayout *ownBox=new QVBoxLayout(own);ownBox->setContentsMargins(0,0,0,0);ownBox->setSpacing(10);
@@ -107,18 +99,14 @@ QWidget *AccentPicker::openPanel(){
         {QSignalBlocker quiet(blend);blend->setMotionEnabled(false);blend->setChecked(two);blend->setPosition(two?1.0:0.0);}
         firstEnd->setVisible(two);secondEnd->setVisible(two);
         firstEnd->setObjectName(draft->second?QStringLiteral("outlineButton"):QStringLiteral("primaryButton"));secondEnd->setObjectName(draft->second?QStringLiteral("primaryButton"):QStringLiteral("outlineButton"));firstEnd->update();secondEnd->update();
-        const QColor now=draft->start.isEmpty()?original:QColor(draft->second?draft->end:draft->start);field->setColor(now);if(!hex->hasFocus())hex->setText(now.name().toUpper());
+        const QColor now=draft->start.isEmpty()?Theme::defaultAccent(false):QColor(draft->second?draft->end:draft->start);field->setColor(now);if(!hex->hasFocus())hex->setText(now.name().toUpper());
     };
     const auto apply=[=](){choose(draft->start,draft->end);restyle();show();panel->update();};
     connect(later,&QTimer::timeout,panel,apply);
-    const auto edit=[=](const QColor &c){if(draft->start.isEmpty()){draft->start=original.name().toUpper();}(draft->second?draft->end:draft->start)=c.name().toUpper();if(!hex->hasFocus())hex->setText(c.name().toUpper());if(!later->isActive())later->start();};
-    const auto add=[&](QGridLayout *grid,int index,int columns,const QString &start,const QString &end,bool circle){ColorTile *tile=new ColorTile(start,end,circle,panel);if(single)tile->original=original;tile->setAccessibleName((circle?t("Color %1","لون %1"):t("Blend %1","تدرّج %1")).arg(index+1));if(start.isEmpty())tile->setToolTip(t("Original colors","الألوان الأصلية"));*tiles<<tile;grid->addWidget(tile,index/columns,index%columns,Qt::AlignCenter);connect(tile,&QAbstractButton::clicked,panel,[=](){draft->start=tile->first;draft->end=tile->second;hex->clearFocus();apply();});};
-    if(single){two->hide();blend->hide();}else for(int i=0;i<12;++i)add(mixed,i,4,QLatin1String(blends[i][0]),QLatin1String(blends[i][1]),false);
-    for(int i=0;i<12;++i){
-        // The original is already the first choice; another soft colour takes its second place.
-        const bool twice=single && i && QColor(QLatin1String(soft[i]))==original;
-        add(plain,i,6,twice?QStringLiteral("#BFE0AE"):QString(QLatin1String((single?soft:colors)[i])),QString(),true);
-    }
+    const auto edit=[=](const QColor &c){if(draft->start.isEmpty()){draft->start=Theme::defaultAccent(false).name().toUpper();}(draft->second?draft->end:draft->start)=c.name().toUpper();if(!hex->hasFocus())hex->setText(c.name().toUpper());if(!later->isActive())later->start();};
+    const auto add=[&](QGridLayout *grid,int index,int columns,const QString &start,const QString &end,bool circle){ColorTile *tile=new ColorTile(start,end,circle,panel);tile->setAccessibleName((circle?t("Color %1","لون %1"):t("Blend %1","تدرّج %1")).arg(index+1));if(start.isEmpty())tile->setToolTip(t("Original colors","الألوان الأصلية"));*tiles<<tile;grid->addWidget(tile,index/columns,index%columns,Qt::AlignCenter);connect(tile,&QAbstractButton::clicked,panel,[=](){draft->start=tile->first;draft->end=tile->second;hex->clearFocus();apply();});};
+    for(int i=0;i<12;++i)add(mixed,i,4,QLatin1String(blends[i][0]),QLatin1String(blends[i][1]),false);
+    for(int i=0;i<12;++i)add(plain,i,6,QLatin1String(colors[i]),QString(),true);
     ActionButton *open=new ActionButton(t("Choose your own color","اختر لونك بنفسك"),panel);open->setObjectName(QStringLiteral("accentOwn"));body->addWidget(open);body->addWidget(own);own->hide();
     const auto place=[=](){panel->adjustSize();const QRect screen=QApplication::desktop()->availableGeometry(this);const QSize size=panel->size();const QPoint corner=mapToGlobal(QPoint(0,0));const QMargins gutter=panel->contentsMargins();int x=layoutDirection()==Qt::RightToLeft?corner.x()-gutter.left():corner.x()+width()-size.width()+gutter.right();int y=corner.y()+height()+4-gutter.top();if(y+size.height()>screen.bottom())y=corner.y()-size.height()-4+gutter.bottom();panel->move(qBound(screen.left()+4,x,qMax(screen.left()+4,screen.right()-size.width()-4)),qBound(screen.top()+4,y,qMax(screen.top()+4,screen.bottom()-size.height()-4)));};
     connect(open,&QPushButton::clicked,panel,[=](){own->setVisible(!own->isVisible());place();});

@@ -32,7 +32,7 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, con
     bool oneOnly = !rows.isEmpty();
     for (int index : rows)
         oneOnly = oneOnly && m_programs[index].category == QStringLiteral("Antivirus");
-    auto header = listHeader(box, icon, QColor("#7c5ce6"), title,
+    auto header = listHeader(box, icon, Tone::update(), title,
                              oneOnly ? t("Choose one; two antivirus programs slow each other down",
                                          "اختر واحدًا فقط؛ وجود برنامجين للحماية معًا يبطئ الجهاز")
                                      : QString(),
@@ -63,8 +63,7 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, con
     all->setProperty("softwareIds", ids);
     all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
     auto headerLine = static_cast<QHBoxLayout *>(header->layout());
-    // Above the check boxes of the rows.
-    headerLine->setContentsMargins(UiLanguage::isRtl() ? 4 : 21, 12, UiLanguage::isRtl() ? 21 : 4, 0);
+    // Above the check boxes of the rows, with the same space after it.
     headerLine->setSpacing(14);
     headerLine->insertWidget(0, all);
     connect(all, &QCheckBox::clicked, this,

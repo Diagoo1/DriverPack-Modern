@@ -2,6 +2,8 @@
 // DriverPackShell: the Offline page and package downloads.
 #include "shell_transfer.h"
 
+enum { RowPad = 15 };
+
 QStringList DriverPackShell::neededPackages() const
 {
     QStringList packages;
@@ -81,10 +83,9 @@ void DriverPackShell::buildOffline(QWidget *page)
     connect(download, &QPushButton::clicked, this, [this]() { downloads(true); });
     listHeader(box, QStringLiteral("sliders"), Tone::update(), t("Download parameters", "خيارات التنزيل"),
                t("The size above follows your choice", "الحجم بالأعلى يتغير حسب اختيارك"), 0);
-    auto categoryCard = new SurfaceCard(body);
-    categoryCard->setProperty("tone", QStringLiteral("blue"));
+    auto categoryCard = new QWidget(body);
     auto categories = new QGridLayout(categoryCard);
-    categories->setContentsMargins(24, 22, 24, 22);
+    categories->setContentsMargins(RowPad, 16, RowPad, 16);
     categories->setHorizontalSpacing(14);
     categories->setVerticalSpacing(24);
     const char *en[] = {"Programs",     "Chipset",      "Monitor",     "TV-Tuner",     "Video card",
@@ -106,12 +107,12 @@ void DriverPackShell::buildOffline(QWidget *page)
                 });
         categories->addWidget(c, i % 4, i / 4);
     }
-    box->addWidget(categoryCard);
-    listHeader(box, QStringLiteral("storage"), Tone::warning(), t("Local library", "المكتبة المحلية"),
+    groupRows(box)->addWidget(categoryCard);
+    listHeader(box, QStringLiteral("storage"), Tone::update(), t("Local library", "المكتبة المحلية"),
                t("The folder used for matching and installation", "المجلد المستخدم في المطابقة والتثبيت"), 0);
-    auto libraryCard = new SurfaceCard(body);
+    auto libraryCard = new QWidget(body);
     auto libraryBox = new QVBoxLayout(libraryCard);
-    libraryBox->setContentsMargins(24, 20, 24, 24);
+    libraryBox->setContentsMargins(RowPad, 14, RowPad, 16);
     libraryBox->setSpacing(8);
     auto location = copy(QDir::toNativeSeparators(m_library), libraryCard, "heading");
     location->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -143,7 +144,7 @@ void DriverPackShell::buildOffline(QWidget *page)
         libraryCard, "caption"));
     libraryBox->addSpacing(8);
     libraryBox->addWidget(commands);
-    box->addWidget(libraryCard);
+    groupRows(box)->addWidget(libraryCard);
     box->addWidget(copy(t("The catalog may contain archives without a matching standalone database. A "
                           "library becomes ready only after its compatible index is available.",
                           "قد يحتوي كتالوج التنزيل أرشيفات دون قاعدة بيانات مستقلة مطابقة. تصبح المكتبة "

@@ -29,7 +29,7 @@ signals:
     void menuRequested();
     void sidebarRequested();
     void refreshRequested();
-    void themeRequested(bool dark);
+    void appearanceRequested(QWidget *button);
 
 protected:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;

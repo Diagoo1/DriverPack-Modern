@@ -62,7 +62,13 @@ protected:
 };
 
 // The deep, softly lit surface behind page headers, the start page and the loading screens.
-void paintStage(QPainter *painter,const QRectF &area,qreal radius,bool mirrored);
+// "shade" is how much of the colours is given to the dark.
+void paintStage(QPainter *painter,const QRectF &area,qreal radius,bool mirrored,qreal shade=.42);
+// The frame of the main window: the plain page colour, or one blend over the title bar and the menu.
+QBrush frameBrush(const QWidget *part);
+void paintFrame(QPainter *painter,const QWidget *part);
+// The blend of the main buttons.
+QLinearGradient accentBlend(const QRectF &area,bool mirrored);
 // A laptop with a ring on its screen. The ring starts at "from" and covers "span", both parts of a
 // whole turn; the words stand inside it, or a check mark when they are empty and the ring is full.
 void paintLaptop(QPainter *painter,const QRectF &area,qreal from,qreal span,const QString &words);

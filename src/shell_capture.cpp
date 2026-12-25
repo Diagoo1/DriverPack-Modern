@@ -53,9 +53,10 @@ int DriverPackShell::capture(const QString &folder)
         {
             const Motion::Environment idle = {false, false, false, false}, battery = {false, true, false, false},
                                       xp = {true, false, false, false};
-            const QString calm = QStringLiteral("calm"), full = QStringLiteral("full"), none = QStringLiteral("none");
-            if (Motion::reduced(calm, idle) || !Motion::reduced(calm, battery) || !Motion::reduced(calm, xp) ||
-                Motion::reduced(full, battery) || !Motion::reduced(none, idle))
+            // A laptop on battery keeps its transitions; only Windows itself switches them off.
+            const Motion::Environment first = {false, false, true, false}, second = {false, false, false, true};
+            if (Motion::reduced(idle) || Motion::reduced(battery) || !Motion::reduced(xp) || !Motion::reduced(first) ||
+                !Motion::reduced(second))
                 return 178;
         }
         QJsonObject progressProof;progressProof.insert(QStringLiteral("realValueImmediately"),1000);progressProof.insert(QStringLiteral("firstVisualSample"),first);progressProof.insert(QStringLiteral("secondVisualSample"),second);progressProof.insert(QStringLiteral("retargetContinuous"),true);progressProof.insert(QStringLiteral("hiddenAndReducedMotionSnap"),true);QFile proof(QDir(folder).filePath(QStringLiteral("progress-animation-checks.json")));if(proof.open(QIODevice::WriteOnly))proof.write(QJsonDocument(progressProof).toJson());delete probe;
@@ -301,6 +302,64 @@ int DriverPackShell::capture(const QString &folder)
             for(int wait=0;wait<100 && ((m_side->width()<100)!=wasCompact);++wait)events(20);
             if ((m_side->width() < 100) != wasCompact || !m_nav.value(0)->isChecked())
                 return 59;
+            // The menu slides from one width to the other while the page beside it is laid out only once.
+            {
+                while (m_expert->isMoving())
+                    events(20);
+                const bool closed = m_side->width() < 100;
+                toggleSidebar();
+                const QRect settledPage = m_pages->geometry();
+                int last = m_side->width(), steps = 0;
+                for (int frame = 0; frame < 120 && m_expert->isMoving(); ++frame)
+                {
+                    events(12);
+                    const int now = m_side->width();
+                    if ((closed ? now < last : now > last) || m_pages->geometry() != settledPage)
+                        return 240;
+                    if (now != last && ++steps == 2)
+                        grab().save(QDir(folder).filePath(QStringLiteral("menu-moving.png")));
+                    last = now;
+                }
+                if (steps < 2 || m_expert->isMoving() || settledPage.width() + m_side->width() != m_expert->width())
+                    return 240;
+                grab().save(QDir(folder).filePath(QStringLiteral("menu-moved.png")));
+                toggleSidebar();
+                while (m_expert->isMoving())
+                    events(20);
+                // Another page fades in and leaves nothing above it.
+                setProperty("pageMotion", true);
+                expert(1);
+                QPointer<QWidget> cover = m_expert->findChild<QWidget *>(QStringLiteral("curtain"));
+                events(110);
+                grab().save(QDir(folder).filePath(QStringLiteral("page-moving.png")));
+                for (int wait = 0; wait < 60 && cover; ++wait)
+                    events(20);
+                const bool seen = steps && !cover && !m_expert->findChild<QWidget *>(QStringLiteral("curtain"));
+                setProperty("pageMotion", false);
+                if (!seen || m_pages->currentIndex() != 1)
+                    return 242;
+                expert(0);
+                events(60);
+                // Two changes of the header phrase at once, as after a busy moment, must not touch a deleted effect.
+                auto phrases = findChild<TitleBar *>()->findChild<QTimer *>(QStringLiteral("headerPhraseTimer"));
+                if (!phrases)
+                    return 243;
+                auto phrase = findChild<TitleBar *>()->findChild<QLabel *>(QStringLiteral("headerStatus"));
+                for (int wait = 0; wait < 40 && phrase->graphicsEffect(); ++wait)
+                    events(20);
+                if (Motion::idleAllowed() && Motion::onScreen(phrase))
+                {
+                    QMetaObject::invokeMethod(phrases, "timeout");
+                    QPointer<QObject> fading = phrase->graphicsEffect();
+                    QMetaObject::invokeMethod(phrases, "timeout");
+                    if (!fading)
+                        return 243;
+                    for (int wait = 0; wait < 60 && phrase->graphicsEffect(); ++wait)
+                        events(20);
+                    if (phrase->graphicsEffect())
+                        return 243;
+                }
+            }
             QFile timing(QDir(folder).filePath(QStringLiteral("interaction-check.json")));
             if (timing.open(QIODevice::WriteOnly))
             {
@@ -443,45 +502,22 @@ int DriverPackShell::capture(const QString &folder)
         events(200);
         if (panel || !findChild<AccentPicker *>() || m_page != 5)
             return 206;
-        for (int dark = 1; dark >= 0; --dark)
+        for (const QString &look : {QStringLiteral("dark"), QStringLiteral("light"), QStringLiteral("modern")})
         {
-            setDark(dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            setLook(look);
+            // Light and dark are the neutral ones in every colour; only Modern Color takes it.
+            const QColor page = Theme::color("background", m_dark);
+            if (Theme::modern() != (look == QStringLiteral("modern")) || (page.hsvSaturation() == 0) == Theme::modern())
+                return 241;
             for (int page : {5, 0, 1})
             {
                 expert(page);
                 events(120);
-                grab().save(QDir(folder).filePath(QStringLiteral("accent-%1-%2-%3.png").arg(name).arg(page).arg(dark ? QStringLiteral("dark") : QStringLiteral("light"))));
+                grab().save(QDir(folder).filePath(QStringLiteral("accent-%1-%2-%3.png").arg(name).arg(page).arg(look)));
             }
         }
         expert(5);
         events(120);
-    }
-    // One tile of the design takes another colour alone, on the menu too, and the button brings it back.
-    {
-        const auto picker = [this]() { return findChild<AccentPicker *>(QStringLiteral("tilePicker")); };
-        QPointer<QWidget> panel = picker() ? picker()->openPanel() : 0;
-        const auto tiles = panel ? panel->findChildren<QAbstractButton *>(QStringLiteral("colorTile")) : QList<QAbstractButton *>();
-        if (tiles.size() != 12)
-            return 240;
-        tiles[6]->click();
-        events(150);
-        panel->grab().save(QDir(folder).filePath(QStringLiteral("tile-panel.png")));
-        if (Sidebar::pageColor(0) == Theme::defaultTile(0) || Sidebar::pageColor(1) != Theme::defaultTile(1))
-            return 240;
-        panel->close();
-        events(200);
-        expert(0);
-        events(120);
-        grab().save(QDir(folder).filePath(QStringLiteral("tile-own.png")));
-        expert(5);
-        events(120);
-        auto original = findChild<QPushButton *>(QStringLiteral("originalTiles"));
-        if (!original || !original->isEnabled())
-            return 240;
-        original->click();
-        events(200);
-        if (Sidebar::pageColor(0) != Theme::defaultTile(0) || m_settings->contains(QStringLiteral("theme/tiles")))
-            return 240;
     }
     // Keyboard focus fills a control; its outline never changes.
     {
@@ -516,7 +552,7 @@ int DriverPackShell::capture(const QString &folder)
     // Rows keep their natural height, and a switch that is on shows the accent in both themes.
     for (const QString &mode : {QStringLiteral("dark"), QStringLiteral("light")})
     {
-        setDark(mode);
+        setLook(mode);
         for (int tab = 0; tab < 4; ++tab)
         {
             findChild<QTabWidget *>(QStringLiteral("settingsTabs"))->setCurrentIndex(tab);
@@ -572,20 +608,19 @@ int DriverPackShell::capture(const QString &folder)
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
     if (part.startsWith("layout-"))
         return captureLayout(folder, QString::fromLatin1(part.mid(7)));
-    const int combinations = part.isEmpty() ? 4 : part.contains('-') ? 1 : 2;
+    const int combinations = part.isEmpty() ? 6 : part.contains('-') ? 1 : 3;
     for (int locale = 0; locale < 2; ++locale)
     {
         if (!part.isEmpty() && !part.startsWith(locale ? "ar" : "en"))
             continue;
         setLanguage(locale == 1);
-        for (int dark = 0; dark < 2; ++dark)
+        for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern")})
         {
-            if (part.contains('-') && !part.endsWith(dark ? "-dark" : "-light"))
+            if (part.contains('-') && !part.endsWith('-' + look.toLatin1()))
                 continue;
-            setDark(dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            setLook(look);
             const QString root =
-                QDir(folder).filePath(QString(locale ? QStringLiteral("ar") : QStringLiteral("en")) +
-                                      (dark ? QStringLiteral("-dark") : QStringLiteral("-light")));
+                QDir(folder).filePath((locale ? QStringLiteral("ar-") : QStringLiteral("en-")) + look);
             QDir().mkpath(root);
             startPage();
             if (!m_start->findChildren<QSlider *>().isEmpty())
@@ -1388,7 +1423,7 @@ int DriverPackShell::capture(const QString &folder)
                     for (auto pill : m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("driverGroupToggle")))
                         for (const QVariant &row : pill->property("groupRows").toList())
                             if (parts[CurrentGroup].contains(row.toInt()) !=
-                                (pill->mapTo(settled->parentWidget(), QPoint()).y() > settled->y()))
+                                (pill->mapToGlobal(QPoint()).y() > settled->mapToGlobal(QPoint()).y()))
                                 return 237;
                     auto list = m_pages->currentWidget()->findChild<QScrollArea *>();
                     list->verticalScrollBar()->setValue(settled->mapTo(list->widget(), QPoint()).y() - 90);

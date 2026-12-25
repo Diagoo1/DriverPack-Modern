@@ -212,14 +212,23 @@ void DriverPackShell::buildSettings(QWidget *page)
     auto theme = new SearchableLanguageCombo(body);
     theme->setFixedWidth(230);
     theme->setObjectName(QStringLiteral("appearanceSelector"));
+    theme->addItem(t("Modern Color", "مودرن كلر"), QStringLiteral("modern"));
     theme->addItem(t("Light", "فاتح"), QStringLiteral("light"));
     theme->addItem(t("Dark", "داكن"), QStringLiteral("dark"));
     theme->addItem(t("Follow Windows", "اتباع ويندوز"), QStringLiteral("system"));
     theme->setCurrentIndex(qMax(0, theme->findData(m_themeMode)));
     connect(theme, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
-            [this, theme](int i) { setDark(theme->itemData(i).toString()); });
+            [this, theme](int i)
+            {
+                const QString mode = theme->itemData(i).toString();
+                // The page is rebuilt with the new look, so wait until the event of this list is done.
+                QTimer::singleShot(0, this, [this, mode]() { setLook(mode); });
+                if (mode == QStringLiteral("modern") && !m_capture)
+                    QTimer::singleShot(350, this, [this]() { openPalette(); });
+            });
     settingRow(box, QStringLiteral("moon"), t("Appearance", "المظهر"),
-               t("Light, dark or the same as Windows.", "فاتح أو داكن أو مثل ويندوز."), {theme});
+               t("Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.",
+                 "مودرن كلر يضع لون البرنامج على الإطار والصفحات. الفاتح والداكن محايدان كما في ويندوز."), {theme});
     auto accent = new AccentPicker(body);
     accent->setAccessibleName(t("Application color", "لون البرنامج"));
     accent->setChoice(Theme::accentStart(), Theme::accentEnd());
@@ -229,41 +238,9 @@ void DriverPackShell::buildSettings(QWidget *page)
     connect(accent, &AccentPicker::panelClosed, this,
             [this]() { QTimer::singleShot(0, this, [this]() { refreshThemedPages(); }); });
     settingRow(box, QStringLiteral("palette"), t("Application color", "لون البرنامج"),
-               t("One color or a blend for the frame, the buttons and the cards.",
-                 "لون واحد أو تدرّج للإطار والأزرار والكروت."),
+               t("One color or a blend for the buttons and marks, and for the whole frame in Modern Color.",
+                 "لون واحد أو تدرّج للأزرار والعلامات، وللإطار كله في مودرن كلر."),
                {accent});
-    // Five small pickers, one for each page of the menu; device types share the same colours.
-    const QString pageNames[] = {t("Drivers", "التعريفات"), t("Software", "البرامج"), t("Security", "الحماية"),
-                                 t("Diagnostics", "تشخيص الجهاز"), t("DriverPack Offline", "درايفر باك أوفلاين")};
-    const QStringList ownTiles = m_settings->value(QStringLiteral("theme/tiles")).toStringList();
-    QList<QWidget *> tileControls;
-    for (int i = 0; i < Theme::Tiles; ++i)
-    {
-        auto picker = new AccentPicker(body);
-        picker->setObjectName(QStringLiteral("tilePicker"));
-        picker->setOriginal(Theme::defaultTile(i));
-        picker->setChoice(ownTiles.value(i), QString());
-        picker->setToolTip(pageNames[i]);
-        picker->setAccessibleName(t("Tile colors", "ألوان البلاطات") + QLatin1Char(' ') + pageNames[i]);
-        connect(picker, &AccentPicker::chosen, this, [this, i](const QString &color, const QString &) { saveTile(i, color); });
-        connect(picker, &AccentPicker::panelClosed, this,
-                [this]() { QTimer::singleShot(0, this, [this]() { refreshThemedPages(); }); });
-        tileControls << picker;
-    }
-    auto original = action(t("Original colors", "الألوان الأصلية"), body);
-    original->setObjectName(QStringLiteral("originalTiles"));
-    original->setEnabled(!ownTiles.join(QString()).isEmpty());
-    connect(original, &QPushButton::clicked, this,
-            [this]()
-            {
-                saveTile(-1, QString());
-                QTimer::singleShot(0, this, [this]() { refreshThemedPages(); });
-            });
-    tileControls << original;
-    settingRow(box, QStringLiteral("apps"), t("Tile colors", "ألوان البلاطات"),
-               t("The colors of pages and device types. Text on them always stays readable.",
-                 "ألوان الصفحات وأنواع الأجهزة. الكلام فوقها يظل واضحًا دائمًا."),
-               tileControls);
     // A row with one choice that rebuilds the open page.
     auto choiceRow = [&](const QString &icon, const QString &title, const QString &note, const QString &name, const QString &key,
                          const QList<QPair<QString, QString>> &choices)
@@ -297,25 +274,6 @@ void DriverPackShell::buildSettings(QWidget *page)
               QStringLiteral("densitySelector"), QStringLiteral("ui/density"),
               {{QStringLiteral("comfortable"), t("Comfortable", "مريح")},
                {QStringLiteral("compact"), t("Compact", "مضغوط")}});
-    auto motion = new SearchableLanguageCombo(body);
-    motion->setFixedWidth(230);
-    motion->setObjectName(QStringLiteral("motionSelector"));
-    motion->addItem(t("Calm", "هادئة"), QStringLiteral("calm"));
-    motion->addItem(t("Full", "كاملة"), QStringLiteral("full"));
-    motion->addItem(t("None", "بدون"), QStringLiteral("none"));
-    motion->setCurrentIndex(qMax(0, motion->findData(m_settings->value(QStringLiteral("driverpack/motion"),
-                                                                       QStringLiteral("calm")))));
-    connect(motion, static_cast<void (QComboBox::*)(int)>(&QComboBox::activated), this,
-            [this, motion](int i)
-            {
-                m_settings->setValue(QStringLiteral("driverpack/motion"), motion->itemData(i).toString());
-                m_settings->sync();
-                applyMotion();
-            });
-    settingRow(box, QStringLiteral("activity"), t("Animation", "الحركة"),
-               t("Calm switches itself off on battery, in remote sessions and on Windows XP.",
-                 "الوضع الهادئ يتوقف تلقائيًا على البطارية وفي الجلسات البعيدة وعلى ويندوز XP."),
-               {motion});
     auto scale = new SearchableLanguageCombo(body);
     scale->setFixedWidth(230);
     scale->setObjectName(QStringLiteral("scaleSelector"));
@@ -455,13 +413,10 @@ void DriverPackShell::applyLanguage(const QString &locale)
 void DriverPackShell::applyMotion()
 {
     // Visual self-checks measure real transitions, so they never depend on this PC's power state.
-    Motion::apply(m_capture ? QStringLiteral("full")
-                            : m_settings->value(QStringLiteral("driverpack/motion"), QStringLiteral("calm"))
-                                  .toString());
+    Motion::apply(m_capture);
 }
 void DriverPackShell::loadColors()
 {
-    Theme::setTiles(m_settings->value(QStringLiteral("theme/tiles")).toStringList());
     const QString named = m_settings->value(QStringLiteral("theme/accent")).toString();
     if (!named.isEmpty())
     {
@@ -484,20 +439,6 @@ void DriverPackShell::loadColors()
     Theme::setAccent(m_settings->value(QStringLiteral("theme/accentStart")).toString(),
                      m_settings->value(QStringLiteral("theme/accentEnd")).toString());
 }
-void DriverPackShell::saveTile(int kind, const QString &color)
-{
-    QStringList tiles = m_settings->value(QStringLiteral("theme/tiles")).toStringList();
-    while (tiles.size() < Theme::Tiles)
-        tiles << QString();
-    if (kind >= 0)
-        tiles[kind] = color;
-    if (kind < 0 || tiles.join(QString()).isEmpty())
-        m_settings->remove(QStringLiteral("theme/tiles"));
-    else
-        m_settings->setValue(QStringLiteral("theme/tiles"), tiles);
-    loadColors();
-    appearance();
-}
 void DriverPackShell::saveAccent(const QString &start, const QString &end)
 {
     m_settings->setValue(QStringLiteral("theme/accentStart"), start);
@@ -506,12 +447,70 @@ void DriverPackShell::saveAccent(const QString &start, const QString &end)
     loadColors();
     appearance();
 }
-void DriverPackShell::setDark(const QString &mode)
+void DriverPackShell::setLook(const QString &mode)
 {
     m_themeMode = mode;
     m_settings->setValue(QStringLiteral("theme/mode"), mode);
-    appearance();
-    refreshThemedPages();
+    // The page and its colours change behind one picture of the old look.
+    Curtain *old = curtain(this);
+    {
+        QScopedValueRollback<bool> covered(m_covered, true);
+        appearance();
+        refreshThemedPages();
+    }
+    if (old)
+        old->reveal(this, 0);
+}
+void DriverPackShell::lookMenu(QWidget *button)
+{
+    ProjectMenu menu(this);
+    const QPair<const char *, QString> looks[] = {{"modern", t("Modern Color", "مودرن كلر")},
+                                                  {"light", t("Light", "فاتح")},
+                                                  {"dark", t("Dark", "داكن")},
+                                                  {"system", t("Follow Windows", "اتباع ويندوز")}};
+    QString wanted;
+    for (const auto &look : looks)
+    {
+        auto item = menu.addAction(look.second);
+        const QString mode = QString::fromLatin1(look.first);
+        item->setCheckable(true);
+        item->setChecked(m_themeMode == mode);
+        connect(item, &QAction::triggered, this, [&wanted, mode]() { wanted = mode; });
+    }
+    menu.addSeparator();
+    connect(menu.addAction(t("Choose colors…", "اختيار الألوان…")), &QAction::triggered, this,
+            [&wanted]() { wanted = QStringLiteral("palette"); });
+    menu.exec(button->mapToGlobal(QPoint(0, button->height())));
+    if (wanted.isEmpty())
+        return;
+    if (wanted != QStringLiteral("palette"))
+        setLook(wanted);
+    if (wanted == QStringLiteral("palette") || wanted == QStringLiteral("modern"))
+        openPalette();
+}
+// The colours of the program, beside their row in the settings or under the button of the title bar.
+void DriverPackShell::openPalette()
+{
+    AccentPicker *picker = m_root->currentWidget() == m_expert && m_page == 5 ? m_pages->currentWidget()->findChild<AccentPicker *>() : 0;
+    if (picker && picker->isVisible())
+    {
+        picker->openPanel();
+        return;
+    }
+    auto button = m_header->findChild<QToolButton *>(QStringLiteral("titleAppearance"));
+    if (!button)
+        return;
+    picker = new AccentPicker(m_header);
+    picker->setGeometry(button->geometry());
+    picker->setChoice(Theme::accentStart(), Theme::accentEnd());
+    connect(picker, &AccentPicker::chosen, this, [this](const QString &start, const QString &end) { saveAccent(start, end); });
+    connect(picker, &AccentPicker::panelClosed, this,
+            [this, picker]()
+            {
+                picker->deleteLater();
+                QTimer::singleShot(0, this, [this]() { refreshThemedPages(); });
+            });
+    picker->openPanel();
 }
 bool DriverPackShell::compact() const
 {
@@ -540,7 +539,7 @@ void DriverPackShell::restoreDefaults()
         if (key.startsWith(QStringLiteral("driverpack/")) ||
             key.startsWith(QStringLiteral("installation/")) || key == QStringLiteral("ui/scalePercent") || key == QStringLiteral("ui/density") ||
             key.startsWith(QStringLiteral("theme/accent")) ||
-            key == QStringLiteral("theme/tiles") || key == QStringLiteral("theme/nativePack") || key.startsWith(QStringLiteral("offline/")))
+            key == QStringLiteral("theme/nativePack") || key.startsWith(QStringLiteral("offline/")))
             m_settings->remove(key);
     loadColors();
     m_settings->setValue(QStringLiteral("driverpack/library"), m_library);

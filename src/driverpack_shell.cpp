@@ -107,7 +107,17 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
     m_language = m_settings->value(QStringLiteral("language"), QStringLiteral("english")).toString();
     UiLanguage::setLanguage(m_language);
     m_arabic = m_language == QStringLiteral("arabic");
-    m_themeMode = m_settings->value(QStringLiteral("theme/mode"), QStringLiteral("system")).toString();
+    m_themeMode = m_settings->value(QStringLiteral("theme/mode"), QStringLiteral("modern")).toString();
+    if (!m_settings->contains(QStringLiteral("theme/look")))
+    {
+        // Before version 0.23 the light look carried the colours of the program; that is Modern Color now.
+        if (m_themeMode != QStringLiteral("dark"))
+            m_themeMode = QStringLiteral("modern");
+        m_settings->setValue(QStringLiteral("theme/look"), 2);
+        m_settings->setValue(QStringLiteral("theme/mode"), m_themeMode);
+        m_settings->remove(QStringLiteral("theme/tiles"));
+        m_settings->remove(QStringLiteral("driverpack/motion"));
+    }
     loadColors();
     m_library = QCoreApplication::applicationDirPath();
     const QStringList args = QCoreApplication::arguments();
@@ -374,6 +384,7 @@ void DriverPackShell::appearance()
 #endif
     }
     setProperty("darkMode", m_dark);
+    Theme::setModern(m_themeMode == QStringLiteral("modern"));
     const bool custom = Theme::customColors();
     setProperty("nativeCustomTheme", custom);
     const QColor pageColor = Theme::color("background", m_dark), cardColor = Theme::color("surface", m_dark),
@@ -393,19 +404,6 @@ void DriverPackShell::appearance()
             "QLabel#section {font-size:21px;font-weight:700;} QLabel#caption {color:%3;font-size:14px;} "
             "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:15px;font-weight:700;} "
             "QLabel#heading {font-size:20px;font-weight:700;}"
-            "QWidget#drpHeader {background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #075080,stop:1 "
-            "#075953);} QWidget#drpHeader QLabel{color:white;} "
-            "QPushButton#windowControl{border:0;border-radius:12px;margin:4px;color:white;background:"
-            "transparent;font-size:20px;min-width:42px;min-"
-            "height:48px;} QPushButton#windowControl:hover{background:rgba(255,255,255,36);}"
-            "QWidget#drpSidebar{background:#07517e;} "
-            "QPushButton#drpNav{border:0;border-radius:0;text-align:left;padding:22px "
-            "18px;color:#bad2e0;background:transparent;font-size:17px;} "
-            "QPushButton#drpNav:checked{color:white;background:rgba(255,255,255,18);font-weight:700;} "
-            "QPushButton#drpNav:hover{background:rgba(255,255,255,24);color:white;} "
-            "QPushButton#drpBottom{border:0;border-top:1px solid "
-            "rgba(255,255,255,36);background:transparent;color:#c3d6e1;text-align:left;padding:17px;font-"
-            "size:14px;} QPushButton#drpBottom:hover{background:rgba(255,255,255,24);color:white;}"
             "QPushButton#drpPrimary{border:0;border-radius:12px;background:qlineargradient(x1:0,y1:0,x2:1,y2:"
             "0,stop:0 #00809a,stop:1 #009a8c);color:white;padding:8px 24px;font-size:15px;font-weight:700;} "
             "QPushButton#drpPrimary:disabled{background:%7;color:%3;}"
@@ -459,17 +457,7 @@ void DriverPackShell::appearance()
             "QSlider::handle:horizontal{background:%1;border:1px solid "
             "%4;width:28px;border-radius:15px;margin:-13px 0;}")
             .arg(surface, ink, muted, line, hover, row, idle, button, ground);
-    if (custom)
-    {
-        sheet.replace(QStringLiteral("#075080"), Theme::color("headerStart").name());
-        sheet.replace(QStringLiteral("#075953"), Theme::color("headerEnd").name());
-        sheet.replace(QStringLiteral("#07517e"), Theme::color("sidebarStart").name());
-        sheet.replace(QStringLiteral("#00809a"), Theme::color("accent").name());
-        sheet.replace(QStringLiteral("#009a8c"), Theme::color("accent").name());
-    }
-    sheet += QStringLiteral("QLabel#sidebarFooter{font-size:11px;color:%1;} QScrollArea#drpPageScroll,QScrollArea#drpPageScroll>QWidget>QWidget{background:%2;}").arg(muted, ground);
-    if (m_arabic)
-        sheet += QStringLiteral("QPushButton#drpNav,QPushButton#drpBottom{text-align:right;}");
+    sheet += QStringLiteral("QScrollArea#drpPageScroll,QScrollArea#drpPageScroll>QWidget>QWidget{background:%1;}").arg(ground);
     sheet += QStringLiteral("QLabel#signature{font-size:17px;font-weight:700;color:#00a99e;padding:12px "
                             "18px;border:1px solid #53b9bd;border-radius:16px;background:%2;} "
                             "QWidget#drpBody{background:%1;} QWidget#drpRow{background:%2;border:1px solid "
@@ -486,11 +474,14 @@ void DriverPackShell::appearance()
             "QScrollBar:horizontal{height:8px;background:transparent;border:0;} "
             "QScrollBar::handle:horizontal{background:%3;border-radius:4px;min-width:35px;} "
             "QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal{width:0;} "
-            "QWidget#customTitleBar QLabel{color:%1;} "
-            "QWidget#customTitleBar QLabel#headerSub,QWidget#customTitleBar QLabel#headerStatus{font-size:12px;color:%4;} "
+            "QTreeWidget[inCard=\"true\"]{background:transparent;border:0;padding:11px;} "
             "QTreeWidget#diagnosticRecordTable{background:transparent;border:0;padding:0;} "
             "QTreeWidget#diagnosticRecordTable::item{min-height:25px;} ")
-            .arg(ink, row, line, muted);
+            .arg(ink, row, line);
+    const QColor frame = Theme::frameInk(m_dark);
+    sheet += QStringLiteral("QWidget#customTitleBar QLabel{color:%1;} QWidget#customTitleBar QLabel#headerSub,"
+                            "QWidget#customTitleBar QLabel#headerStatus{font-size:12px;color:rgba(%2,%3,%4,190);} ")
+                 .arg(frame.name()).arg(frame.red()).arg(frame.green()).arg(frame.blue());
     sheet += QStringLiteral("QTreeView::item:hover{background:%1;color:%2;border-radius:8px;} "
                             "QTreeView::item:selected,QTreeView::item:selected:active,QTreeView::item:"
                             "selected:!active{background:%3;color:%2;border:0;border-radius:8px;} "
@@ -540,8 +531,13 @@ void DriverPackShell::appearance()
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
     sheet += QStringLiteral("QPushButton#rowPrimary{border:0;border-radius:12px;background:%1;color:white;padding:8px "
                             "14px;font-size:14px;font-weight:700;}")
-                 .arg(Theme::customColors() ? Theme::color("accent").name()
-                                            : QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #00809a,stop:1 #009a8c)"));
+                 .arg(QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #00809a,stop:1 #009a8c)"));
+    // The main buttons carry the same blend everywhere.
+    if (custom)
+    {
+        sheet.replace(QStringLiteral("#00809a"), Theme::color("accent").name());
+        sheet.replace(QStringLiteral("#009a8c"), (Theme::accentEnd().isEmpty() ? Theme::color("accent") : Theme::color("heroEnd")).name());
+    }
     setStyleSheet(Theme::tinted(sheet));
     refreshChrome();
 }
@@ -583,8 +579,7 @@ void DriverPackShell::rebuild()
     m_brand = 0;
     titlebar->setArabic(m_arabic);
     titlebar->setDark(m_dark);
-    connect(titlebar, &TitleBar::themeRequested, this,
-            [this](bool dark) { setDark(dark ? QStringLiteral("dark") : QStringLiteral("light")); });
+    connect(titlebar, &TitleBar::appearanceRequested, this, [this](QWidget *button) { lookMenu(button); });
     connect(titlebar, &TitleBar::sidebarRequested, this, [this]() { toggleSidebar(); });
     connect(titlebar, &TitleBar::menuRequested, this, [this]() { tools(); });
     connect(titlebar, &TitleBar::minimizeRequested, this, [this]() { showMinimized(); });
@@ -601,7 +596,7 @@ void DriverPackShell::rebuild()
     all->addWidget(m_root, 1);
     m_loading = new QWidget;
     m_loading->setObjectName(QStringLiteral("drpLoading"));
-    const QString tileInk = Theme::inkFor(Theme::tile(Theme::Green)).name();
+    const QString glow = Theme::glow().name(), glowInk = Theme::glowInk().name();
     auto loading = new QVBoxLayout(m_loading);
     loading->setContentsMargins(20, 2, 20, 12);
     loading->setSpacing(6);
@@ -617,14 +612,14 @@ void DriverPackShell::rebuild()
     body->addWidget(m_loadArt, 6);
     m_loadHeading = copy(t("Preparing your library", "جارٍ تجهيز المكتبة"),content);
     m_loadHeading->setAlignment(Qt::AlignCenter);m_loadHeading->setWordWrap(true);
-    m_loadHeading->setStyleSheet(QStringLiteral("font-size:25px;font-weight:700;color:%1;background:transparent;").arg(tileInk));
+    m_loadHeading->setStyleSheet(QStringLiteral("font-size:25px;font-weight:700;color:white;background:transparent;"));
     body->addWidget(m_loadHeading);
     m_loadText = copy(t("Reading your computer and matching driver packages…", "جارٍ قراءة جهازك ومطابقة حزم التعريفات…"),content);
     m_loadText->setAlignment(Qt::AlignCenter);m_loadText->setWordWrap(true);
-    m_loadText->setStyleSheet(QStringLiteral("font-size:15px;color:%1;background:transparent;").arg(tileInk));body->addWidget(m_loadText);
+    m_loadText->setStyleSheet(QStringLiteral("font-size:15px;color:rgba(255,255,255,220);background:transparent;"));body->addWidget(m_loadText);
     m_loadDetail = new QPlainTextEdit(content);m_loadDetail->setReadOnly(true);
     m_loadDetail->setFixedHeight(100);
-    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:rgba(255,255,255,120);color:%1;border:0;border-radius:14px;padding:12px;font-size:14px;selection-background-color:%1;selection-color:white;}").arg(tileInk));
+    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:rgba(0,0,0,60);color:white;border:0;border-radius:14px;padding:12px;font-size:14px;selection-background-color:white;selection-color:black;}"));
     m_loadDetail->hide();body->addWidget(m_loadDetail);
     auto commands = new QHBoxLayout;commands->setSpacing(16);
     auto retry = action(t("Scan again", "إعادة الفحص"),content);
@@ -633,8 +628,8 @@ void DriverPackShell::rebuild()
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
         button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
         button->setStyleSheet(button == retry
-            ? QStringLiteral("QPushButton{background:%1;color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;}").arg(Theme::color("accent").name())
-            : QStringLiteral("QPushButton{background:rgba(255,255,255,130);color:%1;border:0;border-radius:14px;padding:10px 24px;font-size:16px;}").arg(tileInk));
+            ? QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;}").arg(glow, glowInk)
+            : QStringLiteral("QPushButton{background:rgba(255,255,255,44);color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;}"));
         commands->addWidget(button,1);
     }
     for(auto button:{retry,browse})
@@ -655,19 +650,12 @@ void DriverPackShell::rebuild()
     m_start = new QWidget;
     m_start->setObjectName(QStringLiteral("drpStart"));
     m_root->addWidget(m_start);
-    m_expert = new QWidget;
-    auto expertLayout = new QHBoxLayout(m_expert);
-    expertLayout->setContentsMargins(0, 0, 0, 0);
-    expertLayout->setSpacing(0);
+    m_expert = new ShellFrame;
     auto side = new Sidebar(m_expert);
     m_side = side;
     side->setArabic(m_arabic);
-    side->setAnimations(false);
-    if (m_settings->value(QStringLiteral("driverpack/compactMenu"), false).toBool())
-        side->toggleCollapsed();
-    side->setAnimations(true);
-    m_narrow = false;
-    fitSidebar();
+    m_narrow = width() < 1100;
+    side->setCollapsed(m_narrow || m_settings->value(QStringLiteral("driverpack/compactMenu"), false).toBool());
     for (auto button : side->findChildren<SidebarItem *>())
         m_nav.insert(button->property("pageIndex").toInt(), button);
     if (m_nav.contains(2))
@@ -681,14 +669,16 @@ void DriverPackShell::rebuild()
             {
                 if (busy())
                     return;
+                Curtain *old = curtain(m_root);
                 startPage();
                 m_root->setCurrentWidget(m_start);
+                if (old)
+                    old->reveal(m_root, 16);
             });
-    expertLayout->addWidget(m_side);
     m_pages = new QStackedWidget(m_expert);
     for (int i = 0; i < 7; ++i)
         m_pages->addWidget(new QWidget);
-    expertLayout->addWidget(m_pages, 1);
+    m_expert->setParts(side, m_pages);
     m_root->addWidget(m_expert);
     m_install = new QWidget;
     m_final = new QWidget;
@@ -941,13 +931,12 @@ void DriverPackShell::startPage()
     m_justScanned = false;
     hero->addWidget(art, 8);
     hero->addSpacing(6);
-    const QString ink = Theme::inkFor(Theme::tile(Theme::Green)).name();
     auto line = [&](const QString &text, int size, bool strong)
     {
         auto label = copy(text, card);
         label->setAlignment(Qt::AlignCenter);
         label->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:%3;")
-                                 .arg(ink).arg(size).arg(strong ? 700 : 400));
+                                 .arg(strong ? QStringLiteral("white") : QStringLiteral("rgba(255,255,255,220)")).arg(size).arg(strong ? 700 : 400));
         hero->addWidget(label);
         return label;
     };
@@ -962,7 +951,7 @@ void DriverPackShell::startPage()
                 m_driverFilter = m_deviceFilter = -1;
                 expert(0);
             });
-    install->setStyleSheet(QStringLiteral("font-size:16px;"));
+    install->setStyleSheet(QStringLiteral("QPushButton{font-size:16px;background:%1;color:%2;}").arg(Theme::glow().name(), Theme::glowInk().name()));
     install->ensurePolished();
     install->setFixedSize(qMax(270, install->sizeHint().width()), 52);
     hero->addWidget(install, 0, Qt::AlignHCenter);
@@ -999,7 +988,7 @@ void DriverPackShell::startPage()
         tiles->addWidget(face, 1);
         return face;
     };
-    tile(QStringLiteral("apps"), programs, t("Programs", "البرامج المتاحة"), Theme::tile(Theme::Purple), 1, -1)->useFill();
+    tile(QStringLiteral("apps"), programs, t("Programs", "البرامج المتاحة"), Tone::update(), 1, -1);
     if (missing)
         tile(QStringLiteral("download"), missing, t("Missing drivers", "تعريفات ناقصة"), Tone::warning(), 0, MissingGroup);
     tile(QStringLiteral("check"), groups[CurrentGroup].size(), t("Up to date", "محدّثة"), Tone::good(), 0, CurrentGroup);
@@ -1031,6 +1020,8 @@ void DriverPackShell::expert(int page)
     CrashDiagnostics::checkpoint(QStringLiteral("ui-navigate page=%1 installing=%2").arg(page).arg(m_installing));
     if (m_installing || m_softwareActive)
         return;
+    const bool inside = m_root->currentWidget() == m_expert, moved = m_page != qBound(0, page, 6);
+    Curtain *before = curtain();
     m_page = qBound(0, page, 6);
     m_primary = m_footerPrimary = m_softwarePrimary = 0;
     QWidget *old = m_pages->widget(m_page);
@@ -1076,6 +1067,17 @@ void DriverPackShell::expert(int page)
     if (auto area = body->findChild<QScrollArea *>())
         QTimer::singleShot(0, area, [area, scroll]() { area->verticalScrollBar()->setValue(scroll); });
     updateCounts();
+    if (before)
+        before->reveal(inside ? static_cast<QWidget *>(m_pages) : m_root, inside && !moved ? 0 : 16);
+}
+Curtain *DriverPackShell::curtain(QWidget *whole)
+{
+    // Pictures of pages in the visual checks show the pages themselves, not the way to them.
+    if (m_initial || m_covered || (m_capture && !property("pageMotion").toBool()))
+        return 0;
+    if (!whole && m_root->currentWidget() == m_expert)
+        return m_expert->cover();
+    return Curtain::over(this, whole == this ? rect() : m_root->geometry());
 }
 // A narrow window shows only the icons of the menu; the saved choice returns with the space.
 void DriverPackShell::fitSidebar()
@@ -1085,21 +1087,17 @@ void DriverPackShell::fitSidebar()
     if (!side || narrow == m_narrow)
         return;
     m_narrow = narrow;
-    const bool wanted = narrow || m_settings->value(QStringLiteral("driverpack/compactMenu"), false).toBool();
-    if (side->isCollapsed() == wanted)
-        return;
-    side->setAnimations(false);
-    side->toggleCollapsed();
-    side->setAnimations(true);
+    m_expert->setCollapsed(narrow || m_settings->value(QStringLiteral("driverpack/compactMenu"), false).toBool(), false);
 }
 void DriverPackShell::toggleSidebar()
 {
-    if (auto side = qobject_cast<Sidebar *>(m_side))
-    {
-        if (!m_narrow)
-            m_settings->setValue(QStringLiteral("driverpack/compactMenu"), !side->isCollapsed());
-        side->toggleCollapsed();
-    }
+    auto side = qobject_cast<Sidebar *>(m_side);
+    if (!side)
+        return;
+    const bool collapse = !side->isCollapsed();
+    if (!m_narrow)
+        m_settings->setValue(QStringLiteral("driverpack/compactMenu"), collapse);
+    m_expert->setCollapsed(collapse, true);
 }
 void DriverPackShell::updateCounts()
 {

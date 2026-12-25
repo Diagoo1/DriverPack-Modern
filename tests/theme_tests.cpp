@@ -31,14 +31,19 @@ int main(int argc,char **argv){
     check(Theme::document()==original && Theme::tinted(sheet)==sheet && Theme::accentStart().isEmpty(),"clearing the choice restores the original palette");
     for(const char *name:{"blue","violet","rose","green","graphite"})check(QColor(Theme::namedAccent(QLatin1String(name)).first()).isValid(),name);
     check(Theme::namedAccent(QStringLiteral("teal")).first().isEmpty(),"the old default stays the default");
-    int unreadable=0;
-    for(int hue=0;hue<360;hue+=10)for(int saturation=0;saturation<=100;saturation+=25)for(int light=0;light<=100;light+=5){
-        const QColor fill=QColor(QColor::fromHsl(hue,saturation*255/100,light*255/100).name());if(Theme::contrastOf(Theme::inkFor(fill),fill)<4.5)++unreadable;}
-    check(!unreadable,"text stays readable on a tile of any colour");
-    for(int i=0;i<Theme::Tiles;++i)check(Theme::contrastOf(Theme::tileInk(Theme::tile(i)),Theme::tile(i))>=7,"the original tiles are easy to read");
-    Theme::setTiles(QStringList()<<QStringLiteral("#123456"));
-    check(Theme::tile(0)==QColor("#123456") && Theme::tile(1)==Theme::defaultTile(1) && !Theme::tileInk(Theme::defaultTile(0)).isValid(),"one tile changes alone");
-    Theme::setTiles(QStringList());check(Theme::tile(0)==Theme::defaultTile(0),"clearing brings the original tiles back");
+    // The modern look: every colour gives pages, a frame and a bright button that can be read.
+    Theme::setModern(true);int unreadable=0;
+    for(int hue=-12;hue<360;hue+=12)for(int saturation=20;saturation<=100;saturation+=40)for(int light=15;light<=90;light+=25){
+        Theme::setAccent(hue<0?QString():QColor::fromHsl(hue,saturation*255/100,light*255/100).name(),QString());
+        for(const char *ground:{"background","surface","elevated"})
+            if(Theme::contrastOf(Theme::color("text"),Theme::color(ground))<7 || Theme::contrastOf(Theme::color("muted"),Theme::color(ground))<4.5 || Theme::contrastOf(Theme::color("link"),Theme::color(ground))<4.5)++unreadable;
+        if(Theme::contrastOf(Theme::frameInk(false),Theme::color("heroStart"))<4.5 || Theme::contrastOf(Theme::frameInk(false),Theme::color("heroEnd"))<4.5 || Theme::contrastOf(Theme::glowInk(),Theme::glow())<6.5)++unreadable;
+    }
+    check(!unreadable,"the modern look stays readable in every colour");
+    Theme::setAccent(QStringLiteral("#8B5CF6"),QString());const QColor page=Theme::color("background");
+    check(page.hslHue()>230 && page.hslHue()<290 && Theme::tint(page)==page && Theme::color("background",true)==QColor("#202020"),"the modern pages follow the colour and dark stays neutral");
+    Theme::setModern(false);check(Theme::color("background")==QColor("#F3F3F3"),"light stays neutral with a chosen colour");
+    Theme::setAccent(QString(),QString());
     std::printf("%d theme checks passed, %d failed, %d colours tried.\n",checks-failures,failures,tried);
     return failures?1:0;
 }

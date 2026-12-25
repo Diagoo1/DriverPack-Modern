@@ -1,4 +1,5 @@
 #include "ui_font.h"
+#include "ui_language.h"
 #include "title_bar.h"
 #include "motion.h"
 #include "theme.h"
@@ -15,6 +16,7 @@
 #include <QFont>
 #include <QPainterPath>
 #include <QApplication>
+#include <QPointer>
 #include <QTimer>
 #include <QGraphicsOpacityEffect>
 
@@ -57,17 +59,19 @@ TitleBar::TitleBar(QWidget *parent)
     m_status->setMinimumWidth(120);m_status->setMaximumWidth(260);m_status->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
     QTimer *messages=new QTimer(this);messages->setObjectName(QStringLiteral("headerPhraseTimer"));messages->setInterval(6500);
     connect(messages,&QTimer::timeout,this,[this](){
-        if(!Motion::idleAllowed() || !Motion::onScreen(this))return;
+        // After a busy moment two of these can come together. The first change must end before the
+        // next one starts, because a new effect deletes the one that is still being animated.
+        if(!Motion::idleAllowed() || !Motion::onScreen(this) || m_status->graphicsEffect())return;
         static int phrase=0;
         const QStringList en=QStringList()<<QStringLiteral("Your drivers. Clearly organized.")<<QStringLiteral("Find the right match for your PC.")<<QStringLiteral("A smoother Windows experience.");
         const QStringList ar=QStringList()<<QString::fromUtf8("تعريفات جهازك، بوضوح.")<<QString::fromUtf8("اعثر على المطابقة المناسبة لجهازك.")<<QString::fromUtf8("تجربة ويندوز أكثر سلاسة.");
         phrase=(phrase+1)%en.size();const QString next=m_arabic?ar[phrase]:en[phrase];
-        QGraphicsOpacityEffect *statusFade=new QGraphicsOpacityEffect(m_status);statusFade->setOpacity(1);m_status->setGraphicsEffect(statusFade);
+        QPointer<QGraphicsOpacityEffect> statusFade=new QGraphicsOpacityEffect(m_status);statusFade->setOpacity(1);m_status->setGraphicsEffect(statusFade);
         QPropertyAnimation *out=new QPropertyAnimation(statusFade,"opacity",m_status);out->setDuration(120);out->setStartValue(1.0);out->setEndValue(0.0);
-        connect(out,&QPropertyAnimation::finished,this,[this,statusFade,next](){m_status->setText(next);QPropertyAnimation *in=new QPropertyAnimation(statusFade,"opacity",m_status);in->setDuration(180);in->setStartValue(0.0);in->setEndValue(1.0);connect(in,&QPropertyAnimation::finished,this,[this](){m_status->setGraphicsEffect(0);});in->start(QAbstractAnimation::DeleteWhenStopped);});out->start(QAbstractAnimation::DeleteWhenStopped);
+        connect(out,&QPropertyAnimation::finished,this,[this,statusFade,next](){m_status->setText(next);if(!statusFade)return;QPropertyAnimation *in=new QPropertyAnimation(statusFade,"opacity",m_status);in->setDuration(180);in->setStartValue(0.0);in->setEndValue(1.0);connect(in,&QPropertyAnimation::finished,this,[this](){m_status->setGraphicsEffect(0);});in->start(QAbstractAnimation::DeleteWhenStopped);});out->start(QAbstractAnimation::DeleteWhenStopped);
     });messages->start();
     l->addSpacing(12);
-    m_theme=createButton(QStringLiteral("moon"),QStringLiteral("titleAction"),QStringLiteral("Switch to dark mode"));m_theme->setObjectName(QStringLiteral("titleThemeToggle"));m_theme->setCheckable(true);l->addWidget(m_theme);
+    m_theme=createButton(QStringLiteral("palette"),QStringLiteral("titleAction"),QStringLiteral("Appearance"));m_theme->setObjectName(QStringLiteral("titleAppearance"));l->addWidget(m_theme);
     m_refresh = createButton(QStringLiteral("refresh"),QStringLiteral("titleAction"),QStringLiteral("Refresh devices"));
     m_refresh->hide();
     m_collapse = createButton(QStringLiteral("panel-left"),QStringLiteral("titleAction"),QStringLiteral("Collapse sidebar"));
@@ -83,7 +87,7 @@ TitleBar::TitleBar(QWidget *parent)
     m_close = createButton(QStringLiteral("close"),QStringLiteral("windowClose"),QStringLiteral("Close"));
     l->addWidget(m_close);
 
-    connect(m_theme,&QToolButton::clicked,this,&TitleBar::themeRequested);
+    connect(m_theme,&QToolButton::clicked,this,[this](){emit appearanceRequested(m_theme);});
     connect(m_refresh,&QToolButton::clicked,this,&TitleBar::refreshRequested);
     connect(m_menu,&QToolButton::clicked,this,&TitleBar::menuRequested);
     connect(m_collapse,&QToolButton::clicked,this,&TitleBar::sidebarRequested);
@@ -113,8 +117,7 @@ void TitleBar::resizeEvent(QResizeEvent *event){QWidget::resizeEvent(event);if(m
 void TitleBar::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.fillRect(rect(),Theme::color("background",m_dark));
+    paintFrame(&p,this);
 }
 
 void TitleBar::setStatus(const QString &text) {
@@ -131,15 +134,15 @@ void TitleBar::setMaximized(bool maximized)
     m_max->setProperty("symbol",maximized ? QStringLiteral("restore") : QStringLiteral("maximize"));tintIcons();
     updateTooltips();
 }
-void TitleBar::setDark(bool dark){m_dark=dark;m_theme->setChecked(dark);m_theme->setProperty("symbol",dark?QStringLiteral("sun"):QStringLiteral("moon"));tintIcons();updateTooltips();update();}
-void TitleBar::tintIcons(){for(QToolButton *button:findChildren<QToolButton*>())button->setIcon(VectorIcons::icon(button->property("symbol").toString(),Theme::color("text",m_dark),20));}
+void TitleBar::setDark(bool dark){m_dark=dark;tintIcons();updateTooltips();update();}
+void TitleBar::tintIcons(){for(QToolButton *button:findChildren<QToolButton*>())button->setIcon(VectorIcons::icon(button->property("symbol").toString(),Theme::frameInk(m_dark),20));}
 void TitleBar::setArabic(bool arabic) { m_arabic=arabic;
     findChild<QLabel*>(QStringLiteral("headerTitle"))->setText(arabic?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
     findChild<QLabel*>(QStringLiteral("headerSub"))->setText(arabic?QString::fromUtf8("واجهة طارق صادق"):QStringLiteral("UI by Tarek Sadek"));
     updateTooltips(); }
 void TitleBar::updateTooltips()
 {
-    m_theme->setToolTip(m_dark?(m_arabic?QString::fromUtf8("التبديل إلى الوضع الفاتح"):QStringLiteral("Switch to light mode")):(m_arabic?QString::fromUtf8("التبديل إلى الوضع الداكن"):QStringLiteral("Switch to dark mode")));m_theme->setAccessibleName(m_theme->toolTip());
+    m_theme->setToolTip(UiLanguage::text(QStringLiteral("Appearance"),QString::fromUtf8("المظهر")));m_theme->setAccessibleName(m_theme->toolTip());
     m_refresh->setToolTip(m_arabic ? QString::fromUtf8("تحديث قائمة الأجهزة") : QStringLiteral("Refresh devices"));
     m_menu->setToolTip(m_arabic ? QString::fromUtf8("الأدوات والقائمة") : QStringLiteral("Tools and utilities"));
     m_collapse->setToolTip(m_arabic ? QString::fromUtf8("طي أو فتح القائمة الجانبية") : QStringLiteral("Collapse / expand sidebar"));

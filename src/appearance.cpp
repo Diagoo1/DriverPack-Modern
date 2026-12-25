@@ -89,7 +89,7 @@ void TitleButton::paintEvent(QPaintEvent *)
     const QRectF target = QRectF(rect()).adjusted(7, 10, -7, -10);
     // The bar of the main window has the colour of the page; other bars are dark.
     const bool plain = parentWidget() && parentWidget()->objectName() == QStringLiteral("customTitleBar");
-    QColor color = close ? QColor("#DC5363") : plain ? Theme::color("text", Theme::isDark(this)) : QColor(Qt::white);
+    QColor color = close ? QColor("#DC5363") : plain ? Theme::frameInk(Theme::isDark(this)) : QColor(Qt::white);
     const bool keyboardFocus = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
     color.setAlpha(qRound((close ? 175 : 25) * (isDown() ? 1 : qMax(m_hover, keyboardFocus ? .45 : 0.0))));
     painter.setPen(Qt::NoPen);
@@ -443,13 +443,36 @@ static void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, con
     }
     painter->restore();
 }
-void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored)
+QBrush frameBrush(const QWidget *part)
+{
+    const bool dark = Theme::isDark(part);
+    if (!Theme::modern() || dark)
+        return Theme::color("background", dark);
+    const QWidget *window = part->window();
+    const QPointF from = part->mapTo(window, QPoint());
+    const bool rtl = window->layoutDirection() == Qt::RightToLeft;
+    QLinearGradient blend(QPointF(rtl ? window->width() : 0, 0) - from,
+                          QPointF(rtl ? 0 : window->width(), window->height()) - from);
+    blend.setColorAt(0, Theme::color("heroStart"));
+    blend.setColorAt(.8, Theme::color("heroEnd"));
+    return blend;
+}
+void paintFrame(QPainter *painter, const QWidget *part) { painter->fillRect(part->rect(), frameBrush(part)); }
+QLinearGradient accentBlend(const QRectF &area, bool mirrored)
+{
+    QLinearGradient blend(mirrored ? area.topRight() : area.topLeft(), mirrored ? area.topLeft() : area.topRight());
+    const bool custom = Theme::customColors();
+    blend.setColorAt(0, custom ? Theme::color("accent") : QColor("#00809a"));
+    blend.setColorAt(1, !custom ? QColor("#009a8c") : Theme::accentEnd().isEmpty() ? Theme::color("accent") : Theme::color("heroEnd"));
+    return blend;
+}
+void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored, qreal depth)
 {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     const QColor shade(4, 14, 22);
-    const QColor first = Theme::mix(Theme::color("heroStart"), shade, .42),
-                 last = Theme::mix(Theme::color("heroEnd"), shade, .46);
+    const QColor first = Theme::mix(Theme::color("heroStart"), shade, depth),
+                 last = Theme::mix(Theme::color("heroEnd"), shade, depth * 1.1);
     const qreal lead = mirrored ? area.right() : area.left(), trail = mirrored ? area.left() : area.right();
     QPainterPath clip;
     clip.addRoundedRect(area, radius, radius);
@@ -490,9 +513,12 @@ void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, 
     painter->translate(area.center().x() - 130 * scale, area.center().y() - 78 * scale);
     painter->scale(scale, scale);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor("#1d1b26"));
+    painter->setBrush(QColor("#0b1c27"));
     painter->drawRoundedRect(QRectF(35, 2, 190, 134), 12, 12);
-    painter->setBrush(QColor("#2b2937"));
+    QLinearGradient screen(43, 10, 217, 126);
+    screen.setColorAt(0, Theme::mix(Theme::color("heroStart"), QColor("#04121b"), .55));
+    screen.setColorAt(1, Theme::mix(Theme::color("heroEnd"), QColor("#04121b"), .5));
+    painter->setBrush(screen);
     painter->drawRoundedRect(QRectF(43, 10, 174, 116), 6, 6);
     QPainterPath base;
     base.moveTo(12, 136);
@@ -502,14 +528,17 @@ void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, 
     base.lineTo(24, 152);
     base.quadTo(12, 152, 12, 141);
     base.closeSubpath();
-    painter->fillPath(base, QColor("#4b4859"));
-    painter->setBrush(QColor("#2b2937"));
+    QLinearGradient metal(0, 136, 0, 152);
+    metal.setColorAt(0, QColor("#dfe8ec"));
+    metal.setColorAt(1, QColor("#a9b9c2"));
+    painter->fillPath(base, metal);
+    painter->setBrush(QColor("#8b9da7"));
     painter->drawRoundedRect(QRectF(108, 136, 44, 5), 2, 2);
     const QRectF circle(86, 24, 88, 88);
     painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(QColor("#413e50"), 7));
+    painter->setPen(QPen(QColor(255, 255, 255, 38), 7));
     painter->drawEllipse(circle);
-    const QColor light = Theme::color("accentSoft");
+    const QColor light = Theme::glow();
     if (span > .001)
     {
         painter->setPen(QPen(light, 7, Qt::SolidLine, Qt::RoundCap));

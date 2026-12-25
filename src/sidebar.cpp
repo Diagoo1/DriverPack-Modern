@@ -1,19 +1,21 @@
 #include "ui_font.h"
 #include "ui_language.h"
 #include "sidebar.h"
+#include "appearance.h"
+#include "motion.h"
 #include "theme.h"
 #include "vector_icons.h"
-#include <QApplication>
 #include <QEasingCurve>
 #include <QEvent>
-#include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPropertyAnimation>
 #include <QVBoxLayout>
 
 namespace {
-enum { Edge=12, Inside=8, ItemHeight=46, IconSize=22 };
+enum { ItemHeight=46, IconSize=22, IconAt=17, FullItem=Sidebar::Wide-2*Sidebar::Inside, FooterHeight=26 };
+// The words come in during the second half of the movement.
+qreal wordsAt(qreal spread){return qBound(0.,(spread-.35)/.65,1.);}
 }
 SidebarItem::SidebarItem(const QString &symbol,QWidget *parent) : QAbstractButton(parent),m_iconName(symbol)
 {
@@ -36,26 +38,31 @@ void SidebarItem::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const bool dark=Theme::isDark(this),rtl=layoutDirection()==Qt::RightToLeft;
-    const QColor page=Sidebar::pageColor(property("pageIndex").toInt());
-    const QColor ink=isChecked() && page.isValid()?Theme::inkFor(page):Theme::color("text",dark);
-    const int icon=width()<100?(width()-IconSize)/2:13;
-    VectorIcons::paint(&p,m_iconName,QRectF(rtl?width()-icon-IconSize:icon,(height()-IconSize)/2,IconSize,IconSize),ink);
-    if(width()<100)return;
-    p.setOpacity(m_labelFade);
+    const QColor frame=Theme::frameInk(dark),ink=isChecked()?QColor(Qt::white):frame;
+    VectorIcons::paint(&p,m_iconName,QRectF(rtl?width()-IconAt-IconSize:IconAt,(height()-IconSize)/2,IconSize,IconSize),ink);
+    const qreal words=wordsAt(m_spread);
+    if(m_count>0 && words<1){
+        // Without words a point beside the icon says that something waits here.
+        p.setOpacity(1-words);p.setPen(Qt::NoPen);p.setBrush(isChecked()?QColor(Qt::white):Theme::modern() && !dark?Theme::glow():Theme::color("accent"));
+        p.drawEllipse(QPointF(rtl?width()-IconAt-IconSize-2:IconAt+IconSize+2,13),3.5,3.5);
+    }
+    if(words<=0)return;
+    p.setOpacity(words);
     QFont f=font();f.setFamily(UiFont::family());f.setPixelSize(14);
     f.setWeight(isChecked()?QFont::Bold:QFont::Normal);
-    const int start=icon+IconSize+13;int end=12;
+    const int start=IconAt+IconSize+13;int end=14;
     const int side=Qt::AlignAbsolute|Qt::AlignVCenter;
     if(m_count>0){
         QFont small=f;small.setPixelSize(13);p.setFont(small);
         const QString number=QString::number(m_count);const int wide=p.fontMetrics().width(number)+2;
-        p.setPen(isChecked()?ink:Theme::color("muted",dark));
+        QColor quiet=ink;quiet.setAlpha(isChecked()?255:185);p.setPen(quiet);
         p.drawText(QRect(rtl?end+1:width()-end-1-wide,0,wide,height()),side|Qt::AlignHCenter,number);
         end+=wide+8;
     }
+    // Measured for the open menu, so the words stand still while its edge moves over them.
+    const int room=FullItem-start-end;
     p.setFont(f);p.setPen(ink);
-    const int room=qMax(8,width()-start-end);
-    p.drawText(QRect(rtl?end:start,0,room,height()),side|(rtl?Qt::AlignRight:Qt::AlignLeft),p.fontMetrics().elidedText(text(),Qt::ElideRight,room));
+    p.drawText(QRect(rtl?width()-start-room:start,0,room,height()),side|(rtl?Qt::AlignRight:Qt::AlignLeft),p.fontMetrics().elidedText(text(),Qt::ElideRight,room));
 }
 
 DeviceCard::DeviceCard(QWidget *parent) : QAbstractButton(parent)
@@ -63,50 +70,52 @@ DeviceCard::DeviceCard(QWidget *parent) : QAbstractButton(parent)
     setObjectName(QStringLiteral("deviceCard"));
     setProperty("ownHover",true);
     setCursor(Qt::PointingHandCursor);
-    setFixedHeight(98);
+    setFixedHeight(68);
     setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
 }
 void DeviceCard::setNote(const QString &note){m_note=note;setAccessibleName(text()+QLatin1Char(' ')+note);update();}
+void DeviceCard::setSpread(qreal value){m_spread=value;setFixedHeight(ItemHeight+qRound(22*value));update();}
 void DeviceCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const bool rtl=layoutDirection()==Qt::RightToLeft;
-    const QColor fill=Theme::tile(Theme::Green),ink=Theme::inkFor(fill);
-    p.setPen(Qt::NoPen);
-    p.setBrush(underMouse() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange))?Theme::mix(fill,Qt::white,.22):fill);
-    p.drawRoundedRect(QRectF(rect()),14,14);
-    VectorIcons::paint(&p,QStringLiteral("laptop"),QRectF(rtl?width()-13-26:13,11,26,26),ink);
-    const int side=Qt::AlignAbsolute|Qt::AlignVCenter|(rtl?Qt::AlignRight:Qt::AlignLeft),room=width()-26;
-    QFont f=font();f.setFamily(UiFont::family());f.setPixelSize(14);f.setWeight(QFont::Bold);
+    const bool rtl=layoutDirection()==Qt::RightToLeft,dark=Theme::isDark(this),modern=Theme::modern() && !dark;
+    const bool lit=underMouse() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange));
+    QColor fill=modern?QColor(255,255,255,30):Theme::color("surface",dark);
+    if(lit)fill=modern?QColor(255,255,255,46):Theme::mix(fill,Theme::color("text",dark),.05);
+    p.setPen(Qt::NoPen);p.setBrush(fill);p.drawRoundedRect(QRectF(rect()),14,14);
+    const QColor ink=Theme::frameInk(dark);
+    VectorIcons::paint(&p,QStringLiteral("laptop"),QRectF(rtl?width()-IconAt-IconSize:IconAt,(height()-IconSize)/2.,IconSize,IconSize),modern?Theme::glow():Theme::color("link",dark));
+    const qreal words=wordsAt(m_spread);
+    if(words<=0)return;
+    p.setOpacity(words);
+    const int start=IconAt+IconSize+13,room=FullItem-start-10,x=rtl?width()-start-room:start;
+    const int side=Qt::AlignAbsolute|Qt::AlignVCenter|(rtl?Qt::AlignRight:Qt::AlignLeft);
+    QFont f=font();f.setFamily(UiFont::family());f.setPixelSize(13);f.setWeight(QFont::Bold);
     p.setFont(f);p.setPen(ink);
     // A long name loses its last words first, usually the code of the maker.
     QString name=text();
     while(p.fontMetrics().width(name)>room && name.count(QLatin1Char(' '))>1)name=name.left(name.lastIndexOf(QLatin1Char(' ')));
-    p.drawText(QRect(13,42,room,22),side,p.fontMetrics().elidedText(name,Qt::ElideRight,room));
+    p.drawText(QRect(x,height()/2-21,room,21),side,p.fontMetrics().elidedText(name,Qt::ElideRight,room));
     f.setPixelSize(12);f.setWeight(QFont::Normal);p.setFont(f);
-    p.drawText(QRect(13,65,room,20),side,p.fontMetrics().elidedText(m_note,Qt::ElideRight,room));
+    QColor quiet=ink;quiet.setAlpha(190);p.setPen(quiet);
+    p.drawText(QRect(x,height()/2+1,room,19),side,p.fontMetrics().elidedText(m_note,Qt::ElideRight,room));
 }
 
-QColor Sidebar::pageColor(int page)
-{
-    static const int kinds[]={Theme::Green,Theme::Purple,Theme::Pink,Theme::Yellow,Theme::Blue};
-    return page>=0 && page<5?Theme::tile(kinds[page]):QColor();
-}
 Sidebar::Sidebar(QWidget *parent)
-  : QWidget(parent),m_slide(new QPropertyAnimation(this,"labelFade",this)),
-    m_layout(new QVBoxLayout(this)),m_footer(0),m_device(0),m_collapsed(false),m_arabicEnabled(false),
-    m_animationsEnabled(true),m_current(0),
+  : QWidget(parent),m_layout(new QVBoxLayout(this)),m_device(0),m_collapsed(false),m_arabicEnabled(false),m_current(0),
     m_activeY(-1),m_hoverY(-1),m_hoverOpacity(0),m_hoverButton(0),
     m_activeMove(new QPropertyAnimation(this,"activeY",this)),
     m_hoverMove(new QPropertyAnimation(this,"hoverY",this)),
     m_hoverFade(new QPropertyAnimation(this,"hoverOpacity",this))
 {
-    m_activeMove->setDuration(200);m_hoverMove->setDuration(170);m_hoverFade->setDuration(120);
+    m_activeMove->setDuration(260);m_hoverMove->setDuration(170);m_hoverFade->setDuration(140);
     for(QPropertyAnimation *animation:{m_activeMove,m_hoverMove,m_hoverFade})animation->setEasingCurve(QEasingCurve::OutCubic);
     setObjectName(QStringLiteral("sidebar"));
-    setFixedWidth(Wide);
+    resize(Wide,400);
+    m_layout->setContentsMargins(Inside,6,Inside,FooterHeight+4);
     m_layout->setSpacing(4);
+    m_layout->setSizeConstraint(QLayout::SetNoConstraint);
     makeButton(0,QStringLiteral("Drivers"),QString::fromUtf8("التعريفات"),QStringLiteral("wrench"));
     makeButton(1,QStringLiteral("Software"),QString::fromUtf8("البرامج"),QStringLiteral("apps"));
     makeButton(2,QStringLiteral("Security"),QString::fromUtf8("الحماية"),QStringLiteral("shield"));
@@ -116,16 +125,9 @@ Sidebar::Sidebar(QWidget *parent)
     m_device=new DeviceCard(this);m_device->hide();
     connect(m_device,&QAbstractButton::clicked,this,&Sidebar::startRequested);
     m_layout->addWidget(m_device);
+    m_layout->addSpacing(4);
     makeButton(6,QStringLiteral("About"),QString::fromUtf8("حول البرنامج"),QStringLiteral("info"));
     makeButton(5,QStringLiteral("Settings"),QString::fromUtf8("الإعدادات"),QStringLiteral("settings"));
-    m_footer=new QLabel(this);
-    m_footer->setObjectName(QStringLiteral("sidebarFooter"));
-    m_footer->setAlignment(Qt::AlignCenter);
-    m_footer->setFixedHeight(20);
-    m_footer->setProperty("skipTranslation",true);
-    m_layout->addWidget(m_footer);
-    m_slide->setDuration(160);
-    m_slide->setEasingCurve(QEasingCurve::OutCubic);
     setArabic(false);
     placeItems();
     updateActive();
@@ -142,47 +144,60 @@ SidebarItem *Sidebar::makeButton(int index,const QString &en,const QString &ar,c
     m_layout->addWidget(button);
     return button;
 }
-// The panel keeps a gap to the window; the page brings its own gap on the other side.
-QRect Sidebar::panel()const
-{
-    const bool rtl=layoutDirection()==Qt::RightToLeft;
-    return rect().adjusted(rtl?0:Edge,2,rtl?-Edge:0,-Edge);
-}
 void Sidebar::placeItems()
 {
-    const bool rtl=layoutDirection()==Qt::RightToLeft;
-    m_layout->setContentsMargins((rtl?0:Edge)+Inside,2+Inside,(rtl?Edge:0)+Inside,Edge+Inside);
-    const bool wide=width()>=144;
-    m_footer->setVisible(wide);
     // A low window keeps its room for the pages.
-    m_device->setVisible(wide && !m_device->text().isEmpty() && height()>=540);
+    const bool shown=!m_device->text().isEmpty() && height()>=510;
+    if(m_device->isHidden()==shown)m_device->setVisible(shown);
     m_layout->activate();
     syncHighlights();
+}
+bool Sidebar::event(QEvent *event)
+{
+    const bool done=QWidget::event(event);
+    // A page that appears or leaves the menu moves the ones below it, and the highlight with them.
+    if(event->type()==QEvent::LayoutRequest){m_layout->activate();syncHighlights();}
+    return done;
+}
+void Sidebar::setSpread(qreal value)
+{
+    m_spread=value;
+    for(SidebarItem *button:m_buttons)button->setSpread(value);
+    m_device->setSpread(value);
+    m_layout->activate();
+    syncHighlights();
+    update();
 }
 void Sidebar::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
+    paintFrame(&p,this);
     p.setPen(Qt::NoPen);
-    const bool dark=Theme::isDark(this);
-    const QRect face=panel();
-    p.setBrush(Theme::color("surface",dark));
-    p.drawRoundedRect(QRectF(face),16,16);
-    const int left=face.x()+Inside,wide=face.width()-2*Inside;
+    const bool dark=Theme::isDark(this),modern=Theme::modern() && !dark,rtl=layoutDirection()==Qt::RightToLeft;
+    const int wide=width()-2*Inside;
     QPainterPath active;
     if(m_activeY>=0){
-        active.addRoundedRect(QRectF(left,m_activeY,wide,ItemHeight),12,12);
-        QColor fill=pageColor(m_current);if(!fill.isValid())fill=Theme::color("elevated",dark);
-        for(SidebarItem *button:m_buttons)if(button->isChecked() && button->isDown())fill=fill.darker(105);
-        p.fillPath(active,fill);
+        const QRectF face(Inside,m_activeY,wide,ItemHeight);
+        active.addRoundedRect(face,12,12);
+        if(modern)p.fillPath(active,QColor(255,255,255,48));
+        else p.fillPath(active,accentBlend(face,rtl));
+        for(SidebarItem *button:m_buttons)if(button->isChecked() && button->isDown())p.fillPath(active,QColor(0,0,0,22));
     }
     if(m_hoverY>=0 && m_hoverOpacity>.001){
-        QPainterPath hover;hover.addRoundedRect(QRectF(left,m_hoverY,wide,ItemHeight),12,12);
-        QColor light=Theme::color("text",dark);light.setAlphaF(.055*m_hoverOpacity);
+        QPainterPath hover;hover.addRoundedRect(QRectF(Inside,m_hoverY,wide,ItemHeight),12,12);
+        QColor light=Theme::frameInk(dark);light.setAlphaF((modern?.10:.06)*m_hoverOpacity);
         p.fillPath(hover.subtracted(active),light);
     }
+    const qreal words=wordsAt(m_spread);
+    if(words>0){
+        p.setOpacity(words);
+        QFont f=font();f.setFamily(UiFont::family());f.setPixelSize(11);p.setFont(f);
+        QColor quiet=Theme::frameInk(dark);quiet.setAlpha(150);p.setPen(quiet);
+        p.drawText(QRect(rtl?width()-Wide:0,height()-FooterHeight-2,Wide,FooterHeight-4),Qt::AlignCenter,m_arabicEnabled?QString::fromUtf8("واجهة طارق صادق © 2026"):QStringLiteral("UI © 2026 Tarek Sadek"));
+    }
 }
-bool Sidebar::motionEnabled()const{return m_animationsEnabled && !qApp->property("reduceMotion").toBool() && isVisible();}
+bool Sidebar::motionEnabled()const{return Motion::allowed() && isVisible();}
 void Sidebar::animatePosition(QPropertyAnimation *animation,qreal from,qreal to){
     animation->stop();
     if(!motionEnabled() || from<0 || qAbs(from-to)<.1){animation->targetObject()->setProperty(animation->propertyName().constData(),to);return;}
@@ -205,64 +220,28 @@ bool Sidebar::eventFilter(QObject *watched,QEvent *event){
     }
     return QWidget::eventFilter(watched,event);
 }
+// Follows the buttons after a layout. A highlight on its way to the same place is left alone.
 void Sidebar::syncHighlights(){
-    m_activeMove->stop();m_hoverMove->stop();
-    for(SidebarItem *button:m_buttons)if(button->property("pageIndex").toInt()==m_current){setActiveY(button->y());break;}
-    if(m_hoverButton)setHoverY(m_hoverButton->y());
+    for(SidebarItem *button:m_buttons)if(button->property("pageIndex").toInt()==m_current){
+        if(m_activeMove->state()==QAbstractAnimation::Running && qAbs(m_activeMove->endValue().toReal()-button->y())<.5)break;
+        m_activeMove->stop();setActiveY(button->y());break;
+    }
+    if(m_hoverButton){m_hoverMove->stop();setHoverY(m_hoverButton->y());}
 }
 void Sidebar::resizeEvent(QResizeEvent *event){QWidget::resizeEvent(event);placeItems();}
 void Sidebar::showEvent(QShowEvent *event){QWidget::showEvent(event);placeItems();}
 void Sidebar::hideEvent(QHideEvent *event){m_activeMove->stop();m_hoverMove->stop();m_hoverFade->stop();m_hoverButton=0;setHoverOpacity(0);QWidget::hideEvent(event);}
-void Sidebar::changeEvent(QEvent *event)
-{
-    QWidget::changeEvent(event);
-    if(event->type()==QEvent::LayoutDirectionChange && m_footer)placeItems();
-}
-void Sidebar::setLabelFade(qreal value)
-{
-    m_labelFade=value;
-    for(SidebarItem *button:m_buttons)button->setLabelFade(value);
-}
-void Sidebar::setMenuWidth(int value)
-{
-    setFixedWidth(value);
-    resize(value,height());
-    placeItems();
-}
-void Sidebar::toggleCollapsed()
-{
-    m_collapsed=!m_collapsed;
-    m_slide->stop();
-    // The page beside the menu is laid out once. Animating the width would lay
-    // out every driver row again on each frame.
-    setMenuWidth(m_collapsed ? Narrow : Wide);
-    if (motionEnabled() && !m_collapsed) {
-        m_slide->setStartValue(0.0);
-        m_slide->setEndValue(1.0);
-        m_slide->start();
-    } else setLabelFade(1);
-}
-void Sidebar::setAnimations(bool enabled)
-{
-    m_animationsEnabled=enabled;
-    if(enabled)return;
-    m_slide->stop();
-    setLabelFade(1);
-    setMenuWidth(m_collapsed?Narrow:Wide);
-    m_hoverFade->stop();setHoverOpacity(m_hoverButton?1:0);
-}
 void Sidebar::setCurrentPage(int page)
 {m_current=page;updateActive();}
 void Sidebar::setCount(int page,int count)
 {for(SidebarItem *button:m_buttons)if(button->property("pageIndex").toInt()==page)button->setCount(count);}
 void Sidebar::setDevice(const QString &name,const QString &note)
 {
-    const bool appears=m_device->text().isEmpty()!=name.isEmpty();
     m_device->setText(name);m_device->setNote(note);m_device->setToolTip(name);
-    if(appears)placeItems();
+    placeItems();
 }
 void Sidebar::setArabic(bool arabic)
-{m_arabicEnabled=arabic;m_footer->setText(arabic?QString::fromUtf8("واجهة طارق صادق © 2026"):QStringLiteral("UI © 2026 Tarek Sadek"));refreshLabels();}
+{m_arabicEnabled=arabic;refreshLabels();update();}
 void Sidebar::refreshLabels()
 {
     for (int i=0;i<m_buttons.size();++i) {

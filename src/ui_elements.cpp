@@ -212,9 +212,9 @@ void Splash::begin()
 void Splash::paintEvent(QPaintEvent *)
 {
     QPainter p(this); p.setRenderHint(QPainter::Antialiasing,true);
-    // The same green tile and laptop as the pages that follow.
-    p.setPen(Qt::NoPen);p.setBrush(Theme::tile(Theme::Green));p.drawRoundedRect(QRectF(rect()),24,24);
-    const QColor ink=Theme::inkFor(Theme::tile(Theme::Green));
+    // The same surface and laptop as the pages that follow.
+    paintStage(&p,QRectF(rect()),24,false,.1);
+    const QColor ink(Qt::white);
     paintLaptop(&p,QRectF(0,52,width(),200),0,m_progress/100.,QStringLiteral(" "));
     QPixmap logo(QStringLiteral(":/sdio/assets/driverpack-emblem.png"));
     const qreal dpr=devicePixelRatioF();
