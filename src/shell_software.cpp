@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the Software page, its editor and the setup queue.
+#include "page_scroll.h"
 #include "shell_fetch.h"
 
 // Two antivirus programs fight each other and two editions of one program replace each other,
@@ -32,11 +33,17 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, con
     bool oneOnly = !rows.isEmpty();
     for (int index : rows)
         oneOnly = oneOnly && m_programs[index].category == QStringLiteral("Antivirus");
-    auto header = listHeader(box, icon, Tone::update(), title,
-                             oneOnly ? t("Choose one; two antivirus programs slow each other down",
-                                         "اختر واحدًا فقط؛ وجود برنامجين للحماية معًا يبطئ الجهاز")
-                                     : QString(),
-                             rows.size());
+    QString installed;
+    for (int index : rows)
+        if (oneOnly && m_programs[index].installed && installed.isEmpty())
+            installed = m_programs[index].name;
+    const QString note = !oneOnly ? QString()
+                         : installed.isEmpty()
+                             ? t("Choose one; two antivirus programs slow each other down",
+                                 "اختر واحدًا فقط؛ وجود برنامجين للحماية معًا يبطئ الجهاز")
+                             : t("%1 is already installed and one antivirus program is enough",
+                                 "%1 مثبت بالفعل، وبرنامج حماية واحد يكفي").arg(ltr(installed));
+    auto header = listHeader(box, icon, Tone::update(), title, note, rows.size());
     auto all = new GroupCheck(header);
     all->setObjectName(QStringLiteral("softwareGroupToggle"));
     // The whole group takes one edition of each program, one that is already downloaded when there is one.
@@ -53,23 +60,36 @@ void DriverPackShell::softwareSection(QVBoxLayout *box, const QString &icon, con
             if (pass)
                 ids << program.id;
         }
-    if (oneOnly)
-    {
-        QSizePolicy keep = all->sizePolicy();
-        keep.setRetainSizeWhenHidden(true);
-        all->setSizePolicy(keep);
-        all->hide();
-    }
+    if (oneOnly && installed.isEmpty())
+        for (int index : rows)
+            if (!m_programs[index].localPath.isEmpty() || DriverPackSoftware::allowedUrl(m_programs[index].url))
+                ids << m_programs[index].id;
+    all->setProperty("oneOnly", oneOnly);
     all->setProperty("softwareIds", ids);
-    all->setToolTip(t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
+    all->setToolTip(!installed.isEmpty() ? note
+                    : oneOnly ? t("Select the highest rated program or clear the selection", "تحديد البرنامج الأعلى تقييمًا أو إلغاء التحديد")
+                              : t("Select or clear available programs", "تحديد البرامج المتاحة أو إلغاء تحديدها"));
     auto headerLine = static_cast<QHBoxLayout *>(header->layout());
     // Above the check boxes of the rows, with the same space after it.
     headerLine->setSpacing(14);
     headerLine->insertWidget(0, all);
     connect(all, &QCheckBox::clicked, this,
-            [this, all, ids]()
+            [this, all, ids, oneOnly]()
             {
                 const bool select = all->checkState() == Qt::Checked;
+                if (oneOnly && select)
+                {
+                    // The best rated one; among equals the one that is already downloaded.
+                    const DriverPackSoftware::Program *best = 0;
+                    for (const auto &p : m_programs)
+                        if (ids.contains(p.id) &&
+                            (!best || p.rating * 2 + !p.localPath.isEmpty() > best->rating * 2 + !best->localPath.isEmpty()))
+                            best = &p;
+                    if (best)
+                        pickProgram(best->id);
+                    updateCounts();
+                    return;
+                }
                 for (const auto &id : ids)
                     if (select)
                         pickProgram(id);
@@ -90,6 +110,8 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     line->setSpacing(14);
     auto checked = new QCheckBox(row);
     checked->setProperty("softwareId", p.id);
+    // A round mark says that only one of these can be chosen.
+    checked->setProperty("oneOnly", p.category == QStringLiteral("Antivirus"));
     checked->setChecked(m_programSelection.contains(p.id));
     checked->setToolTip(t("Select %1", "تحديد %1").arg(p.name));
     checked->setEnabled(!p.installed && (!p.localPath.isEmpty() || DriverPackSoftware::allowedUrl(p.url)));
@@ -163,7 +185,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     // Equal shares for the names of all rows keep the columns under each other.
     names->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     names->setAttribute(Qt::WA_TransparentForMouseEvents);
-    line->addWidget(names, 4);
+    line->addWidget(names, 5);
     if (!toolkit)
     {
         auto stars = copy(p.rating ? QString(p.rating, QChar(0x2605)) : QStringLiteral("—"), row, "caption");
@@ -477,7 +499,7 @@ void DriverPackShell::addProgramDialog(bool security, int editIndex)
     categoryTitle->setContentsMargins(2, 8, 2, 0);
     form->addWidget(categoryTitle, 6, 1);
     form->addWidget(category, 7, 1);
-    auto scroll = new QScrollArea(content);
+    auto scroll = new PageScroll(content);
     scroll->setObjectName(QStringLiteral("addProgramScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);

@@ -232,10 +232,18 @@ class TableDelegate : public QStyledItemDelegate
 };
 class ProjectTable : public QTreeWidget
 {
+    QString m_measure;
+    QVector<int> m_ideal, m_least;
+    QTimer m_late;
+    bool m_fitted = false, m_fitting = false;
+
   public:
     explicit ProjectTable(QWidget *parent) : QTreeWidget(parent)
     {
         setProperty("projectRecords", true);
+        m_late.setSingleShot(true);
+        m_late.setInterval(120);
+        connect(&m_late, &QTimer::timeout, this, [this]() { fitColumns(); });
         setHeader(new ProjectTableHeader(this));
         setItemDelegate(new TableDelegate(this));
         setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -360,30 +368,81 @@ class ProjectTable : public QTreeWidget
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QTreeWidget::resizeEvent(event);
-        header()->setStretchLastSection(true);
         if (property("diagnosticTable").toBool())
+        {
+            // While the menu moves the page changes on every step; a table nobody sees settles once at the end.
+            if (m_fitted && isVisible() && visibleRegion().isEmpty())
+                m_late.start();
+            else
+                fitColumns();
+            return;
+        }
+        header()->setStretchLastSection(true);
+        if (columnCount() == 3)
+        {
+            const int available = viewport()->width();
+            header()->setSectionResizeMode(QHeaderView::Interactive);
+            header()->setStretchLastSection(false);
+            setColumnWidth(0, qMax(180, int(available * .48)));
+            setColumnWidth(1, qMax(105, int(available * .22)));
+            setColumnWidth(2, qMax(130, available - columnWidth(0) - columnWidth(1)));
+        }
+    }
+    void fitColumns()
+    {
+        m_late.stop();
+        m_fitted = true;
+        // Columns, scroll bars and height depend on each other. At some widths they would answer each
+        // other for ever, so a change made in here is followed once and no further.
+        if (m_fitting)
+            return;
+        m_fitting = true;
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            const int room = viewport()->width();
+            fitColumnsOnce();
+            if (viewport()->width() == room)
+                break;
+        }
+        m_fitting = false;
+    }
+    void fitColumnsOnce()
+    {
         {
             header()->setStretchLastSection(false);
             const int available = viewport()->width();
             QVector<int> wanted, least;
             int total = 0, narrowest = 0;
+            // The words are measured once; only the room for them changes with the window.
+            const QString measure = font().key() + QString::number(topLevelItemCount()) + QLatin1Char('/') + QString::number(columnCount());
+            if (measure != m_measure)
+            {
+                m_measure = measure;
+                m_ideal.clear();
+                m_least.clear();
+                for (int col = 0; col < columnCount(); ++col)
+                {
+                    const int heading = fontMetrics().width(headerItem()->text(col)) + 32;
+                    int ideal = heading;
+                    // Addresses, numbers and versions are useless when cut; a name can be shortened.
+                    bool sentence = false;
+                    for (int row = 0; row < qMin(40, topLevelItemCount()); ++row)
+                    {
+                        const QString text = topLevelItem(row)->text(col);
+                        sentence = sentence || text.contains(QLatin1Char(' ')) || text.size() > 24;
+                        ideal = qMax(ideal, fontMetrics().width(text) + 32);
+                    }
+                    ideal = qBound(90, ideal, 380);
+                    m_ideal << ideal;
+                    m_least << qMin(ideal, col == 0 ? 190 : sentence ? qMax(heading, 120) : ideal);
+                }
+            }
             for (int col = 0; col < columnCount(); ++col)
             {
-                const int heading = fontMetrics().width(headerItem()->text(col)) + 32;
-                int ideal = heading;
-                // Addresses, numbers and versions are useless when cut; a name can be shortened.
-                bool sentence = false;
-                for (int row = 0; row < qMin(40, topLevelItemCount()); ++row)
-                {
-                    const QString text = topLevelItem(row)->text(col);
-                    sentence = sentence || text.contains(QLatin1Char(' ')) || text.size() > 24;
-                    ideal = qMax(ideal, fontMetrics().width(text) + 32);
-                }
-                ideal = qBound(90, ideal, 380);
-                wanted << ideal;
-                least << qMin(ideal, col == 0 ? 190 : sentence ? qMax(heading, 120) : ideal);
-                total += ideal;
-                narrowest += least.last();
+                wanted << m_ideal[col];
+                least << m_least[col];
+                total += m_ideal[col];
+                narrowest += m_least[col];
             }
             // Side details leave a narrow table one by one; pointing at the name still shows them.
             for (const QVariant &value : property("sideColumns").toList())
@@ -426,18 +485,8 @@ class ProjectTable : public QTreeWidget
                 const int around = height() - viewport()->height() -
                                    (horizontalScrollBar()->isVisible() ? horizontalScrollBar()->height() : 0);
                 const int line = qMax(rowHeight, topLevelItemCount() ? visualItemRect(topLevelItem(0)).height() : 0);
-                setFixedHeight(qMin(property("wholeRecord").toBool() ? 900 : 390,
-                                    around + topLevelItemCount() * line + (used > available ? 16 : 0)));
+                setFixedHeight(qMin(390, around + topLevelItemCount() * line + (used > available ? 16 : 0)));
             }
-        }
-        if (columnCount() == 3 && !property("diagnosticTable").toBool())
-        {
-            const int available = viewport()->width();
-            header()->setSectionResizeMode(QHeaderView::Interactive);
-            header()->setStretchLastSection(false);
-            setColumnWidth(0, qMax(180, int(available * .48)));
-            setColumnWidth(1, qMax(105, int(available * .22)));
-            setColumnWidth(2, qMax(130, available - columnWidth(0) - columnWidth(1)));
         }
     }
 };
@@ -447,33 +496,25 @@ class ContentLoader : public QWidget
     int phase = 0;
     QString title, detail;
     QPixmap backdrop;
+    QPointer<QWidget> header;
 
   public:
-    ContentLoader(QWidget *parent, const QString &heading, const QString &caption)
-        : QWidget(parent), title(heading), detail(caption)
+    // With a header it leaves that part of the page alone; nothing else is on such a page yet.
+    ContentLoader(QWidget *parent, const QString &heading, const QString &caption, QWidget *below = 0)
+        : QWidget(parent), title(heading), detail(caption), header(below)
     {
         setObjectName(QStringLiteral("contentLoader"));
         setAttribute(Qt::WA_StyledBackground, false);
         parent->installEventFilter(this);
-        setGeometry(parent->rect());
+        if (header)
+            header->installEventFilter(this);
+        cover();
         hide(); // Exclude this cover from the one-time parent snapshot.
         parent->ensurePolished();
         if (parent->layout())
             parent->layout()->activate();
-        const qreal dpr = parent->devicePixelRatioF();
-        QImage source(QSize(qCeil(parent->width() * dpr), qCeil(parent->height() * dpr)),
-                      QImage::Format_ARGB32_Premultiplied);
-        source.setDevicePixelRatio(dpr);
-        source.fill(Theme::color("background", Theme::isDark(parent)));
-        {
-            QPainter capture(&source);
-            parent->render(&capture, QPoint(), QRegion(), QWidget::DrawChildren);
-        }
-        const auto small = source.scaled(qMax(1, source.width() / 10), qMax(1, source.height() / 10),
-                                         Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-        backdrop =
-            QPixmap::fromImage(small.scaled(source.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-        setProperty("snapshotBackdrop", !backdrop.isNull());
+        if (!header)
+            takePicture(parent);
         tick.setInterval(33);
         connect(&tick, &QTimer::timeout, this,
                 [this]()
@@ -489,11 +530,32 @@ class ContentLoader : public QWidget
     }
 
   protected:
+    void cover()
+    {
+        const int top = header ? header->mapTo(parentWidget(), QPoint(0, header->height())).y() : 0;
+        setGeometry(parentWidget()->rect().adjusted(0, qMax(0, top), 0, 0));
+    }
+    void takePicture(QWidget *parent)
+    {
+        const qreal dpr = parent->devicePixelRatioF();
+        QImage source(QSize(qCeil(parent->width() * dpr), qCeil(parent->height() * dpr)),
+                      QImage::Format_ARGB32_Premultiplied);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Theme::color("background", Theme::isDark(parent)));
+        {
+            QPainter capture(&source);
+            parent->render(&capture, QPoint(), QRegion(), QWidget::DrawChildren);
+        }
+        const auto small = source.scaled(qMax(1, source.width() / 10), qMax(1, source.height() / 10),
+                                         Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        backdrop =
+            QPixmap::fromImage(small.scaled(source.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    }
     bool eventFilter(QObject *object, QEvent *event) Q_DECL_OVERRIDE
     {
-        if (object == parentWidget() && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
+        if ((object == parentWidget() || object == header) && (event->type() == QEvent::Resize || event->type() == QEvent::Show))
         {
-            setGeometry(parentWidget()->rect());
+            cover();
             raise();
         }
         return false;
@@ -506,7 +568,7 @@ class ContentLoader : public QWidget
             painter.drawPixmap(rect(), backdrop);
         const bool dark = Theme::isDark(this);
         QColor veil = Theme::color("background", dark);
-        veil.setAlpha(205);
+        veil.setAlpha(header ? 255 : 205);
         painter.fillRect(rect(), veil);
         const QPointF center(width() / 2., height() / 2. - 38.);
         for (int i = 0; i < 6; ++i)
@@ -721,6 +783,8 @@ class SettingsTabs : public QTabWidget
     // The new tab comes a short way from its own side over the old one.
     void slide(int index)
     {
+        if (prepare)
+            prepare(index);
         const bool forward = index > m_last;
         const bool still = window()->property("readOnlyPreview").toBool() && !window()->property("pageMotion").toBool();
         QWidget *before = widget(m_last), *now = currentWidget();
@@ -756,12 +820,16 @@ class SettingsTabs : public QTabWidget
             return;
         const int wanted = content->hasHeightForWidth() ? content->totalHeightForWidth(width())
                                                         : content->totalSizeHint().height();
-        const int full = qMax(62, tabBar()->sizeHint().height()) + 8 + qMax(wanted, content->totalMinimumSize().height());
+        // The smallest height of wrapped words is the one they have in the narrowest column; it says nothing here.
+        const int full = qMax(62, tabBar()->sizeHint().height()) + 8 +
+                         (content->hasHeightForWidth() ? wanted : qMax(wanted, content->totalMinimumSize().height()));
         if (full != height() || minimumHeight() != full)
             setFixedHeight(full);
     }
 
   public:
+    // Called before a tab opens, for tabs that are filled only then.
+    std::function<void(int)> prepare;
     explicit SettingsTabs(QWidget *parent) : QTabWidget(parent)
     {
         setTabBar(new PillTabBar(this));
@@ -954,47 +1022,6 @@ class DriverAlternatives : public QWidget
         animation.setEndValue(target);
         animation.start();
         show();
-    }
-};
-class DiagnosticGrid : public QWidget
-{
-    QGridLayout *grid;
-    QVector<QWidget *> cards;
-    int columns = 0;
-    void arrange()
-    {
-        const int next = property("settingsGrid").toBool() ? (width() >= 1200  ? 3
-                                                              : width() >= 740 ? 2
-                                                                               : 1)
-                                                           : (width() >= 700 ? 2 : 1);
-        if (next == columns)
-            return;
-        columns = next;
-        while (auto item = grid->takeAt(0))
-            delete item;
-        for (int i = 0; i < cards.size(); ++i)
-            grid->addWidget(cards[i], i / columns, i % columns);
-    }
-
-  public:
-    explicit DiagnosticGrid(QWidget *parent) : QWidget(parent), grid(new QGridLayout(this))
-    {
-        grid->setContentsMargins(0, 0, 0, 0);
-        grid->setSpacing(16);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    }
-    void addCard(QWidget *card)
-    {
-        cards << card;
-        columns = 0;
-        arrange();
-    }
-
-  protected:
-    void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
-    {
-        QWidget::resizeEvent(event);
-        arrange();
     }
 };
 class DragHeader : public QWidget

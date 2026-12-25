@@ -785,7 +785,6 @@
     "Upload speed": "Velocità di upload",
     "Monitor": "Monitor",
     "Driver installation": "Driver Installation",
-    "Creating…": "Creazione…",
     "Network card": "Scheda di rete",
     "Controller": "Controller",
     "Version": "Versione",
@@ -796,12 +795,10 @@
     "Privacy Policy": "Informativa sulla privacy",
     "All useful software in one place": "Tutti i programmi utili in un unico posto",
     "Your DriverPack Offline build": "La tua raccolta DriverPack Offline",
-    "Not created": "Non creato",
     "Recommended software": "Software raccomandato",
     "Driver updates": "Aggiornamenti driver",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "Utilità per i driver",
-    "System restore point": "Punto di ripristino del sistema",
     "Video card": "Scheda video",
     "Install": "Installa",
     "Download parameters": "Opzioni di download",
@@ -1069,7 +1066,6 @@
     "Explore your hardware, system records and Windows information.": "Esplora l'hardware, i registri eventi e le informazioni di Windows.",
     "Save report…": "Salva report…",
     "Save hardware report": "Salva report hardware",
-    "Reading system information…": "Lettura delle informazioni di sistema…",
     "Read the component information reported by Windows.": "Leggi le informazioni sui componenti segnalate da Windows.",
     "Reading your computer's hardware information…": "Lettura delle informazioni sull'hardware del computer…",
     "Activity": "Attività",
@@ -1180,7 +1176,6 @@
     "Extracting driver files…": "Estrazione dei file del driver…",
     "Installing the selected driver…": "Installazione del driver selezionato…",
     "Created": "Creato",
-    "Skipped after confirmation": "Ignorato dopo la conferma",
     "Restore point unavailable": "Punto di ripristino non disponibile",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "Ripristino configurazione di sistema è disattivato in Windows. Impossibile creare un punto di ripristino. Non è stato ancora installato alcun driver.\n\nContinuare l'installazione dei driver selezionati senza punto di ripristino? Puoi annullare e attivare prima Protezione sistema.",
     "Continue without restore point": "Continua senza punto di ripristino",
@@ -1695,7 +1690,9 @@
     "Choose colors…": "Scegli i colori…",
     "Not suitable": "Non adatto",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Colore moderno applica il colore del programma alla cornice e alle pagine. Chiaro e scuro restano neutri, come in Windows.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Un colore o una sfumatura per pulsanti e segni, e per tutta la cornice in Colore moderno."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Un colore o una sfumatura per pulsanti e segni, e per tutta la cornice in Colore moderno.",
+    "%1 is already installed and one antivirus program is enough": "%1 è già installato e un solo antivirus è sufficiente",
+    "Select the highest rated program or clear the selection": "Seleziona il programma con la valutazione più alta o annulla la selezione"
   },
   "driverpackLiteralLabels": 45
 }

@@ -1,3 +1,4 @@
+#include "page_scroll.h"
 #include "ui_font.h"
 #include "appearance.h"
 #include "ui_language.h"
@@ -1242,7 +1243,7 @@ bool projectMessage(QWidget *parent, const QString &title, const QString &messag
     body->setMinimumWidth(420);
     if (message.size() > 500 || message.count(QLatin1Char('\n')) > 6)
     {
-        QScrollArea *scroll = new QScrollArea(content);
+        QScrollArea *scroll = new PageScroll(content);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidget(body);

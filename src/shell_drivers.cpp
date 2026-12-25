@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the Drivers page and driver details.
+#include "page_scroll.h"
 #include "shell_common.h"
 
 // The columns at the end of the rows and of the titles above them.
@@ -1073,7 +1074,7 @@ QDialog *DriverPackShell::detailDialog(int row, int candidate)
                                 (c.version.isEmpty() ? QString() : QStringLiteral(" · ") + c.version),
                             hero, "caption"));
     box->addWidget(hero);
-    auto scroll = new QScrollArea(content);
+    auto scroll = new PageScroll(content);
     scroll->setObjectName(QStringLiteral("driverDetailScroll"));
     scroll->viewport()->setObjectName(QStringLiteral("driverDetailViewport"));
     scroll->setWidgetResizable(true);

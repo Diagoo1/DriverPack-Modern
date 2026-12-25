@@ -996,7 +996,6 @@
     "Version: 0.1.0 (Beta)\nWindows: %1\nArchitecture: %2\nLanguage: %3\nTheme: %4": "الإصدار: 0.1.0 (بيتا)\nويندوز: %1\nالمعمارية: %2\nاللغة: %3\nالمظهر: %4",
     "Monitor": "شاشة",
     "Driver installation": "تثبيت التعريفات الناقصة",
-    "Creating…": "جارٍ الإنشاء…",
     "Network card": "كارت شبكة",
     "Controller": "وحدة تحكم",
     "Version": "الإصدار",
@@ -1007,12 +1006,10 @@
     "Privacy Policy": "سياسة الخصوصية",
     "All useful software in one place": "البرامج المفيدة في مكان واحد",
     "Your DriverPack Offline build": "مكتبتك من درايفر باك أوفلاين",
-    "Not created": "لم تُنشأ",
     "Recommended software": "البرامج المتاحة",
     "Driver updates": "تحديثات التعريفات",
     "PC diagnostics and configuring": "تشخيص الكمبيوتر وإعداده",
     "Driver toolkits": "أدوات التعريفات",
-    "System restore point": "نقطة استعادة النظام",
     "Video card": "كارت شاشة",
     "Install": "تثبيت",
     "Download parameters": "خيارات التنزيل",
@@ -1162,7 +1159,6 @@
     "Explore your hardware, system records and Windows information.": "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز.",
     "Save report…": "حفظ التقرير…",
     "Save hardware report": "حفظ تقرير المكونات",
-    "Reading system information…": "جارٍ قراءة معلومات النظام…",
     "Read the component information reported by Windows.": "قراءة بيانات مكونات الجهاز كما يبلغ عنها ويندوز.",
     "Please wait": "يرجى الانتظار",
     "Reading your computer's hardware information…": "جارٍ قراءة معلومات مكونات جهازك…",
@@ -1629,7 +1625,9 @@
     "Choose colors…": "اختيار الألوان…",
     "Not suitable": "غير مناسب",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "مودرن كلر يضع لون البرنامج على الإطار والصفحات. الفاتح والداكن محايدان كما في ويندوز.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "لون واحد أو تدرّج للأزرار والعلامات، وللإطار كله في مودرن كلر."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "لون واحد أو تدرّج للأزرار والعلامات، وللإطار كله في مودرن كلر.",
+    "%1 is already installed and one antivirus program is enough": "%1 مثبت بالفعل، وبرنامج حماية واحد يكفي",
+    "Select the highest rated program or clear the selection": "تحديد البرنامج الأعلى تقييمًا أو إلغاء التحديد"
   },
   "driverpackLiteralLabels": 31
 }

@@ -754,7 +754,6 @@
     "Upload speed": "Velocidade de upload",
     "Monitor": "Monitor",
     "Driver installation": "Driver Installation",
-    "Creating…": "Criando…",
     "Network card": "Placa de rede",
     "Controller": "Controlador",
     "Version": "Versão",
@@ -765,12 +764,10 @@
     "Privacy Policy": "Política de Privacidade",
     "All useful software in one place": "Todos os programas úteis em um só lugar",
     "Your DriverPack Offline build": "Sua biblioteca DriverPack Offline",
-    "Not created": "Não criado",
     "Recommended software": "Programas recomendados",
     "Driver updates": "Atualizações de drivers",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "Utilitários de driver",
-    "System restore point": "Ponto de restauração do sistema",
     "Video card": "Placa de vídeo",
     "Install": "Instalar",
     "Download parameters": "Opções de download",
@@ -1037,7 +1034,6 @@
     "Explore your hardware, system records and Windows information.": "Explore seu hardware, os registros do sistema e as informações do Windows.",
     "Save report…": "Salvar relatório…",
     "Save hardware report": "Salvar relatório de hardware",
-    "Reading system information…": "Lendo informações do sistema…",
     "Read the component information reported by Windows.": "Leia as informações dos componentes fornecidas pelo Windows.",
     "Reading your computer's hardware information…": "Lendo as informações de hardware do seu computador…",
     "Activity": "Atividade",
@@ -1148,7 +1144,6 @@
     "Extracting driver files…": "Extraindo arquivos do driver…",
     "Installing the selected driver…": "Instalando o driver selecionado…",
     "Created": "Criado",
-    "Skipped after confirmation": "Ignorado após confirmação",
     "Restore point unavailable": "Ponto de restauração indisponível",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "A Restauração do Sistema está desativada no Windows. Não foi possível criar um ponto de restauração. Nenhum driver foi instalado ainda.\n\nContinuar a instalação dos drivers selecionados sem um ponto de restauração? Você pode cancelar e ativar a Proteção do Sistema primeiro.",
     "Continue without restore point": "Continuar sem ponto de restauração",
@@ -1672,7 +1667,9 @@
     "Choose colors…": "Escolher cores…",
     "Not suitable": "Não adequado",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Cor moderna aplica a cor do programa à moldura e às páginas. Claro e escuro ficam neutros, como no Windows.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Uma cor ou um degradê para botões e marcas, e para toda a moldura em Cor moderna."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Uma cor ou um degradê para botões e marcas, e para toda a moldura em Cor moderna.",
+    "%1 is already installed and one antivirus program is enough": "%1 já está instalado e um antivírus é suficiente",
+    "Select the highest rated program or clear the selection": "Selecionar o programa mais bem avaliado ou limpar a seleção"
   },
   "driverpackLiteralLabels": 45
 }

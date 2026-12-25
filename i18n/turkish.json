@@ -828,7 +828,6 @@
     "Upload speed": "Karşıya yükleme hızı",
     "Monitor": "Monitör",
     "Driver installation": "Driver Installation",
-    "Creating…": "Oluşturuluyor…",
     "Network card": "Ağ kartı",
     "Controller": "Denetleyici",
     "Version": "Sürüm",
@@ -839,12 +838,10 @@
     "Privacy Policy": "Gizlilik İlkesi",
     "All useful software in one place": "Tüm yararlı programlar tek yerde",
     "Your DriverPack Offline build": "DriverPack Offline derlemeniz",
-    "Not created": "Oluşturulmadı",
     "Recommended software": "Önerilen yazılımlar",
     "Driver updates": "Sürücü güncellemeleri",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "Sürücü araçları",
-    "System restore point": "Sistem geri yükleme noktası",
     "Video card": "Ekran kartı",
     "Install": "Yükle",
     "Download parameters": "İndirme parametreleri",
@@ -1103,7 +1100,6 @@
     "Explore your hardware, system records and Windows information.": "Donanımınızı, sistem kayıtlarını ve Windows bilgilerini keşfedin.",
     "Save report…": "Raporu kaydet…",
     "Save hardware report": "Donanım raporunu kaydet",
-    "Reading system information…": "Sistem bilgileri okunuyor…",
     "Read the component information reported by Windows.": "Windows'un bildirdiği bileşen bilgilerini okuyun.",
     "Reading your computer's hardware information…": "Bilgisayarınızın donanım bilgileri okunuyor…",
     "Activity": "Etkinlik",
@@ -1212,7 +1208,6 @@
     "Extracting driver files…": "Sürücü dosyaları ayıklanıyor…",
     "Installing the selected driver…": "Seçilen sürücü yükleniyor…",
     "Created": "Oluşturuldu",
-    "Skipped after confirmation": "Onayla atlandı",
     "Restore point unavailable": "Geri yükleme noktası kullanılamıyor",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "Sistem Geri Yükleme Windows'ta devre dışı. Geri yükleme noktası oluşturulamadı. Henüz hiçbir sürücü yüklenmedi.\n\nSeçilen sürücülerin geri yükleme noktası olmadan yüklenmesine devam edilsin mi? İptal edip önce Sistem Koruması'nı etkinleştirebilirsiniz.",
     "Continue without restore point": "Geri yükleme noktası olmadan devam et",
@@ -1717,7 +1712,9 @@
     "Choose colors…": "Renkleri seç…",
     "Not suitable": "Uygun değil",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Modern renk, çerçeveye ve sayfalara programın rengini verir. Açık ve koyu, Windows'taki gibi nötr kalır.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Düğmeler ve işaretler için, Modern renkte tüm çerçeve için de tek renk ya da geçiş."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Düğmeler ve işaretler için, Modern renkte tüm çerçeve için de tek renk ya da geçiş.",
+    "%1 is already installed and one antivirus program is enough": "%1 zaten yüklü ve tek bir antivirüs yeterli",
+    "Select the highest rated program or clear the selection": "En yüksek puanlı programı seç veya seçimi temizle"
   },
   "driverpackLiteralLabels": 45
 }

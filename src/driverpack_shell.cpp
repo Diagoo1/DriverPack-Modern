@@ -2,6 +2,7 @@
 // Independent native screen implementation. The DriverPack distribution is the
 // screen/workflow reference; no original JavaScript or HTA is executed here.
 // This file holds the window, start page and navigation; the pages are in shell_*.cpp.
+#include "page_scroll.h"
 #include "shell_fetch.h"
 #include "library_finder.h"
 
@@ -69,16 +70,30 @@ QVBoxLayout *DriverPackShell::groupRows(QVBoxLayout *box)
     box->addWidget(card);
     return card->rows();
 }
+// The smallest height of wrapped words is the one they have in the narrowest column. A scroll area would
+// keep that much room under the page, so the page gives only the height for the width it really has.
+class PageCanvas : public QWidget
+{
+  public:
+    explicit PageCanvas(QWidget *parent) : QWidget(parent) {}
+    QSize minimumSizeHint() const Q_DECL_OVERRIDE
+    {
+        QSize size = QWidget::minimumSizeHint();
+        if (layout() && layout()->hasHeightForWidth())
+            size.setHeight(0);
+        return size;
+    }
+};
 QWidget *DriverPackShell::pageBody(QWidget *page, QVBoxLayout **layout)
 {
     auto host = new QVBoxLayout(page);
     host->setContentsMargins(0, 0, 0, 0);
     host->setSpacing(0);
-    auto scroll = new QScrollArea(page);
+    auto scroll = new PageScroll(page);
     scroll->setObjectName(QStringLiteral("drpPageScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
-    auto whole = new QWidget(scroll);
+    auto whole = new PageCanvas(scroll);
     whole->setObjectName(QStringLiteral("drpPage"));
     auto parts = new QVBoxLayout(whole);
     parts->setContentsMargins(0, 0, 0, 0);
@@ -462,6 +477,7 @@ void DriverPackShell::appearance()
             "%3;border-radius:5px;background:%1;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
             "solid #00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QCheckBox::indicator:disabled{border-color:%4;background:%7;}"
+            "QCheckBox[oneOnly=\"true\"]::indicator{border-radius:10px;}"
             "QRadioButton{background:transparent;} "
             "QRadioButton::indicator{width:18px;height:18px;border:1px solid %3;border-radius:10px;background:%1;} "
             "QRadioButton::indicator:checked{width:8px;height:8px;border:6px solid #00aaa9;border-radius:10px;background:white;} "
@@ -1136,6 +1152,15 @@ void DriverPackShell::expert(int page)
     if (auto area = body->findChild<QScrollArea *>())
         QTimer::singleShot(0, area, [area, scroll]() { area->verticalScrollBar()->setValue(scroll); });
     updateCounts();
+    // The diagnostics page should have its answers by the time somebody opens it.
+    if (!m_capture && !m_demo && m_page != 3 && m_hardwareData.isEmpty() && m_hardware->error.isEmpty() &&
+        !m_hardware->isRunning() && m_settings->value(QStringLiteral("driverpack/enableDiagnostics"), true).toBool())
+        QTimer::singleShot(900, this,
+                           [this]()
+                           {
+                               if (m_hardwareData.isEmpty() && !busy())
+                                   refreshHardware();
+                           });
     if (before)
         before->reveal(inside ? static_cast<QWidget *>(m_pages) : m_root, inside && !moved ? 0 : 16);
 }
@@ -1239,9 +1264,11 @@ void DriverPackShell::updateCounts()
                 int selected = 0;
                 for (const auto &key : ids)
                     selected += m_programSelection.contains(key);
+                // Of programs that exclude each other, one is everything there is to choose.
+                const int full = tick->property("oneOnly").toBool() ? 1 : ids.size();
                 const QSignalBlocker blocker(tick);
-                tick->setCheckState(!selected                ? Qt::Unchecked
-                                    : selected == ids.size() ? Qt::Checked
+                tick->setCheckState(!selected        ? Qt::Unchecked
+                                    : selected == full ? Qt::Checked
                                                              : Qt::PartiallyChecked);
                 tick->setEnabled(!ids.isEmpty() && !busy());
             }

@@ -70,6 +70,7 @@ class DriverPackShell : public QWidget
     void softwareSection(QVBoxLayout *, const QString &icon, const QString &, const QVector<int> &);
     void buildProtection(QWidget *);
     void buildDiagnostics(QWidget *);
+    void fillDiagnostics(QWidget *body, int block);
     void buildOffline(QWidget *);
     void buildSettings(QWidget *);
     void buildAbout(QWidget *);
@@ -114,6 +115,7 @@ class DriverPackShell : public QWidget
     void nativeProgress(const sdiomodern::Event &);
     void details(int row, int candidate = -1);
     int captureLayout(const QString &folder, const QString &locale);
+    int capturePages(const QString &folder, const QByteArray &part);
     int offeredCandidate(const DriverEntry &) const;
     QDialog *detailDialog(int row, int candidate = -1);
     void tools();

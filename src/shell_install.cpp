@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the installation and result pages.
+#include "page_scroll.h"
 #include "shell_fetch.h"
 
 // The installation and its result share the large lit card of the start page.
@@ -283,7 +284,7 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
     box->setContentsMargins(22, 18, 22, 22);
     box->setSpacing(14);
     frame->addWidget(content, 1);
-    auto scroll = new QScrollArea(content);
+    auto scroll = new PageScroll(content);
     scroll->setObjectName(QStringLiteral("driverDetailScroll"));
     scroll->viewport()->setObjectName(QStringLiteral("driverDetailViewport"));
     scroll->setWidgetResizable(true);

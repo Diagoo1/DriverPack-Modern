@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // DriverPackShell: the automatic interface checks and screenshots.
+#include "shell_facts.h"
 #include "shell_transfer.h"
 #include "accent_picker.h"
 
@@ -835,6 +836,8 @@ int DriverPackShell::capture(const QString &folder)
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
     if (part.startsWith("layout-"))
         return captureLayout(folder, QString::fromLatin1(part.mid(7)));
+    if (part.startsWith("pages"))
+        return capturePages(folder, part);
     const int combinations = part.isEmpty() ? 8 : part.contains('-') ? 1 : 4;
     for (int locale = 0; locale < 2; ++locale)
     {
@@ -972,6 +975,36 @@ int DriverPackShell::capture(const QString &folder)
                         QStringLiteral("softwareGroupToggle"));
                     if (!group || group->property("softwareIds").toStringList().isEmpty())
                         return 135;
+                    // Of the antivirus programs one mark chooses the best, and choosing another lets go of it.
+                    for (auto only : m_pages->currentWidget()->findChildren<QCheckBox *>(QStringLiteral("softwareGroupToggle")))
+                    {
+                        if (!only->isVisible())
+                            return 255;
+                        const auto choices = only->property("softwareIds").toStringList();
+                        if (!only->property("oneOnly").toBool() || choices.isEmpty())
+                            continue;
+                        const auto chosen = [this, choices]()
+                        {
+                            int count = 0;
+                            for (const auto &id : choices)
+                                count += m_programSelection.contains(id);
+                            return count;
+                        };
+                        only->click();
+                        if (chosen() != 1 || only->checkState() != Qt::Checked)
+                            return 255;
+                        for (auto mark : m_pages->currentWidget()->findChildren<QCheckBox *>())
+                            if (choices.contains(mark->property("softwareId").toString()) && !mark->isChecked())
+                            {
+                                mark->click();
+                                if (chosen() != 1 || !mark->isChecked() || only->checkState() != Qt::Checked)
+                                    return 255;
+                                break;
+                            }
+                        only->click();
+                        if (chosen())
+                            return 255;
+                    }
                     const auto ids = group->property("softwareIds").toStringList();
                     for (int cycle = 0; cycle < 3; ++cycle)
                     {
@@ -1102,21 +1135,6 @@ int DriverPackShell::capture(const QString &folder)
                         events(100);
                     expert(3);
                     events(100);
-                    QWidget *board = 0, *bios = 0, *network = 0, *display = 0;
-                    for (auto card : m_pages->currentWidget()->findChildren<QWidget *>())
-                    {
-                        const QString klass = card->property("diagnosticClass").toString();
-                        if (!klass.isEmpty() && card->isVisible() && card->width() <= 100)
-                            return 70;
-                        if (klass == QStringLiteral("Win32_BaseBoard"))
-                            board = card;
-                        if (klass == QStringLiteral("Win32_BIOS"))
-                            bios = card;
-                        if (klass == QStringLiteral("Win32_VideoController"))
-                            display = card;
-                        if (klass == QStringLiteral("Win32_NetworkAdapter"))
-                            network = card;
-                    }
                     auto navigation = m_pages->currentWidget()->findChild<SettingsTabs *>(
                         QStringLiteral("diagnosticNavigation"));
                     auto sections = navigation;
@@ -1131,39 +1149,6 @@ int DriverPackShell::capture(const QString &folder)
                     navigation->setCurrentIndex(0);
                     events(240);
                     auto scroller = m_pages->currentWidget()->findChild<QScrollArea *>();
-                    if (board && bios && scroller)
-                    {
-                        if (board->parentWidget()->width() >= 860 &&
-                            board->geometry().top() != bios->geometry().top())
-                            return 68;
-                        scroller->ensureWidgetVisible(board, 0, 30);
-                        events(80);
-                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-board-bios.png")));
-                    }
-                    // A record card is only as tall as its title and its table.
-                    for (auto table : m_pages->currentWidget()->findChildren<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
-                        if (table->isVisible() && table->parentWidget()->height() > table->height() + 110)
-                            return 222;
-                    if (display && scroller)
-                    {
-                        if (!display->findChild<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
-                            return 75;
-                        navigation->setCurrentIndex(1);
-                        events(80);
-                        scroller->ensureWidgetVisible(display, 0, 30);
-                        events(80);
-                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-display.png")));
-                    }
-                    navigation->setCurrentIndex(0);
-                    events(80);
-                    if (network && scroller)
-                    {
-                        if (!network->findChild<QTreeWidget *>(QStringLiteral("diagnosticRecordTable")))
-                            return 69;
-                        scroller->ensureWidgetVisible(network, 0, 30);
-                        events(80);
-                        grab().save(QDir(root).filePath(QStringLiteral("diagnostics-network.png")));
-                    }
                     if (scroller)
                     {
                         scroller->verticalScrollBar()->setValue(0);
@@ -1197,11 +1182,18 @@ int DriverPackShell::capture(const QString &folder)
                         {
                             if (table->parentWidget()->height() > table->height() + 110)
                                 return 222;
-                            // A short or side-by-side table shows all its rows at once.
-                            if ((table->topLevelItemCount() <= 6 || table->property("wholeRecord").toBool()) &&
-                                table->verticalScrollBar()->maximum() > 0)
+                            // A short table shows all its rows at once.
+                            if (table->topLevelItemCount() <= 6 && table->verticalScrollBar()->maximum() > 0)
                                 return 226;
                         }
+                        if (!sections->currentWidget()->layout())
+                            return 70;
+                        for (auto columns : sections->currentWidget()->findChildren<QWidget *>(QStringLiteral("diagnosticCardGrid")))
+                            if (!static_cast<CardColumns *>(columns)->isTidy())
+                                return 68;
+                        for (auto facts : sections->currentWidget()->findChildren<QWidget *>(QStringLiteral("factList")))
+                            if (facts->height() < facts->heightForWidth(facts->width()))
+                                return 69;
                         grab().save(QDir(root).filePath(QStringLiteral("diagnostics-section-%1.png").arg(n)));
                     }
                     navigation->setCurrentIndex(0);
@@ -1847,6 +1839,166 @@ int DriverPackShell::gallery(const QString &folder) {
         m_resultNames=QStringList()<<t("Sample network driver — preview","تعريف شبكة توضيحي — معاينة");m_resultRows.clear();m_resultRows.insert(QStringLiteral("sample"),0);m_resultStates.clear();installationPage();m_clock->stop();m_installBar->setRange(0,100);m_installBar->setValue(45);m_installText->setText(t("Interface preview only. No installation was performed.","معاينة الواجهة فقط. لم يُنفّذ أي تثبيت."));snap(QDir(root).filePath(QStringLiteral("12-installation-preview.png")));
     }
     return 0;
+}
+// Every page with its real content: no empty scrolling after its end, and a light step for the moving menu.
+int DriverPackShell::capturePages(const QString &folder, const QByteArray &part)
+{
+    // One window size for each part, so the four run side by side.
+    const bool more = part.endsWith("more"), least = part.endsWith("least");
+    auto wait = [](int milliseconds)
+    {
+        QEventLoop loop;
+        QTimer::singleShot(milliseconds, &loop, SLOT(quit()));
+        loop.exec();
+    };
+    QStringList problems;
+    QJsonObject costs;
+    // The space between the last thing on a page and its end.
+    auto tail = [this]()
+    {
+        auto area = m_pages->currentWidget()->findChild<QScrollArea *>(QStringLiteral("drpPageScroll"));
+        if (!area || area->verticalScrollBar()->maximum() <= 0)
+            return 0;
+        int last = 0;
+        for (auto part : area->widget()->findChildren<QWidget *>())
+            if (part->isVisible() && !part->layout() && part->objectName() != QStringLiteral("qt_tabwidget_stackedwidget") &&
+                !qobject_cast<QTabWidget *>(part) && !qobject_cast<QStackedWidget *>(part) && part->height() > 0)
+                last = qMax(last, part->mapTo(area->widget(), QPoint(0, part->height())).y());
+        return area->widget()->height() - last;
+    };
+    const QSize usual = size();
+    refreshHardware();
+    expert(3);
+    wait(80);
+    if (!m_pages->currentWidget()->findChild<QWidget *>(QStringLiteral("contentLoader")))
+        problems << QStringLiteral("no sign that the hardware is being read");
+    grab().save(QDir(folder).filePath(QStringLiteral("loading.png")));
+    const QVector<QSize> extents{more ? QSize(1800, 960) : least ? minimumSize() : part.endsWith("middle") ? QSize(1120, 640) : QSize(1360, 720)};
+    if (more || least)
+        applyLanguage(QStringLiteral("arabic"));
+    for (const QSize &extent : extents)
+    {
+        resize(extent);
+        for (int page = 1; page < 7; ++page)
+        {
+            QElapsedTimer build;
+            build.start();
+            expert(page);
+            const double built = build.nsecsElapsed() / 1e6;
+            wait(120);
+            for (int i = 0; page == 3 && i < 100 && m_hardware->isRunning(); ++i)
+                wait(200);
+            if (page == 3)
+            {
+                build.start();
+                expert(page);
+                costs.insert(QStringLiteral("%1 build filled").arg(extent.width()), qRound(build.nsecsElapsed() / 1e5) / 10.);
+                wait(150);
+            }
+            auto tabs = m_pages->currentWidget()->findChild<QTabWidget *>();
+            if (page == 3 && !tabs)
+                problems << QStringLiteral("%1-3 has no content").arg(extent.width());
+            for (int tab = 0; tab < (tabs ? tabs->count() : 1); ++tab)
+            {
+                if (tabs)
+                    tabs->setCurrentIndex(tab);
+                wait(120);
+                const QString place = QStringLiteral("%1-%2-%3").arg(extent.width()).arg(page).arg(tab);
+                const auto judge = [&](const char *when)
+                {
+                    const int empty = tail();
+                    if (empty > 90)
+                        problems << place + QStringLiteral(" %1: %2 px of empty scrolling").arg(QLatin1String(when)).arg(empty);
+                };
+                judge("open");
+                QJsonArray steps;
+                steps << qRound(built * 10) / 10.;
+                const QRect whole = m_pages->geometry();
+                for (int step = 1; step <= 8; ++step)
+                {
+                    QElapsedTimer cost;
+                    cost.start();
+                    m_pages->setGeometry(whole.adjusted(step % 8 * 20, 0, 0, 0));
+                    for (int pass = 0; pass < 3; ++pass)
+                        QCoreApplication::sendPostedEvents(0, QEvent::LayoutRequest);
+                    const double laid = cost.nsecsElapsed() / 1e6;
+                    m_expert->repaint();
+                    const double all = cost.nsecsElapsed() / 1e6;
+                    steps << qRound(laid * 10) / 10. << qRound(all * 10) / 10.;
+                }
+                costs.insert(place, steps);
+                wait(60);
+                judge("after the menu moved");
+                // Counted in processor time, so other programs do not disturb it.
+                const auto spent = []()
+                {
+                    FILETIME made, ended, kernel, user;
+                    GetThreadTimes(GetCurrentThread(), &made, &ended, &kernel, &user);
+                    return (kernel.dwLowDateTime + quint64(kernel.dwHighDateTime) * 4294967296ULL + user.dwLowDateTime +
+                            quint64(user.dwHighDateTime) * 4294967296ULL) / 10000.;
+                };
+                const double before = spent();
+                enum { Rounds = 40 };
+                for (int step = 1; step <= Rounds; ++step)
+                {
+                    m_pages->setGeometry(whole.adjusted(step % Rounds * 4, 0, 0, 0));
+                    for (int pass = 0; pass < 3; ++pass)
+                        QCoreApplication::sendPostedEvents(0, QEvent::LayoutRequest);
+                }
+                const double average = (spent() - before) / Rounds;
+                costs.insert(place + QStringLiteral(" average"), qRound(average * 10) / 10.);
+                if (average > 14)
+                    problems << place + QStringLiteral(": a step of the menu lays the page out in %1 ms").arg(average, 0, 'f', 1);
+                wait(160);
+                // At every width a page without tabs comes to rest; the bar must not go on and off for ever.
+                for (int step = 1; !tabs && step <= Rounds; ++step)
+                {
+                    m_pages->setGeometry(whole.adjusted(step % Rounds * 4, 0, 0, 0));
+                    wait(8);
+                    auto area = m_pages->currentWidget()->findChild<QScrollArea *>(QStringLiteral("drpPageScroll"));
+                    if (!area || !area->widget())
+                        break;
+                    // It may need a moment, but not for ever.
+                    QSize rest;
+                    int looks = 0;
+                    for (int calm = 0; calm < 3 && looks < 30; ++looks)
+                    {
+                        calm = area->widget()->size() == rest ? calm + 1 : 0;
+                        rest = area->widget()->size();
+                        wait(4);
+                    }
+                    if (looks >= 30)
+                        problems << place + QStringLiteral(": the page does not come to rest at %1 px").arg(m_pages->width());
+                }
+                for (auto columns : m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("diagnosticCardGrid")))
+                    if (columns->isVisible() && !static_cast<CardColumns *>(columns)->isTidy())
+                        problems << place + QStringLiteral(": untidy cards");
+                for (auto facts : m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("factList")))
+                    if (facts->isVisible() && facts->height() < facts->heightForWidth(facts->width()))
+                        problems << place + QStringLiteral(": cut facts");
+                if (auto area = m_pages->currentWidget()->findChild<QScrollArea *>(QStringLiteral("drpPageScroll")))
+                {
+                    grab().save(QDir(folder).filePath(place + QStringLiteral(".png")));
+                    if (area->verticalScrollBar()->maximum() > 0)
+                    {
+                        area->verticalScrollBar()->setValue(area->verticalScrollBar()->maximum());
+                        wait(40);
+                        judge("at the end");
+                        grab().save(QDir(folder).filePath(place + QStringLiteral("-end.png")));
+                        area->verticalScrollBar()->setValue(0);
+                    }
+                }
+            }
+        }
+    }
+    resize(usual);
+    QFile numbers(QDir(folder).filePath(QStringLiteral("costs.json")));
+    if (numbers.open(QIODevice::WriteOnly))
+        numbers.write(QJsonDocument(costs).toJson(QJsonDocument::Compact));
+    QFile list(QDir(folder).filePath(QStringLiteral("pages.txt")));
+    if (list.open(QIODevice::WriteOnly))
+        list.write(problems.join(QLatin1Char('\n')).toUtf8());
+    return problems.isEmpty() ? 0 : 254;
 }
 // Opens every page in one language at the usual and the smallest size and names every text that does not fit.
 int DriverPackShell::captureLayout(const QString &folder, const QString &locale)

@@ -832,7 +832,6 @@
     "Upload speed": "Uploadrate",
     "Monitor": "Monitor",
     "Driver installation": "Driver Installation",
-    "Creating…": "Wird erstellt…",
     "Network card": "Netzwerkkarte",
     "Controller": "Controller",
     "Version": "Version",
@@ -843,12 +842,10 @@
     "Privacy Policy": "Datenschutzerklärung",
     "All useful software in one place": "Alle nützlichen Programme an einem Ort",
     "Your DriverPack Offline build": "Ihre DriverPack Offline-Bibliothek",
-    "Not created": "Nicht erstellt",
     "Recommended software": "Empfohlene Software",
     "Driver updates": "Treiber-Updates",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "Treibertools",
-    "System restore point": "Systemwiederherstellungspunkt",
     "Video card": "Grafikkarte",
     "Install": "Installieren",
     "Download parameters": "Downloadoptionen",
@@ -1108,7 +1105,6 @@
     "Explore your hardware, system records and Windows information.": "Sehen Sie sich Hardware, Systemprotokolle und Windows-Informationen an.",
     "Save report…": "Bericht speichern…",
     "Save hardware report": "Hardwarebericht speichern",
-    "Reading system information…": "Systeminformationen werden gelesen…",
     "Read the component information reported by Windows.": "Lesen Sie die von Windows gemeldeten Komponenteninformationen.",
     "Reading your computer's hardware information…": "Hardwareinformationen Ihres Computers werden gelesen…",
     "Activity": "Aktivität",
@@ -1217,7 +1213,6 @@
     "Extracting driver files…": "Treiberdateien werden entpackt…",
     "Installing the selected driver…": "Der ausgewählte Treiber wird installiert…",
     "Created": "Erstellt",
-    "Skipped after confirmation": "Nach Bestätigung übersprungen",
     "Restore point unavailable": "Wiederherstellungspunkt nicht verfügbar",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "Die Systemwiederherstellung ist in Windows deaktiviert. Es konnte kein Wiederherstellungspunkt erstellt werden. Bisher wurde kein Treiber installiert.\n\nAusgewählte Treiber ohne Wiederherstellungspunkt installieren? Sie können abbrechen und zuerst den Computerschutz aktivieren.",
     "Continue without restore point": "Ohne Wiederherstellungspunkt fortfahren",
@@ -1719,7 +1714,9 @@
     "Choose colors…": "Farben wählen…",
     "Not suitable": "Nicht geeignet",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Moderne Farbe gibt Rahmen und Seiten die Farbe des Programms. Hell und Dunkel bleiben neutral wie in Windows.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Eine Farbe oder ein Verlauf für Schaltflächen und Markierungen, bei Moderner Farbe auch für den ganzen Rahmen."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Eine Farbe oder ein Verlauf für Schaltflächen und Markierungen, bei Moderner Farbe auch für den ganzen Rahmen.",
+    "%1 is already installed and one antivirus program is enough": "%1 ist bereits installiert, und ein Virenschutz genügt",
+    "Select the highest rated program or clear the selection": "Das am besten bewertete Programm auswählen oder die Auswahl aufheben"
   },
   "driverpackLiteralLabels": 45
 }

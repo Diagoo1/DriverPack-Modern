@@ -828,7 +828,6 @@
     "Upload speed": "Скорость отдачи",
     "Monitor": "Монитор",
     "Driver installation": "Установка драйверов",
-    "Creating…": "Создание…",
     "Network card": "Сетевая карта",
     "Controller": "Контроллер",
     "Version": "Версия",
@@ -839,12 +838,10 @@
     "Privacy Policy": "Политика конфиденциальности",
     "All useful software in one place": "Все полезные программы в одном месте",
     "Your DriverPack Offline build": "Ваша сборка DriverPack Offline",
-    "Not created": "Не создана",
     "Recommended software": "Рекомендуемые программы",
     "Driver updates": "Обновления драйверов",
     "PC diagnostics and configuring": "Диагностика и настройка ПК",
     "Driver toolkits": "Утилиты драйверов",
-    "System restore point": "Точка восстановления системы",
     "Video card": "Видеокарта",
     "Install": "Установить",
     "Download parameters": "Параметры скачивания",
@@ -1104,7 +1101,6 @@
     "Explore your hardware, system records and Windows information.": "Изучите оборудование, системные записи и сведения о Windows.",
     "Save report…": "Сохранить отчет…",
     "Save hardware report": "Сохранить отчет об оборудовании",
-    "Reading system information…": "Чтение сведений о системе…",
     "Read the component information reported by Windows.": "Чтение сведений о компонентах, предоставленных Windows.",
     "Reading your computer's hardware information…": "Чтение сведений об оборудовании компьютера…",
     "Activity": "Активность",
@@ -1213,7 +1209,6 @@
     "Extracting driver files…": "Распаковка файлов драйвера…",
     "Installing the selected driver…": "Установка выбранного драйвера…",
     "Created": "Создана",
-    "Skipped after confirmation": "Пропущено после подтверждения",
     "Restore point unavailable": "Точка восстановления недоступна",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "Восстановление системы отключено в Windows. Не удалось создать точку восстановления. Драйверы пока не установлены.\n\nПродолжить установку выбранных драйверов без точки восстановления? Вы можете отменить установку и сначала включить защиту системы.",
     "Continue without restore point": "Продолжить без точки восстановления",
@@ -1718,7 +1713,9 @@
     "Choose colors…": "Выбрать цвета…",
     "Not suitable": "Не подходит",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Современный цвет окрашивает рамку и страницы в цвет программы. Светлая и тёмная темы нейтральны, как в Windows.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Один цвет или градиент для кнопок и отметок, а в современном цвете — для всей рамки."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Один цвет или градиент для кнопок и отметок, а в современном цвете — для всей рамки.",
+    "%1 is already installed and one antivirus program is enough": "%1 уже установлен, одного антивируса достаточно",
+    "Select the highest rated program or clear the selection": "Выбрать программу с наивысшей оценкой или снять выбор"
   },
   "driverpackLiteralLabels": 45
 }

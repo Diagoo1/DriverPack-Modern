@@ -21,7 +21,10 @@
 #include <QDateTime>
 #include <QMap>
 #include <QSettings>
+#include <QRunnable>
+#include <QThreadPool>
 #include <cstdio>
+#include <functional>
 #include <stdexcept>
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -611,105 +614,164 @@ static QJsonObject readSecurity(IWbemLocator *locator, bool allowWmi)
     result.insert(QStringLiteral("readOnly"), true);
     return result;
 }
+// One connection to WMI, for the thread that makes it.
+struct Wmi
+{
+    struct Apartment
+    {
+        const HRESULT status;
+        Apartment() : status(CoInitializeEx(0, COINIT_MULTITHREADED)) {}
+        ~Apartment()
+        {
+            if (SUCCEEDED(status))
+                CoUninitialize();
+        }
+    } apartment;
+    Com<IWbemLocator> locator;
+    Com<IWbemServices> service;
+    bool connect()
+    {
+        const CLSID locatorClass = {0x4590f811, 0x1d3a, 0x11d0, {0x89, 0x1f, 0x00, 0xaa, 0x00, 0x4b, 0x2e, 0x24}};
+        if (FAILED(apartment.status) || FAILED(CoCreateInstance(locatorClass, 0, CLSCTX_INPROC_SERVER, IID_IWbemLocator,
+                                                                reinterpret_cast<void **>(&locator.value))))
+            return false;
+        Bstr root(QStringLiteral("ROOT\\CIMV2"));
+        if (FAILED(locator.value->ConnectServer(root.value, 0, 0, 0, WBEM_FLAG_CONNECT_USE_MAX_WAIT, 0, 0,
+                                                &service.value)))
+            return false;
+        CoSetProxyBlanket(service.value, RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, 0, RPC_C_AUTHN_LEVEL_CALL,
+                          RPC_C_IMP_LEVEL_IMPERSONATE, 0, EOAC_NONE);
+        return true;
+    }
+};
+static QJsonObject readSection(const Query &query, const QElapsedTimer &total)
+{
+    const QString klass = QString::fromLatin1(query.klass);
+    // Asking these classes for every property can take seconds. An old Windows lacks some of the
+    // names, and one missing name rejects the whole query; then everything is asked for.
+    static const char *slowClasses[] = {"Win32_VideoController", "Win32_OperatingSystem", "Win32_Processor", "Win32_Service",
+                                        "Win32_Process", "Win32_NetworkAdapter", "Win32_Printer"};
+    bool named = false;
+    for (const char *slow : slowClasses)
+        named = named || qstrcmp(slow, query.klass) == 0;
+    QJsonObject section;
+    QJsonArray items;
+    HRESULT status = E_FAIL;
+    Wmi wmi;
+    for (int pass = named ? 0 : 1; pass < 2 && items.isEmpty(); ++pass)
+    {
+        if (!wmi.service.value && !wmi.connect())
+            break;
+        Bstr language(QStringLiteral("WQL")),
+            command(QStringLiteral("SELECT %1 FROM %2").arg(pass ? QStringLiteral("*") : QString::fromLatin1(query.fields), klass));
+        Com<IEnumWbemClassObject> enumerator;
+        status = wmi.service.value->ExecQuery(language.value, command.value,
+                                              WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY, 0, &enumerator.value);
+        if (FAILED(status))
+            continue;
+        QElapsedTimer clock;
+        clock.start();
+        HRESULT next = WBEM_S_NO_ERROR;
+        while (clock.elapsed() < 6000 && total.elapsed() < 14000 && items.size() < 1024)
+        {
+            Com<IWbemClassObject> item;
+            ULONG returned = 0;
+            next = enumerator.value->Next(200, 1, &item.value, &returned);
+            section.insert(QStringLiteral("nextStatus"),
+                           QStringLiteral("0x%1").arg(static_cast<quint32>(next), 8, 16, QLatin1Char('0')));
+            if (next == WBEM_S_TIMEDOUT)
+                continue;
+            if (FAILED(next) || returned == 0)
+                break;
+            QJsonObject values;
+            for (const QString &property : QString::fromLatin1(query.fields).split(QLatin1Char(',')))
+            {
+                VARIANT v;
+                VariantInit(&v);
+                if (SUCCEEDED(item.value->Get(reinterpret_cast<LPCWSTR>(property.utf16()), 0, &v, 0, 0)))
+                {
+                    const QString text =
+                        display(property, variantText(v), klass == QStringLiteral("Win32_NetworkAdapter"));
+                    if (!text.isEmpty())
+                        values.insert(property, text);
+                }
+                VariantClear(&v);
+            }
+            if (klass == QStringLiteral("Win32_VideoController"))
+            {
+                const quint64 bytes = graphicsMemory(values.value(QStringLiteral("PNPDeviceID")).toString());
+                if (bytes)
+                    values.insert(QStringLiteral("AdapterRAM"),
+                                  QStringLiteral("%1 GB").arg(bytes / 1073741824.0, 0, 'f', 2));
+            }
+            if (!values.isEmpty())
+                items.append(values);
+        }
+        // An empty answer is an answer; only a refused query is asked again.
+        if (SUCCEEDED(next))
+            break;
+    }
+    section.insert(QStringLiteral("name"), QString::fromLatin1(query.section));
+    section.insert(QStringLiteral("arabic"), QString::fromUtf8(query.arabic));
+    section.insert(QStringLiteral("class"), klass);
+    section.insert(QStringLiteral("queryStatus"),
+                   QStringLiteral("0x%1").arg(static_cast<quint32>(status), 8, 16, QLatin1Char('0')));
+    section.insert(QStringLiteral("truncated"), items.size() >= 1024);
+    section.insert(QStringLiteral("items"), items);
+    section.insert(QStringLiteral("available"), !items.isEmpty());
+    return section;
+}
+class Task : public QRunnable
+{
+    std::function<void()> work;
+
+  public:
+    explicit Task(const std::function<void()> &what) : work(what) {}
+    void run() Q_DECL_OVERRIDE { work(); }
+};
 static QJsonObject collect()
 {
-    const HRESULT initialized = CoInitializeEx(0, COINIT_MULTITHREADED);
-    if (FAILED(initialized))
+    Wmi::Apartment apartment;
+    if (FAILED(apartment.status))
         throw std::runtime_error("WMI COM initialization failed.");
-    struct End
-    {
-        ~End() { CoUninitialize(); }
-    } end;
     CoInitializeSecurity(0, -1, 0, 0, RPC_C_AUTHN_LEVEL_DEFAULT, RPC_C_IMP_LEVEL_IMPERSONATE, 0, EOAC_NONE,
                          0);
-    const CLSID locatorClass = {0x4590f811, 0x1d3a, 0x11d0, {0x89, 0x1f, 0x00, 0xaa, 0x00, 0x4b, 0x2e, 0x24}};
-    Com<IWbemLocator> locator;
-    if (FAILED(CoCreateInstance(locatorClass, 0, CLSCTX_INPROC_SERVER, IID_IWbemLocator,
-                                reinterpret_cast<void **>(&locator.value))))
-        throw std::runtime_error("Windows WMI service is unavailable.");
-    Com<IWbemServices> service;
-    Bstr root(QStringLiteral("ROOT\\CIMV2"));
-    if (FAILED(locator.value->ConnectServer(root.value, 0, 0, 0, WBEM_FLAG_CONNECT_USE_MAX_WAIT, 0, 0,
-                                            &service.value)))
-        throw std::runtime_error("Cannot connect to local WMI.");
-    CoSetProxyBlanket(service.value, RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, 0, RPC_C_AUTHN_LEVEL_CALL,
-                      RPC_C_IMP_LEVEL_IMPERSONATE, 0, EOAC_NONE);
-    QJsonArray sections;
+    {
+        Wmi probe;
+        if (!probe.connect())
+            throw std::runtime_error("Windows WMI service is unavailable.");
+    }
     QElapsedTimer total;
     total.start();
-    for (const Query &query : queries)
-    {
-        if (total.elapsed() > 14000)
-            break;
-        QJsonObject section;
-        section.insert(QStringLiteral("name"), QString::fromUtf8(query.section));
-        section.insert(QStringLiteral("arabic"), QString::fromUtf8(query.arabic));
-        section.insert(QStringLiteral("class"), QString::fromLatin1(query.klass));
-        QJsonArray items;
-        const QString klass = QString::fromLatin1(query.klass);
-        const bool slow = klass == QStringLiteral("Win32_VideoController") ||
-                          klass == QStringLiteral("Win32_OperatingSystem");
-        // Asking a slow class for every property can take seconds. Windows XP lacks
-        // OSArchitecture, and naming a missing property would reject the whole query.
-        Bstr language(QStringLiteral("WQL")),
-            command((slow && (klass != QStringLiteral("Win32_OperatingSystem") ||
-                              QSysInfo::windowsVersion() >= QSysInfo::WV_VISTA)
-                         ? QStringLiteral("SELECT ") + QString::fromLatin1(query.fields) +
-                               QStringLiteral(" FROM ")
-                         : QStringLiteral("SELECT * FROM ")) +
-                    QString::fromLatin1(query.klass));
-        Com<IEnumWbemClassObject> enumerator;
-        const HRESULT status = service.value->ExecQuery(language.value, command.value,
-                                                        WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY,
-                                                        0, &enumerator.value);
-        section.insert(QStringLiteral("queryStatus"),
-                       QStringLiteral("0x%1").arg(static_cast<quint32>(status), 8, 16, QLatin1Char('0')));
-        if (SUCCEEDED(status))
+    // Windows answers most questions at once but needs up to a second for a few, so they are asked together.
+    enum { Count = sizeof(queries) / sizeof(queries[0]) };
+    QVector<QJsonObject> parts(Count);
+    QJsonObject events, security;
+    QJsonObject *into = parts.data();
+    QThreadPool pool;
+    pool.setMaxThreadCount(6);
+    pool.start(new Task(
+        [&]()
         {
-            QElapsedTimer clock;
-            clock.start();
-            while (clock.elapsed() < (slow ? 4500 : 1700) && total.elapsed() < 14000 && items.size() < 1024)
-            {
-                Com<IWbemClassObject> item;
-                ULONG returned = 0;
-                HRESULT next = enumerator.value->Next(200, 1, &item.value, &returned);
-                section.insert(
-                    QStringLiteral("nextStatus"),
-                    QStringLiteral("0x%1").arg(static_cast<quint32>(next), 8, 16, QLatin1Char('0')));
-                if (next == WBEM_S_TIMEDOUT)
-                    continue;
-                if (FAILED(next) || returned == 0)
-                    break;
-                QJsonObject values;
-                for (const QString &property : QString::fromLatin1(query.fields).split(QLatin1Char(',')))
-                {
-                    VARIANT v;
-                    VariantInit(&v);
-                    if (SUCCEEDED(item.value->Get(reinterpret_cast<LPCWSTR>(property.utf16()), 0, &v, 0, 0)))
-                    {
-                        const QString text = display(property, variantText(v),
-                                                     qstrcmp(query.klass, "Win32_NetworkAdapter") == 0);
-                        if (!text.isEmpty())
-                            values.insert(property, text);
-                    }
-                    VariantClear(&v);
-                }
-                if (qstrcmp(query.klass, "Win32_VideoController") == 0)
-                {
-                    const quint64 bytes = graphicsMemory(values.value(QStringLiteral("PNPDeviceID")).toString());
-                    if (bytes)
-                        values.insert(QStringLiteral("AdapterRAM"),
-                                      display(QStringLiteral("AdapterRAM"), QString::number(bytes)));
-                }
-                if (!values.isEmpty())
-                    items.append(values);
-            }
+            Wmi wmi;
+            if (wmi.connect())
+                security = readSecurity(wmi.locator.value, true);
+        }));
+    // The slow ones start first.
+    for (const char *early : {"Win32_Processor", "Win32_VideoController", "Win32_Service", ""})
+        for (int i = 0; i < Count; ++i)
+        {
+            const bool slow = qstrcmp(queries[i].klass, "Win32_Processor") == 0 ||
+                              qstrcmp(queries[i].klass, "Win32_VideoController") == 0 ||
+                              qstrcmp(queries[i].klass, "Win32_Service") == 0;
+            if (*early ? qstrcmp(queries[i].klass, early) == 0 : !slow)
+                pool.start(new Task([into, i, &total]() { into[i] = readSection(queries[i], total); }));
         }
-        section.insert(QStringLiteral("truncated"), items.size() >= 1024);
-        section.insert(QStringLiteral("items"), items);
-        section.insert(QStringLiteral("available"), !items.isEmpty());
-        sections.append(section);
-    }
+    pool.start(new Task([&]() { events = readSystemErrors(); }));
+    pool.waitForDone();
+    QJsonArray sections;
+    for (const QJsonObject &part : parts)
+        sections.append(part);
     QJsonObject result;
     result.insert(QStringLiteral("format"), QStringLiteral("DriverPackModernHardwareReport"));
     result.insert(QStringLiteral("sections"), sections);
@@ -725,8 +787,8 @@ static QJsonObject collect()
             complete = false;
     }
     result.insert(QStringLiteral("complete"), complete);
-    result.insert(QStringLiteral("eventLog"), readSystemErrors());
-    result.insert(QStringLiteral("security"), readSecurity(locator.value, total.elapsed() < 12000));
+    result.insert(QStringLiteral("eventLog"), events);
+    result.insert(QStringLiteral("security"), security);
     result.insert(QStringLiteral("readOnly"), true);
     result.insert(QStringLiteral("milliseconds"), static_cast<double>(total.elapsed()));
     result.insert(
@@ -738,6 +800,13 @@ static QJsonObject collect()
 #endif
 } // namespace
 QString hardwarePropertyLabel(const QString &key, bool arabic) { return propertyLabel(key, arabic); }
+QStringList hardwareFields(const QString &klass)
+{
+    for (const Query &query : queries)
+        if (klass == QLatin1String(query.klass))
+            return QString::fromLatin1(query.fields).split(QLatin1Char(','));
+    return QStringList();
+}
 int runHardwareReport(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);

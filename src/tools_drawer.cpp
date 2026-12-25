@@ -1,3 +1,4 @@
+#include "page_scroll.h"
 #include "theme.h"
 #include "tools_drawer.h"
 #include "ui_language.h"
@@ -82,7 +83,7 @@ ToolsDrawer::ToolsDrawer(QWidget *parent)
     panel->addWidget(top);
     connect(m_close, &QToolButton::clicked, this, &ToolsDrawer::closeDrawer);
 
-    QScrollArea *scroll = new QScrollArea(m_panel);
+    QScrollArea *scroll = new PageScroll(m_panel);
     scroll->setObjectName(QStringLiteral("toolsDrawerScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);

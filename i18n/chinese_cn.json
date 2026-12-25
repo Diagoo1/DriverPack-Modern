@@ -832,7 +832,6 @@
     "Upload speed": "上传速度",
     "Monitor": "显示器",
     "Driver installation": "Driver Installation",
-    "Creating…": "正在创建…",
     "Network card": "网卡",
     "Controller": "控制器",
     "Version": "版本",
@@ -843,12 +842,10 @@
     "Privacy Policy": "隐私策略",
     "All useful software in one place": "实用软件，一处集齐",
     "Your DriverPack Offline build": "您的 DriverPack Offline 离线库",
-    "Not created": "未创建",
     "Recommended software": "推荐软件",
     "Driver updates": "驱动程序更新",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "驱动程序工具包",
-    "System restore point": "系统还原点",
     "Video card": "显卡",
     "Install": "安装",
     "Download parameters": "下载选项",
@@ -1107,7 +1104,6 @@
     "Explore your hardware, system records and Windows information.": "浏览您的硬件、系统记录和 Windows 信息。",
     "Save report…": "保存报告…",
     "Save hardware report": "保存硬件报告",
-    "Reading system information…": "正在读取系统信息…",
     "Read the component information reported by Windows.": "读取 Windows 报告的组件信息。",
     "Reading your computer's hardware information…": "正在读取您电脑的硬件信息…",
     "Activity": "活动",
@@ -1216,7 +1212,6 @@
     "Extracting driver files…": "正在解压驱动程序文件…",
     "Installing the selected driver…": "正在安装所选驱动程序…",
     "Created": "已创建",
-    "Skipped after confirmation": "经确认后已跳过",
     "Restore point unavailable": "还原点不可用",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "Windows 中的系统还原已禁用，无法创建还原点。尚未安装任何驱动程序。\n\n要在没有还原点的情况下继续安装所选驱动程序吗？您可以取消，并先启用系统保护。",
     "Continue without restore point": "不创建还原点并继续",
@@ -1719,7 +1714,9 @@
     "Choose colors…": "选择颜色…",
     "Not suitable": "不适用",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "现代色彩将程序颜色用于窗口框架和页面。浅色和深色保持中性，与 Windows 一致。",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "按钮和标记使用的单色或渐变色，在现代色彩中也用于整个框架。"
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "按钮和标记使用的单色或渐变色，在现代色彩中也用于整个框架。",
+    "%1 is already installed and one antivirus program is enough": "%1 已安装，一个杀毒软件就够了",
+    "Select the highest rated program or clear the selection": "选择评分最高的程序或清除选择"
   },
   "driverpackLiteralLabels": 45
 }

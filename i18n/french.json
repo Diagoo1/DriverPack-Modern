@@ -769,7 +769,6 @@
     "Upload speed": "Vitesse d'envoi",
     "Monitor": "Écran",
     "Driver installation": "Driver Installation",
-    "Creating…": "Création…",
     "Network card": "Carte réseau",
     "Controller": "Contrôleur",
     "Version": "Version",
@@ -780,12 +779,10 @@
     "Privacy Policy": "Confidentialité",
     "All useful software in one place": "Tous les logiciels utiles au même endroit",
     "Your DriverPack Offline build": "Votre version de DriverPack Offline",
-    "Not created": "Non créé",
     "Recommended software": "Logiciel recommandé",
     "Driver updates": "Mises à jour des pilotes",
     "PC diagnostics and configuring": "PC diagnostics and configuring",
     "Driver toolkits": "Outils pour pilotes",
-    "System restore point": "Point de restauration système",
     "Video card": "Carte graphique",
     "Install": "Installer",
     "Download parameters": "Options de téléchargement",
@@ -1054,7 +1051,6 @@
     "Explore your hardware, system records and Windows information.": "Explorez votre matériel, les journaux système et les informations de Windows.",
     "Save report…": "Enregistrer le rapport…",
     "Save hardware report": "Enregistrer le rapport matériel",
-    "Reading system information…": "Lecture des informations système…",
     "Read the component information reported by Windows.": "Consultez les informations sur les composants fournies par Windows.",
     "Reading your computer's hardware information…": "Lecture des informations matérielles de votre ordinateur…",
     "Activity": "Activité",
@@ -1166,7 +1162,6 @@
     "Extracting driver files…": "Extraction des fichiers du pilote…",
     "Installing the selected driver…": "Installation du pilote sélectionné…",
     "Created": "Créé",
-    "Skipped after confirmation": "Ignoré après confirmation",
     "Restore point unavailable": "Point de restauration non disponible",
     "System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.": "La restauration du système est désactivée dans Windows. Impossible de créer un point de restauration. Aucun pilote n'a encore été installé.\n\nVoulez-vous continuer l'installation des pilotes sélectionnés sans point de restauration ? Vous pouvez annuler et activer d'abord la protection du système.",
     "Continue without restore point": "Continuer sans point de restauration",
@@ -1680,7 +1675,9 @@
     "Choose colors…": "Choisir les couleurs…",
     "Not suitable": "Non adapté",
     "Modern Color puts the color of the program on the frame and the pages. Light and dark stay neutral, as in Windows.": "Couleur moderne applique la couleur du programme au cadre et aux pages. Clair et sombre restent neutres, comme dans Windows.",
-    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Une couleur ou un dégradé pour les boutons et les repères, et pour tout le cadre en Couleur moderne."
+    "One color or a blend for the buttons and marks, and for the whole frame in Modern Color.": "Une couleur ou un dégradé pour les boutons et les repères, et pour tout le cadre en Couleur moderne.",
+    "%1 is already installed and one antivirus program is enough": "%1 est déjà installé et un seul antivirus suffit",
+    "Select the highest rated program or clear the selection": "Sélectionner le programme le mieux noté ou effacer la sélection"
   },
   "driverpackLiteralLabels": 45
 }
