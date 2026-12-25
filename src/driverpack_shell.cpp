@@ -656,6 +656,10 @@ void DriverPackShell::appearance()
                  "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
                  .arg(idle, muted);
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
+    // On the head of a group the counter is a light spot and the empty check box a deeper one.
+    sheet += QStringLiteral("QWidget#drpGroup QLabel#sectionCount{background:%1;} QWidget#drpGroup QCheckBox::indicator:unchecked{background:%2;}")
+                 .arg(Theme::color("surface", m_dark).name(),
+                      Theme::mix(Theme::groupHead(m_dark), Theme::color("link", m_dark), .3).name());
     sheet.replace(QStringLiteral("@box@"), Theme::box(m_dark).name());
     sheet.replace(QStringLiteral("@field@"), Theme::field(m_dark).name());
     sheet = Theme::tinted(sheet);

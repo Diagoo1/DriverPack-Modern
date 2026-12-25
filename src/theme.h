@@ -40,6 +40,8 @@ QColor flat(bool dark);
 QColor band(bool dark);
 // A button (strength 1) or a closed tab (0) on that band; lift runs from 0 to 1 under the pointer.
 QColor onBand(bool dark,qreal strength,qreal lift);
+// The head of a card with rows: it must be seen against the page and against the rows.
+QColor groupHead(bool dark);
 // An empty check box: a quiet fill instead of an outline.
 QColor box(bool dark);
 // A place to write in: it must be seen on a card and on the ground of a dialog.

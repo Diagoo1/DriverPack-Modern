@@ -1,6 +1,6 @@
 # Beta validation
 
-Version **0.23.0**. Ten fixture suites pass **445 checks**, plus a loopback-only peer transport suite and three thread/retry scenarios: catalog/selection 125, transfer data 34, independence 52, software adapter 68, cleanup 42, activity-log parser 7, mocked exact-device installer 28, session/cache policy 36, secure connections 31, colours 22. Fixture tests do not install software or modify a production library.
+Version **0.23.0**. Ten fixture suites pass **446 checks**, plus a loopback-only peer transport suite and three thread/retry scenarios: catalog/selection 125, transfer data 34, independence 52, software adapter 68, cleanup 42, activity-log parser 7, mocked exact-device installer 28, session/cache policy 36, secure connections 31, colours 22. Fixture tests do not install software or modify a production library.
 
 The x86 executable links Qt and transport statically. PE auditing found only Windows system DLLs and no known post-XP imports among 684 imported functions. The embedded x64 installation helper is generated from included source.
 

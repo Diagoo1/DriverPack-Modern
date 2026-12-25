@@ -52,7 +52,17 @@ int main(int argc,char **argv){
             Theme::setAccent(hue<0?QString():QColor::fromHsl(hue,200,light*255/100).name(),hue<0?QString():QColor::fromHsl((hue+60)%360,200,light*255/100).name());
             for(int second=0;second<2;++second)if(Theme::contrastOf(Theme::fillInk(dark),Theme::fill(second,dark))<(hue<0 && !(dark && look<2)?3.4:4.4)){if(!dim++)std::printf("look %d hue %d light %d end %d: %.2f\n",look,hue,light,second,Theme::contrastOf(Theme::fillInk(dark),Theme::fill(second,dark)));}
         }}
-    check(!dim,"the main buttons stay readable in every look");Theme::setModern(false);
+    check(!dim,"the main buttons stay readable in every look");
+    // The head of a group stands apart from the page and from its own rows, and its words can be read.
+    int faint=0;
+    for(int look=0;look<4;++look){Theme::setModern(look>1);const bool dark=look%2;
+        for(int hue=-12;hue<360;hue+=12)for(int light=15;light<=90;light+=25){
+            Theme::setAccent(hue<0?QString():QColor::fromHsl(hue,200,light*255/100).name(),QString());
+            const QColor head=Theme::groupHead(dark);const double page=Theme::contrastOf(head,Theme::color("background",dark)),rows=Theme::contrastOf(head,Theme::color("surface",dark)),words=Theme::contrastOf(Theme::color("muted",dark),head);
+            if(hue<0)std::printf("look %d head %s page %.2f rows %.2f words %.2f\n",look,qPrintable(head.name()),page,rows,words);
+            if(page<1.1 || rows<1.18 || words<4.0){if(!faint++)std::printf("head: look %d hue %d light %d %s: page %.2f rows %.2f words %.2f\n",look,hue,light,qPrintable(head.name()),page,rows,words);}
+        }}
+    std::printf("%d faint heads\n",faint);check(!faint,"the head of a group can be seen and read in every look");Theme::setModern(false);
     Theme::setAccent(Theme::calmAccent(false),Theme::calmAccent(true));check(Theme::customColors() && Theme::contrastOf(Theme::frameColor(true),Theme::color("background",true))>1.12 && Theme::contrastOf(Theme::frameColor(false),Theme::color("background"))>1.1,"the frame stands apart from the page in light and dark");
     Theme::setAccent(QString(),QString());
     std::printf("%d theme checks passed, %d failed, %d colours tried.\n",checks-failures,failures,tried);

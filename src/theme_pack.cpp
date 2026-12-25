@@ -130,6 +130,14 @@ QColor band(bool dark){return dark?deep(modernLook?.46:.38,.155):mix(color("surf
 QColor onBand(bool dark,qreal strength,qreal lift){
     return dark?deep((modernLook?.40:.33),.225+.05*strength+.045*lift):mix(band(false),color("surface"),qMin(1.,.2+.8*strength+.25*lift));
 }
+QColor groupHead(bool dark){
+    // The same step away from the rows for a pale and for a deep colour, so the words stay readable.
+    const QColor rows=color("surface",dark),tone=dark?color("link",true):flat(false);
+    qreal part=dark?.15:.26;
+    QColor head=mix(rows,tone,part);
+    while(part>.04 && contrastOf(head,rows)>(dark?1.34:1.33))head=mix(rows,tone,part-=.01);
+    return head;
+}
 QColor box(bool dark){return mix(color("surface",dark),color("link",dark),dark?.30:.24);}
 QColor field(bool dark){return dark?color("elevated",true):mix(color("background"),color("link"),.10);}
 QString frameless(QString sheet){

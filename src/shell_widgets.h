@@ -38,11 +38,11 @@ inline QColor hoverVeil(bool dark, qreal amount, bool bright = false)
     veil.setAlpha(qRound((bright ? 26 : dark ? 13 : 15) * amount));
     return veil;
 }
-inline void paintIconTile(QPainter *painter, const QRectF &area, const QString &icon, const QColor &tone, bool dark)
+inline void paintIconTile(QPainter *painter, const QRectF &area, const QString &icon, const QColor &tone, bool dark, bool onHead = false)
 {
     painter->setPen(Qt::NoPen);
     // Colour is kept for what means something; a usual sign stands on the neutral shade.
-    painter->setBrush(tone == Tone::update() ? Theme::color("elevated", dark) : Tone::wash(tone, dark));
+    painter->setBrush(onHead ? Theme::color("surface", dark) : tone == Tone::update() ? Theme::color("elevated", dark) : Tone::wash(tone, dark));
     painter->drawRoundedRect(area, area.width() * .28, area.width() * .28);
     const qreal side = area.width() * .52;
     VectorIcons::paint(painter, icon, QRectF(area.center().x() - side / 2, area.center().y() - side / 2, side, side),
@@ -67,7 +67,8 @@ class IconTile : public QWidget
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        paintIconTile(&painter, QRectF(rect()), icon, tone, Theme::isDark(this));
+        paintIconTile(&painter, QRectF(rect()), icon, tone, Theme::isDark(this),
+                      parentWidget() && parentWidget()->objectName() == QStringLiteral("drpGroup"));
     }
 };
 // One word about the state of a row.
@@ -845,7 +846,7 @@ class GroupCard : public SurfaceCard
             QPainterPath face, band;
             face.addRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 15, 15);
             band.addRect(QRectF(0, 0, width(), edge));
-            painter.fillPath(face.intersected(band), Theme::mix(Theme::color("surface", dark), Theme::color("elevated", dark), .5));
+            painter.fillPath(face.intersected(band), Theme::groupHead(dark));
             painter.setRenderHint(QPainter::Antialiasing, false);
             first = 2;
         }
