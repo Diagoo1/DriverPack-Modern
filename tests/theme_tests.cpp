@@ -8,7 +8,9 @@ static int failures=0,checks=0;
 static void check(bool value,const char *name){++checks;if(!value){++failures;std::printf("FAILED %s\n",name);}}
 int main(int argc,char **argv){
     QCoreApplication app(argc,argv);
-    const QString sheet=QStringLiteral("a{color:#00aaa9;background:rgba(0,181,166,27);border:1px solid #ffffff;}");
+    const QString framed=QStringLiteral("a{color:#00aaa9;border:1px solid #d8ac4f;} b{border:1px solid rgba(1,2,3,90);border-radius:9px;}"),clear=Theme::tinted(framed);
+    check(!clear.contains(QStringLiteral("solid #")) && !clear.contains(QStringLiteral("solid rgba")) && clear.count(QStringLiteral("border:1px solid transparent"))==2 && clear.contains(QStringLiteral("border-radius:9px")) && Theme::tinted(clear)==clear,"no style sheet draws an outline");
+    const QString sheet=QStringLiteral("a{color:#00aaa9;background:rgba(0,181,166,27);selection-color:#ffffff;}");
     const QJsonObject original=Theme::document();
     check(Theme::tinted(sheet)==sheet && Theme::tint(QColor("#00aaa9"))==QColor("#00aaa9") && !Theme::customColors(),"the original palette changes nothing");
     int tried=0,rejected=0;
@@ -42,7 +44,7 @@ int main(int argc,char **argv){
     check(!unreadable,"the modern look stays readable in every colour");
     Theme::setAccent(QStringLiteral("#8B5CF6"),QString());const QColor page=Theme::color("background");
     check(page.hslHue()>230 && page.hslHue()<290 && Theme::tint(page)==page && Theme::color("background",true).lightness()<60 && Theme::color("background",true).hslHue()>230,"the modern pages follow the colour, light and dark");
-    Theme::setModern(false);check(Theme::color("background")==QColor("#F4F6F8") && Theme::color("background",true)==QColor("#202020"),"light and dark stay neutral with a chosen colour");
+    Theme::setModern(false);check(Theme::color("background")==QColor("#F0F2F4") && Theme::color("background",true)==QColor("#202020"),"light and dark stay neutral with a chosen colour");
     // The main buttons can be read in every look and every colour.
     int dim=0;
     for(int look=0;look<4;++look){Theme::setModern(look>1);const bool dark=look%2;

@@ -70,13 +70,15 @@ void DriverPackShell::buildSettings(QWidget *page)
     box->setContentsMargins(28, 0, 28, 14);
     page->setObjectName(QStringLiteral("settingsPage"));
     QHBoxLayout *heading;
-    auto hero = pageHero(page, t("Settings", "الإعدادات"),
+    auto hero = pageHero(page, "settings", t("Settings", "الإعدادات"),
                          t("Make DriverPack Modern work the way you prefer.", "اضبط درايفر باك مودرن بالطريقة المناسبة لك."),
                          &heading);
     auto report = action(t("Report a problem", "الإبلاغ عن مشكلة"), hero);
     report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Theme::color("link", m_dark), 22));
     connect(report, &QPushButton::clicked, this, [this]() { reportDialog(); });
     heading->addWidget(report);
+    // The tabs bring their own room above them.
+    hero->layout()->setContentsMargins(PageHero::Side, PageHero::Top, PageHero::Side, 6);
     auto tabs = new SettingsTabs(outer);
     tabs->setObjectName(QStringLiteral("settingsTabs"));
     tabs->setDocumentMode(true);
@@ -379,7 +381,7 @@ void DriverPackShell::buildAbout(QWidget *page)
     // The card of the designer is the banner of this page.
     auto about = new AboutPage(m_arabic, body);
     about->setProperty("darkMode", m_dark);
-    about->setStyleSheet(Theme::styleSheet(m_dark));
+    about->setStyleSheet(Theme::styleSheet(m_dark) + QStringLiteral("QWidget#page{background:transparent;}"));
     box->addWidget(about);
 }
 void DriverPackShell::setLanguage(bool ar)

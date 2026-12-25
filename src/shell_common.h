@@ -633,14 +633,37 @@ class PillTabBar : public QTabBar
 {
     QVariantAnimation slide;
     QRectF highlight;
-    // Buttons of one width with a gap between them, flush with the cards below.
+    // As wide as its words; all of one width when the bar is too narrow for that.
+    QRect place(int index) const
+    {
+        const int gap = 6;
+        QFont label = font();
+        label.setPixelSize(count() > 4 ? 13 : 14);
+        label.setWeight(QFont::Bold);
+        const QFontMetrics metrics(label);
+        int total = -gap, before = 0, own = 0;
+        for (int i = 0; i < count(); ++i)
+        {
+            const int wide = metrics.width(tabText(i)) + 70;
+            total += wide + gap;
+            if (i < index)
+                before += wide + gap;
+            if (i == index)
+                own = wide;
+        }
+        if (total > width())
+        {
+            const int room = width() + gap;
+            before = room * index / count();
+            own = room * (index + 1) / count() - gap - before;
+        }
+        return QRect(layoutDirection() == Qt::RightToLeft ? width() - before - own : before, 0, own, height());
+    }
     QRectF face(int index) const
     {
         if (index < 0 || index >= count())
             return QRectF();
-        const int visual = layoutDirection() == Qt::RightToLeft ? count() - 1 - index : index, gap = 8;
-        const qreal step = (width() + gap) / qreal(qMax(1, count()));
-        return QRectF(visual * step, 0, step - gap, height() - 20).adjusted(.5, .5, -.5, -.5);
+        return QRectF(place(index)).adjusted(0, 16, 0, 0);
     }
 
   public:
@@ -683,10 +706,7 @@ class PillTabBar : public QTabBar
     {
         if (index < 0 || index >= count())
             return QRect();
-        const int visual = layoutDirection() == Qt::RightToLeft ? count() - 1 - index : index;
-        const int left = width() * visual / qMax(1, count()),
-                  right = width() * (visual + 1) / qMax(1, count());
-        return QRect(left, 0, right - left, height());
+        return place(index);
     }
 
   protected:
@@ -770,9 +790,9 @@ class PillTabBar : public QTabBar
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         for (int i = 0; i < count(); ++i)
-            paintChoice(&painter, face(i), dark, false, i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())) ? 1 : 0);
+            paintTab(&painter, face(i), dark, false, i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())) ? 1 : 0);
         if (!highlight.isEmpty())
-            paintChoice(&painter, highlight, dark, true, 0);
+            paintTab(&painter, highlight, dark, true, 0);
         const int step = squeeze(), symbol = step < 2 ? 28 : 0;
         for (int i = 0; i < count(); ++i)
         {
@@ -781,7 +801,7 @@ class PillTabBar : public QTabBar
             label.setPixelSize(step ? 12 : count() > 4 ? 13 : 14);
             label.setWeight(i == currentIndex() ? QFont::Bold : QFont::Normal);
             painter.setFont(label);
-            const QColor ink = i == currentIndex() ? Theme::fillInk(dark) : Theme::color("text", dark);
+            const QColor ink = Theme::color(i == currentIndex() ? "link" : "text", dark);
             painter.setPen(ink);
             const QString caption = painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight,
                                                                      qMax(1, int(area.width()) - (symbol ? 34 : 8)));
@@ -790,11 +810,7 @@ class PillTabBar : public QTabBar
             if (symbol)
             {
                 const QRect spot(qRound(rtl ? start + textWidth + 8 : start), qRound(area.center().y()) - 10, 20, 20);
-                if (i != currentIndex())
-                    tabIcon(i).paint(&painter, spot);
-                else
-                    // On the filled button the symbol has the colour of the words.
-                    paintTinted(&painter, tabIcon(i), spot, ink, devicePixelRatioF());
+                paintTinted(&painter, tabIcon(i), spot, Theme::color("link", dark), devicePixelRatioF());
             }
             painter.drawText(QRectF(rtl ? start : start + symbol, area.top(), textWidth, area.height()),
                              Qt::AlignCenter, caption);
@@ -1016,8 +1032,8 @@ class DriverAlternatives : public QWidget
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this);
-        painter.setPen(QPen(Theme::color("border", dark), 1));
-        painter.setBrush(Theme::mix(Theme::color("surface", dark), Theme::color("background", dark), .6));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(Theme::mix(Theme::color("surface", dark), Theme::color("background", dark), .7));
         painter.drawRoundedRect(QRectF(rect()).adjusted(Side + .5, .5, -Side - .5, -Under - .5), 12, 12);
         painter.setRenderHint(QPainter::Antialiasing, false);
         for (int i = 1; content->layout() && i < content->layout()->count(); ++i)

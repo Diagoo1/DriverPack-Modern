@@ -80,6 +80,8 @@ QLinearGradient softBlend(const QRectF &area,bool mirrored,bool dark);
 void paintLaptop(QPainter *painter,const QWidget *on,const QRectF &area,qreal from,qreal span,const QString &words,const QString &symbol=QStringLiteral("check"),const QColor &tone=QColor());
 // One of several choices beside each other. It is a button at first sight: its own face and outline,
 // and the chosen one is filled with the colour of the program.
+// A tab that stands on the lower edge of the band; the chosen one is open to the page below.
+void paintTab(QPainter *painter,const QRectF &area,bool dark,bool chosen,qreal hover,bool standing=true);
 void paintChoice(QPainter *painter,const QRectF &area,bool dark,bool chosen,qreal hover);
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);

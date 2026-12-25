@@ -235,7 +235,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     QHBoxLayout *header;
     const auto groups = driverGroups();
     const int updates = groups[UpdateGroup].size(), missing = groups[MissingGroup].size();
-    auto hero = pageHero(page, updates + missing ? readyText(updates, missing) : t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
+    auto hero = pageHero(page, "drivers", updates + missing ? readyText(updates, missing) : t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
                          m_model, &header);
     auto suggested = action(t("Select recommended", "تحديد الموصى به"), hero);
     suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Theme::color("link", m_dark), 20));
@@ -392,8 +392,8 @@ void DriverPackShell::buildDrivers(QWidget *page)
         m_deviceFilter = -1;
     // The pressed button finishes its own event first.
     auto relist = [this]() { QTimer::singleShot(0, this, [this]() { refreshDrivers(); }); };
-    // One tile for each device type; pressing it again brings the whole list back.
-    auto kinds = new TileGrid(filters);
+    // One small tile for each device type, all in one row; pressing it again brings the whole list back.
+    auto kinds = new KindRow(filters);
     for (int i = 0; i < DeviceFamilies; ++i)
     {
         if (kindsListed[i].isEmpty())
@@ -404,7 +404,8 @@ void DriverPackShell::buildDrivers(QWidget *page)
         auto tile = new KindTile(QString::fromLatin1(deviceFamilies[i].icon), t(deviceFamilies[i].english, deviceFamilies[i].arabic),
                                  ready ? t("Updates: %1", "التحديثات: %1").arg(ready)
                                        : t("Devices: %1", "الأجهزة: %1").arg(kindsListed[i].size()),
-                                 kinds);
+                                 ready ? ready : kindsListed[i].size(), ready > 0, kinds);
+        kinds->add(tile);
         tile->setProperty("deviceKind", i);
         connect(tile, &QAbstractButton::clicked, this,
                 [this, i, relist]()
@@ -416,10 +417,9 @@ void DriverPackShell::buildDrivers(QWidget *page)
                     relist();
                 });
     }
-    kinds->fit(m_pages->width() - 56 - 9);
     auto band = new QWidget(filters);
     auto choices = new QHBoxLayout(band);
-    choices->setContentsMargins(0, 0, 0, 20);
+    choices->setContentsMargins(0, 0, 0, 0);
     band->setProperty("pageBand", true);
     choices->setSpacing(12);
     auto chips = new ChipRow(band);
@@ -449,7 +449,7 @@ void DriverPackShell::buildDrivers(QWidget *page)
     choices->addWidget(chips, 1);
     auto view = action(t("View options", "خيارات العرض"), band);
     view->setObjectName(QStringLiteral("viewOptions"));
-    view->setFixedHeight(42);
+    view->setFixedHeight(36);
     view->setIcon(VectorIcons::icon(QStringLiteral("sliders"), Theme::color("link", m_dark), 18));
     view->setIconSize(QSize(18, 18));
     connect(view, &QPushButton::clicked, this,

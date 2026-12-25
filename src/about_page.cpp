@@ -23,10 +23,10 @@ public:explicit DeveloperPortrait(QWidget *p):QWidget(p){setFixedSize(116,116);}
 protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {QPainter p(this);p.setRenderHint(QPainter::Antialiasing);p.setRenderHint(QPainter::SmoothPixmapTransform);QRadialGradient glow(QPointF(58,58),58);glow.setColorAt(.7,Theme::tint(QColor(42,213,190,75)));glow.setColorAt(1,Theme::tint(QColor(42,213,190,0)));p.setPen(Qt::NoPen);p.setBrush(glow);p.drawEllipse(rect());QPainterPath clip;clip.addEllipse(QRectF(9,9,98,98));p.setClipPath(clip);p.drawPixmap(QRectF(9,9,98,98),QPixmap(QStringLiteral(":/sdio/assets/developer-avatar.jpg")),QRectF(QPixmap(QStringLiteral(":/sdio/assets/developer-avatar.jpg")).rect()));p.setClipping(false);QLinearGradient ring(0,0,116,116);ring.setColorAt(0,QColor("#EAD1A0"));ring.setColorAt(.48,Theme::tint(QColor("#59D7C5")));ring.setColorAt(1,Theme::tint(QColor("#159389")));p.setPen(QPen(QBrush(ring),2));p.setBrush(Qt::NoBrush);p.drawEllipse(QRectF(7,7,102,102));}
 };
 class DeveloperCard : public QWidget {
-public:explicit DeveloperCard(QWidget *parent):QWidget(parent){setObjectName(QStringLiteral("developerCard"));setMinimumHeight(220);}
+public:explicit DeveloperCard(QWidget *parent):QWidget(parent){setObjectName(QStringLiteral("developerCard"));setMinimumHeight(210);setProperty("pageBand",true);setProperty("pageArt",QStringLiteral("about"));}
 protected:void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE {
     // The same lit surface as the start page, in the colours of the chosen look.
-    QPainter p(this);const bool rtl=layoutDirection()==Qt::RightToLeft;paintStage(&p,this,QRectF(rect()),20,rtl,.1);
+    // The page paints its soft band behind the card.
 }
 };
 qreal AboutMotion::heartbeatScale(qint64 elapsedMs){
@@ -50,15 +50,15 @@ AboutPage::AboutPage(bool arabic,QWidget *parent):QWidget(parent),m_body(0){
 void AboutPage::setArabic(bool ar){
     auto t=[ar](const char *en,const char *arabic){return ar?QString::fromUtf8(arabic):QString::fromUtf8(en);};
     if(m_body){m_body->hide();m_body->deleteLater();}
-    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,18,28,30);box->setSpacing(16);
+    QWidget *body=new QWidget;body->setObjectName(QStringLiteral("aboutBody"));QVBoxLayout *box=new QVBoxLayout(body);box->setContentsMargins(28,0,28,30);box->setSpacing(16);
     auto text=[ar](const QString &value,const char *name,QWidget *parent){QLabel *v=new QLabel(value,parent);v->setObjectName(QString::fromLatin1(name));v->setWordWrap(true);v->setAlignment(Qt::AlignAbsolute|(ar?Qt::AlignRight:Qt::AlignLeft)|Qt::AlignVCenter);v->setTextFormat(Qt::PlainText);return v;};
-    QWidget *developer=new DeveloperCard(body);QHBoxLayout *profile=new QHBoxLayout(developer);profile->setContentsMargins(30,27,30,27);profile->setSpacing(24);profile->addWidget(new DeveloperPortrait(developer),0,Qt::AlignVCenter);
-    const bool dark=Theme::isDark(this);const QColor ink=Theme::stageInk(dark),note=Theme::stageNote(dark),link=Theme::color("link",dark);
+    QWidget *developer=new DeveloperCard(body);QHBoxLayout *profile=new QHBoxLayout(developer);profile->setContentsMargins(0,24,0,24);profile->setSpacing(24);profile->addWidget(new DeveloperPortrait(developer),0,Qt::AlignVCenter);
+    const bool dark=Theme::isDark(this);const QColor ink=Theme::color("text",dark),note=Theme::color("muted",dark),link=Theme::color("link",dark);
     QVBoxLayout *bio=new QVBoxLayout;bio->setSpacing(6);bio->addStretch(1);QWidget *signature=new QWidget(developer);signature->setObjectName(QStringLiteral("developerSignature"));QHBoxLayout *made=new QHBoxLayout(signature);made->setContentsMargins(11,2,11,2);made->setSpacing(8);auto one=[](QLabel *v){v->setWordWrap(false);return v;};made->addWidget(one(text(t("Made with","صُنع بكل"),"signatureText",signature)));made->addWidget(new Heartbeat(signature));made->addWidget(one(text(t("by","بواسطة"),"signatureText",signature)));bio->addWidget(signature,0,Qt::AlignAbsolute|(ar?Qt::AlignRight:Qt::AlignLeft));
     QLabel *author=text(t("Tarek Sadek","طارق صادق"),"developerName",developer);author->setStyleSheet(QStringLiteral("color:%1;font-size:32px;font-weight:700;background:transparent;").arg(ink.name()));bio->addWidget(author);
     bio->addWidget(text(t("Interface design & development · Diagoo1","تصميم وتطوير الواجهة · Diagoo1"),"bodyText",developer));
-    bio->addWidget(text(t("Creator of Dreams Software Collection","مطوّر مجموعة دريمز للبرامج"),"subText",developer));bio->addStretch(1);profile->addLayout(bio,1);box->addWidget(developer);
-    developer->setStyleSheet(QStringLiteral("QLabel {background:transparent;} QWidget#developerSignature {background:rgba(%1,%2,%3,18);border:0;border-radius:18px;} QLabel#signatureText {color:%4;font-size:15px;font-weight:400;} QLabel#bodyText {color:%5;font-size:14px;font-weight:400;} QLabel#subText {color:%6;font-size:12px;}").arg(ink.red()).arg(ink.green()).arg(ink.blue()).arg(ink.name(),(Theme::modern()?Theme::glow():link).name(),note.name()));
+    bio->addWidget(text(t("Creator of Dreams Software Collection","مطوّر مجموعة دريمز للبرامج"),"subText",developer));bio->addStretch(1);profile->addLayout(bio,1);box->addWidget(developer);box->addSpacing(8);
+    developer->setStyleSheet(QStringLiteral("QLabel {background:transparent;} QWidget#developerSignature {background:rgba(%1,%2,%3,18);border:0;border-radius:18px;} QLabel#signatureText {color:%4;font-size:15px;font-weight:400;} QLabel#bodyText {color:%5;font-size:14px;font-weight:400;} QLabel#subText {color:%6;font-size:12px;}").arg(ink.red()).arg(ink.green()).arg(ink.blue()).arg(ink.name(),link.name(),note.name()));
     QHBoxLayout *links=new QHBoxLayout;links->setSpacing(12);
     const QStringList titles=QStringList()<<QStringLiteral("GitHub")<<QStringLiteral("PayPal")<<t("Contact","تواصل")<<t("Coffee","قهوة");
     const QStringList urls=QStringList()<<QStringLiteral("https://github.com/Diagoo1")<<QStringLiteral("https://paypal.me/Diagoo1")<<QStringLiteral("mailto:tarek.sadek44@gmail.com")<<QStringLiteral("https://ko-fi.com/diagoo1");

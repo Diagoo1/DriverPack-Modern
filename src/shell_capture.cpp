@@ -988,8 +988,7 @@ int DriverPackShell::capture(const QString &folder)
                     events(100);
                     auto fullBar = static_cast<SettingsTabs *>(tabs)->navigation();
                     if (qAbs(fullBar->width() - tabs->width()) > 2 ||
-                        fullBar->tabArea(0).united(fullBar->tabArea(tabs->count() - 1)).width() <
-                            tabs->width() - 3)
+                        !fullBar->rect().contains(fullBar->tabArea(0).united(fullBar->tabArea(tabs->count() - 1))))
                         return 92;
                     const QPoint tabPoint = fullBar->tabArea(1).center();
                     QMouseEvent tabPress(QEvent::MouseButtonPress, tabPoint, Qt::LeftButton, Qt::LeftButton,
@@ -1190,10 +1189,8 @@ int DriverPackShell::capture(const QString &folder)
                     if (!navigation || !sections || navigation->count() != 6)
                         return 78;
                     if (qAbs(navigation->navigation()->width() - navigation->width()) > 2 ||
-                        navigation->navigation()
-                                ->tabArea(0)
-                                .united(navigation->navigation()->tabArea(5))
-                                .width() < navigation->width() - 3)
+                        !navigation->navigation()->rect().contains(
+                            navigation->navigation()->tabArea(0).united(navigation->navigation()->tabArea(5))))
                         return 93;
                     navigation->setCurrentIndex(0);
                     events(240);
@@ -1730,9 +1727,39 @@ int DriverPackShell::capture(const QString &folder)
                 const auto types = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("kindTile"));
                 if (types.size() < 2)
                     return 220;
-                for (auto tile : types)
-                    if (tile->width() < 120 || tile->height() != types[0]->height())
+                // They stand in one row. The pointed one opens and stays under the pointer while the one before it closes.
+                auto inRow = [&types]()
+                {
+                    for (auto tile : types)
+                        if (tile->y() || tile->width() < KindTile::Least || !tile->parentWidget()->rect().contains(tile->geometry()))
+                            return false;
+                    return true;
+                };
+                if (!inRow())
+                    return 239;
+                for (int at : {0, 1})
+                {
+                    const QPoint pointer = types[at]->geometry().center();
+                    if (at)
+                    {
+                        QEvent leave(QEvent::Leave);
+                        QApplication::sendEvent(types[at - 1], &leave);
+                    }
+                    QEvent enter(QEvent::Enter);
+                    QApplication::sendEvent(types[at], &enter);
+                    for (int frame = 0; frame < 30; ++frame)
+                    {
+                        events(12);
+                        if (!inRow() || !types[at]->geometry().contains(pointer))
+                            return 239;
+                    }
+                    if (!static_cast<KindTile *>(types[at])->isOpen() || static_cast<KindTile *>(types[at])->isCut() ||
+                        (at && static_cast<KindTile *>(types[0])->isOpen()))
                         return 239;
+                }
+                m_pages->currentWidget()->findChild<QScrollArea *>()->verticalScrollBar()->setValue(0);
+                events(60);
+                grab().save(QDir(root).filePath(QStringLiteral("drivers-type-open.png")));
                 types[1]->click();
                 events(120);
                 if (m_deviceFilter < 0 || m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("groupCard")).size() != 1)

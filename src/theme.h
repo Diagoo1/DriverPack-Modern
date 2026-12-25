@@ -36,6 +36,16 @@ QColor frameColor(bool dark);
 QColor fill(bool second,bool dark);
 // The one flat colour of chosen parts and main buttons.
 QColor flat(bool dark);
+// The soft colour behind the title of a page.
+QColor band(bool dark);
+// A button (strength 1) or a closed tab (0) on that band; lift runs from 0 to 1 under the pointer.
+QColor onBand(bool dark,qreal strength,qreal lift);
+// An empty check box: a quiet fill instead of an outline.
+QColor box(bool dark);
+// A place to write in: it must be seen on a card and on the ground of a dialog.
+QColor field(bool dark);
+// Nothing in the program has an outline: every frame of a style sheet becomes clear and keeps its room.
+QString frameless(QString sheet);
 QColor fillInk(bool dark);
 // Words on the large surface of the start page and of the page headers.
 QColor stageInk(bool dark);

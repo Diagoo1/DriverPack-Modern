@@ -33,7 +33,6 @@ protected:
     void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE{
         QPainter p(this);p.setRenderHint(QPainter::Antialiasing);const qreal inset=(underMouse() || hasFocus()) && !isChecked()?2.5:4;const QRectF area=QRectF(rect()).adjusted(inset,inset,-inset,-inset);const qreal radius=m_circle?area.height()/2:9;
         fillBlend(&p,area,radius,first,second);
-        if(isChecked()){p.setBrush(Qt::NoBrush);p.setPen(QPen(Theme::color("text",Theme::isDark(this)),2));p.drawRoundedRect(QRectF(rect()).adjusted(1,1,-1,-1),radius+3,radius+3);}
         if(isChecked())VectorIcons::paint(&p,QStringLiteral("check"),QRectF(area.center()-QPointF(8,8),QSizeF(16,16)),Qt::white);
     }
     void enterEvent(QEvent *e) Q_DECL_OVERRIDE{update();QAbstractButton::enterEvent(e);}

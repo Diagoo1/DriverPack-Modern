@@ -233,7 +233,7 @@ class StatTile : public QAbstractButton
         QColor face = Theme::color("surface", dark);
         if (isChecked())
             face = Tone::wash(tone, dark);
-        painter.setPen(QPen(Theme::color("border", dark), 1));
+        painter.setPen(Qt::NoPen);
         painter.setBrush(face);
         painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
         painter.setPen(Qt::NoPen);
@@ -262,7 +262,7 @@ class StatTile : public QAbstractButton
     void paintOnStage(QPainter *painter, bool rtl, qreal light)
     {
         const bool quiet = !isEnabled();
-        painter->setPen(isChecked() ? QPen(QColor(255, 255, 255, 120), 1) : QPen(Qt::NoPen));
+        painter->setPen(Qt::NoPen);
         painter->setBrush(QColor(255, 255, 255, quiet ? 12 : qRound((isChecked() ? 54 : 24) + 14 * light)));
         painter->drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 14, 14);
         const int side = 36, pad = 14, start = pad + side + 12;
@@ -333,7 +333,7 @@ class FilterChip : public QAbstractButton
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
         const QFontMetrics words(face(true));
-        return QSize(14 + (icon.isEmpty() ? 0 : 25) + words.width(text()) + 1 + 10 + words.width(count) + 15 + 10, 42);
+        return QSize(14 + (icon.isEmpty() ? 0 : 25) + words.width(text()) + 1 + 10 + words.width(count) + 15 + 14, 44);
     }
 
   protected:
@@ -353,26 +353,27 @@ class FilterChip : public QAbstractButton
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
-        const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
-        paintChoice(&painter, area, dark, isChecked(), focused ? 1 : amount);
-        const QColor ink = isChecked() ? Theme::fillInk(dark) : Theme::color("text", dark);
+        const int tall = height();
+        const bool standing = !parentWidget() || geometry().bottom() >= parentWidget()->height() - 1;
+        paintTab(&painter, QRectF(rect()), dark, isChecked(), focused ? 1 : amount, standing);
+        const QColor ink = Theme::color(isChecked() ? "link" : "text", dark);
         int at = 14;
         auto place = [&](int size) { const int x = rtl ? width() - at - size : at; at += size; return x; };
         if (!icon.isEmpty())
         {
-            VectorIcons::paint(&painter, icon, QRectF(place(17), (height() - 17) / 2., 17, 17),
+            VectorIcons::paint(&painter, icon, QRectF(place(17), (tall - 17) / 2., 17, 17),
                                isChecked() ? ink : Theme::color("link", dark));
             at += 8;
         }
         const int wide = QFontMetrics(face(true)).width(text()) + 1, narrow = QFontMetrics(face(true)).width(count) + 1;
         painter.setFont(face(isChecked()));
         painter.setPen(ink);
-        painter.drawText(QRect(place(wide), 0, wide, height()), Qt::AlignCenter, text());
+        painter.drawText(QRect(place(wide), 0, wide, tall), Qt::AlignCenter, text());
         // The number stands in its own small badge.
         at += 10;
-        const QRect badge(place(narrow + 14), (height() - 22) / 2, narrow + 14, 22);
+        const QRect badge(place(narrow + 14), (tall - 22) / 2, narrow + 14, 22);
         QColor wash = isChecked() ? ink : Theme::color("link", dark);
-        wash.setAlphaF(isChecked() ? .22 : dark ? .22 : .13);
+        wash.setAlphaF(dark ? .22 : .13);
         painter.setPen(Qt::NoPen);
         painter.setBrush(wash);
         painter.drawRoundedRect(badge, 11, 11);
@@ -381,25 +382,16 @@ class FilterChip : public QAbstractButton
         painter.drawText(badge, Qt::AlignCenter, count);
     }
 };
-// A device type: its icon, name and what waits there. Pressing it shows only that type.
+// A device type: a small button with its icon and number. Under the pointer it opens and says its name and what
+// waits there. Pressing it shows only that type.
 class KindTile : public QAbstractButton
 {
-    QString icon, note;
-    QVariantAnimation hover;
-    qreal amount = 0;
-    void shine(qreal target)
-    {
-        hover.stop();
-        if (Motion::allowed())
-        {
-            hover.setStartValue(amount);
-            hover.setEndValue(target);
-            hover.start();
-            return;
-        }
-        amount = target;
-        update();
-    }
+    friend class KindRow;
+    QString icon, note, number;
+    bool waiting, pointed = false;
+    qreal open = 0;
+    int full = 0;
+    std::function<void()> changed;
     QFont face(bool bold) const
     {
         QFont value = font();
@@ -407,11 +399,12 @@ class KindTile : public QAbstractButton
         value.setWeight(bold ? QFont::Bold : QFont::Normal);
         return value;
     }
-    enum { Side = 38, Pad = 14, Start = Pad + Side + 12, End = 10 };
+    enum { Side = 24, Pad = 14, Start = Pad + Side + 12, End = 16 };
 
   public:
-    KindTile(const QString &symbol, const QString &name, const QString &caption, QWidget *parent)
-        : QAbstractButton(parent), icon(symbol), note(caption), hover(this)
+    enum { Tall = 52, Small = 88, Least = 54 };
+    KindTile(const QString &symbol, const QString &name, const QString &caption, int count, bool updates, QWidget *parent)
+        : QAbstractButton(parent), icon(symbol), note(caption), number(QString::number(count)), waiting(updates)
     {
         setObjectName(QStringLiteral("kindTile"));
         setProperty("ownHover", true);
@@ -419,127 +412,235 @@ class KindTile : public QAbstractButton
         setAccessibleName(name + QLatin1Char(' ') + caption);
         setCheckable(true);
         setCursor(Qt::PointingHandCursor);
-        hover.setDuration(160);
-        hover.setEasingCurve(QEasingCurve::OutCubic);
-        connect(&hover, &QVariantAnimation::valueChanged, this,
-                [this](const QVariant &value)
-                {
-                    amount = value.toReal();
-                    update();
-                });
     }
-    // As wide as its longest line needs.
+    // As wide as its longest line needs when it is open.
     QSize sizeHint() const Q_DECL_OVERRIDE
     {
-        return QSize(Start + End + 2 + qMax(QFontMetrics(face(true)).width(text()), QFontMetrics(face(false)).width(note)), 66);
+        return QSize(Start + End + 2 + qMax(QFontMetrics(face(true)).width(text()), QFontMetrics(face(false)).width(note)), Tall);
     }
-    bool isCut() const
-    {
-        const int room = width() - Start - End;
-        return QFontMetrics(face(true)).width(text()) > room || QFontMetrics(face(false)).width(note) > room;
-    }
+    bool isCut() const { return full && sizeHint().width() > full; }
+    bool isOpen() const { return full && width() == full; }
 
   protected:
     void enterEvent(QEvent *event) Q_DECL_OVERRIDE
     {
-        shine(1);
+        pointed = true;
+        if (changed)
+            changed();
         QAbstractButton::enterEvent(event);
     }
     void leaveEvent(QEvent *event) Q_DECL_OVERRIDE
     {
-        shine(0);
+        pointed = false;
+        if (changed)
+            changed();
         QAbstractButton::leaveEvent(event);
+    }
+    void focusInEvent(QFocusEvent *event) Q_DECL_OVERRIDE
+    {
+        QAbstractButton::focusInEvent(event);
+        if (changed)
+            changed();
+    }
+    void focusOutEvent(QFocusEvent *event) Q_DECL_OVERRIDE
+    {
+        QAbstractButton::focusOutEvent(event);
+        if (changed)
+            changed();
     }
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft, chosen = isChecked() && Theme::modern();
-        const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
+        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft, chosen = isChecked();
         const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
+        const QColor link = Theme::color("link", dark), ink = chosen ? Theme::fillInk(dark) : Theme::color("text", dark);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(chosen ? QBrush(Theme::flat(dark))
-                                : QBrush(Theme::color("surface", dark)));
-        if (!chosen)
-            painter.setPen(QPen(Theme::mix(Theme::color("border", dark), Theme::color("link", dark), .6 * amount), 1));
-        painter.drawRoundedRect(area, 14, 14);
-        painter.setPen(Qt::NoPen);
-        // Light and dark mark the chosen one quietly, like the open page in the menu.
-        if (isChecked() && !chosen)
+        painter.setBrush(chosen ? Theme::flat(dark) : Theme::mix(Theme::color("surface", dark), link, (dark ? .16 : .20) * open));
+        painter.drawRoundedRect(area, 13, 13);
+        // The icon grows a little while the tile opens.
+        const qreal side = Side - 2 + 5 * open, middle = rtl ? width() - Pad - Side / 2. : Pad + Side / 2.;
+        VectorIcons::paint(&painter, icon, QRectF(middle - side / 2, (height() - side) / 2, side, side), chosen ? ink : link);
+        const qreal closed = qMax<qreal>(0, 1 - open * 2.5), spoken = qMax<qreal>(0, open * 1.6 - .6);
+        if (closed > 0 && width() >= Small - 8)
         {
-            painter.setBrush(softBlend(area, rtl, dark));
-            painter.drawRoundedRect(area, 14, 14);
-            painter.setBrush(Theme::color("link", dark));
-            painter.drawRoundedRect(QRectF(rtl ? area.right() - 3 : area.left(), area.center().y() - 11, 3, 22), 1.5, 1.5);
+            painter.setOpacity(closed);
+            painter.setFont(face(true));
+            const int narrow = painter.fontMetrics().width(number) + 14, at = Pad + Side + 8;
+            const QRectF badge(rtl ? width() - at - narrow : at, (height() - 22) / 2., narrow, 22);
+            QColor wash = chosen ? ink : waiting ? link : Theme::color("muted", dark);
+            wash.setAlphaF(chosen ? .2 : dark ? .24 : .13);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(wash);
+            painter.drawRoundedRect(badge, 11, 11);
+            painter.setPen(chosen || waiting ? ink : Theme::color("muted", dark));
+            painter.drawText(badge, Qt::AlignCenter, number);
         }
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(hoverVeil(dark, focused ? 1 : amount, chosen));
-        painter.drawRoundedRect(area, 14, 14);
-        const QRectF spot(rtl ? width() - Pad - Side : Pad, (height() - Side) / 2., Side, Side);
-        if (chosen)
+        if (spoken > 0)
         {
-            painter.setBrush(QColor(255, 255, 255, 44));
-            painter.drawRoundedRect(spot, 11, 11);
-            VectorIcons::paint(&painter, icon, spot.adjusted(9, 9, -9, -9), Qt::white);
+            painter.setOpacity(spoken);
+            const int align = Qt::AlignAbsolute | Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft), room = full - Start - End;
+            // The words keep their place while the tile opens around them.
+            const int x = rtl ? width() - Start - room : Start;
+            painter.setFont(face(true));
+            painter.setPen(ink);
+            painter.drawText(QRect(x, height() / 2 - 19, room, 20), align, painter.fontMetrics().elidedText(text(), Qt::ElideRight, room));
+            painter.setFont(face(false));
+            painter.setPen(chosen ? Theme::mix(Theme::flat(dark), ink, .86) : waiting ? link : Theme::color("muted", dark));
+            painter.drawText(QRect(x, height() / 2 + 1, room, 18), align, painter.fontMetrics().elidedText(note, Qt::ElideRight, room));
         }
-        else
-            paintIconTile(&painter, spot, icon, Tone::update(), dark);
-        const int side = Qt::AlignAbsolute | Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft),
-                  room = width() - Start - End, x = rtl ? End : Start;
-        painter.setFont(face(true));
-        painter.setPen(chosen ? QColor(Qt::white) : Theme::color("text", dark));
-        painter.drawText(QRect(x, height() / 2 - 21, room, 21), side, painter.fontMetrics().elidedText(text(), Qt::ElideRight, room));
-        painter.setFont(face(false));
-        painter.setPen(chosen ? QColor(255, 255, 255, 220) : Theme::color("muted", dark));
-        painter.drawText(QRect(x, height() / 2 + 1, room, 19), side, painter.fontMetrics().elidedText(note, Qt::ElideRight, room));
     }
 };
-// Tiles of one size in even rows.
-class TileGrid : public QWidget, public SteadyPart
+// All device types in one row. One of them is open: the one under the pointer, or else the chosen one. Every open
+// tile has the same width, so the tile the pointer goes to stays under it while the other one closes.
+class KindRow : public QWidget, public SteadyPart
 {
-    int arrange(int room, bool move)
+    QVariantAnimation move;
+    QTimer calm;
+    QVector<qreal> from;
+    int target = -1;
+    QVector<KindTile *> tiles() const
     {
-        const auto tiles = findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly);
-        if (tiles.isEmpty())
-            return 0;
-        const int gap = 10, tall = 66;
-        int least = 236;
-        for (auto tile : tiles)
-            least = qMax(least, tile->sizeHint().width());
-        const int most = qMax(2, (room + gap) / (least + gap));
-        const int rows = (tiles.size() + most - 1) / most, columns = (tiles.size() + rows - 1) / rows;
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        for (int i = 0; move && i < tiles.size(); ++i)
+        QVector<KindTile *> all;
+        for (auto child : findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly))
+            all << static_cast<KindTile *>(child);
+        return all;
+    }
+    int wanted() const
+    {
+        const auto all = tiles();
+        const bool keys = window()->testAttribute(Qt::WA_KeyboardFocusChange);
+        int chosen = -1, focused = -1;
+        for (int i = 0; i < all.size(); ++i)
         {
-            // A last row that is not full stretches over the whole width as well.
-            const int row = i / columns, inRow = qMin(columns, tiles.size() - row * columns), at = i % columns;
-            const int left = (room + gap) * at / inRow, right = (room + gap) * (at + 1) / inRow - gap;
-            tiles[i]->setGeometry(rtl ? room - right : left, row * (tall + gap), right - left, tall);
+            if (all[i]->pointed)
+                return i;
+            if (keys && all[i]->hasFocus())
+                focused = i;
+            if (all[i]->isChecked())
+                chosen = i;
         }
-        return rows * (tall + gap) - gap;
+        return focused >= 0 ? focused : chosen;
+    }
+    void place()
+    {
+        const auto all = tiles();
+        if (all.isEmpty())
+            return;
+        const int gap = 8, others = all.size() - 1;
+        int full = 170;
+        for (auto tile : all)
+            full = qMax(full, tile->sizeHint().width());
+        full = qMin(full, qMax<int>(KindTile::Small, width() - others * (KindTile::Least + gap)));
+        const int small = others ? qBound<int>(KindTile::Least, (width() - full) / others - gap, KindTile::Small) : int(KindTile::Small);
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        qreal at = 0;
+        for (auto tile : all)
+        {
+            tile->full = full;
+            const qreal next = at + small + (full - small) * tile->open;
+            const int left = qRound(at), right = qRound(next);
+            tile->setGeometry(rtl ? width() - right : left, 0, right - left, KindTile::Tall);
+            tile->update();
+            at = next + gap;
+        }
+    }
+    void follow(bool now)
+    {
+        const int next = wanted();
+        const auto all = tiles();
+        if (next == target && !now)
+            return;
+        target = next;
+        move.stop();
+        if (now || !Motion::allowed())
+        {
+            for (int i = 0; i < all.size(); ++i)
+                all[i]->open = i == target;
+            if (!isGliding())
+                place();
+            return;
+        }
+        from.clear();
+        for (auto tile : all)
+            from << tile->open;
+        move.setStartValue(0.);
+        move.setEndValue(1.);
+        move.start();
     }
 
   public:
-    explicit TileGrid(QWidget *parent) : QWidget(parent), SteadyPart(this)
+    explicit KindRow(QWidget *parent) : QWidget(parent), SteadyPart(this), move(this), calm(this)
     {
-        setObjectName(QStringLiteral("tileGrid"));
+        setObjectName(QStringLiteral("kindRow"));
         setMinimumWidth(200);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(66);
+        setFixedHeight(KindTile::Tall);
+        move.setDuration(210);
+        move.setEasingCurve(QEasingCurve::OutCubic);
+        connect(&move, &QVariantAnimation::valueChanged, this,
+                [this](const QVariant &value)
+                {
+                    const auto all = tiles();
+                    for (int i = 0; i < qMin(all.size(), from.size()); ++i)
+                        all[i]->open = from[i] + ((i == target) - from[i]) * value.toReal();
+                    if (!isGliding())
+                        place();
+                });
+        // Crossing the gap between two tiles does not close anything.
+        calm.setSingleShot(true);
+        calm.setInterval(70);
+        connect(&calm, &QTimer::timeout, this, [this]() { follow(false); });
     }
-    // The height for a known width, so the page is right from its first moment.
-    void fit(int room) { setFixedHeight(arrange(room, false)); }
+    void add(KindTile *tile)
+    {
+        tile->changed = [this, tile]()
+        {
+            if (tile->pointed)
+            {
+                calm.stop();
+                follow(false);
+            }
+            else
+                calm.start();
+        };
+    }
 
   protected:
-    void takeHeight() Q_DECL_OVERRIDE { setFixedHeight(glidingHeight()); }
-    void placeAgain() Q_DECL_OVERRIDE { setFixedHeight(arrange(width(), true)); }
+    void takeHeight() Q_DECL_OVERRIDE {}
+    void placeAgain() Q_DECL_OVERRIDE { place(); }
+    void showEvent(QShowEvent *event) Q_DECL_OVERRIDE
+    {
+        QWidget::showEvent(event);
+        follow(true);
+        // A row that is built again under the resting pointer starts with that tile open.
+        if (!window()->isActiveWindow())
+            return;
+        const auto all = tiles();
+        const int before = target;
+        for (int i = 0; i < all.size(); ++i)
+        {
+            for (int k = 0; k < all.size(); ++k)
+                all[k]->open = i == k;
+            place();
+            if (all[i]->geometry().contains(mapFromGlobal(QCursor::pos())))
+            {
+                all[i]->pointed = true;
+                target = i;
+                calm.stop();
+                return;
+            }
+        }
+        target = before;
+        follow(true);
+    }
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
         QWidget::resizeEvent(event);
         if (isGliding())
             placeGliding();
         else
-            setFixedHeight(arrange(width(), true));
+            place();
     }
 };
 // The laptop of the start page. While the computer is read its ring runs around; afterwards the
@@ -666,7 +767,7 @@ class ChipRow : public QWidget, public SteadyPart
     {
         int x = 0, y = 0;
         const bool rtl = layoutDirection() == Qt::RightToLeft;
-        int tall = 42;
+        int tall = 44;
         for (auto chip : findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly))
         {
             const QSize size = chip->sizeHint().expandedTo(chip->minimumSize());
@@ -674,11 +775,11 @@ class ChipRow : public QWidget, public SteadyPart
             if (x && x + size.width() > room)
             {
                 x = 0;
-                y += tall + 8;
+                y += tall + 6;
             }
             if (move)
                 chip->setGeometry(rtl ? room - x - size.width() : x, y, size.width(), size.height());
-            x += size.width() + 8;
+            x += size.width() + 6;
         }
         return y + tall;
     }
@@ -689,7 +790,7 @@ class ChipRow : public QWidget, public SteadyPart
         setObjectName(QStringLiteral("chipRow"));
         setMinimumWidth(200);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(42);
+        setFixedHeight(44);
     }
 
   protected:
@@ -746,7 +847,6 @@ class GroupCard : public SurfaceCard
             band.addRect(QRectF(0, 0, width(), edge));
             painter.fillPath(face.intersected(band), Theme::mix(Theme::color("surface", dark), Theme::color("elevated", dark), .5));
             painter.setRenderHint(QPainter::Antialiasing, false);
-            painter.fillRect(QRectF(1, edge, width() - 2, 1), line);
             first = 2;
         }
         painter.setPen(QPen(line, 1));
@@ -809,7 +909,7 @@ class StageStep : public QWidget
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const QColor tone = current == Done ? Tone::good() : current == Skipped ? Tone::warning() : current == Failed ? Tone::bad() : Tone::update();
         const bool quiet = current == Waiting;
-        painter.setPen(QPen(Theme::color("border", dark), 1));
+        painter.setPen(Qt::NoPen);
         painter.setBrush(current == Active ? Tone::wash(tone, dark) : Theme::color("surface", dark));
         painter.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
         const QRectF circle(rtl ? width() - 16 - 38 : 16, (height() - 38) / 2., 38, 38);

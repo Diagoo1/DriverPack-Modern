@@ -14,7 +14,7 @@ void DriverPackShell::buildProtection(QWidget *page)
     QVBoxLayout *box;
     auto body = pageBody(page, &box);
     QHBoxLayout *header;
-    pageHero(page, t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
+    pageHero(page, "security", t("Protection and cleanup of your computer", "حماية الكمبيوتر وتنظيفه"),
                             t("Review installed software and use the protection tools available in Windows.",
                               "راجع البرامج المثبتة واستخدم أدوات الحماية المتاحة في ويندوز."),
                             &header);
@@ -491,7 +491,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
     box->setContentsMargins(28, m_hardwareData.isEmpty() ? 20 : 0, 28, 14);
     box->setSpacing(14);
     QHBoxLayout *title;
-    auto hero = pageHero(page, t("Computer diagnostics", "تشخيص الكمبيوتر"),
+    auto hero = pageHero(page, "diagnostics", t("Computer diagnostics", "تشخيص الكمبيوتر"),
                          t("Explore your hardware, system records and Windows information.",
                            "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز."),
                          &title);
@@ -542,6 +542,8 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                 t("Reading your computer's hardware information…", "جارٍ قراءة معلومات مكونات جهازك…"), hero);
         return;
     }
+    // The tabs bring their own room above them.
+    hero->layout()->setContentsMargins(PageHero::Side, PageHero::Top, PageHero::Side, 6);
     auto navigation = new SettingsTabs(body);
     navigation->setObjectName(QStringLiteral("diagnosticNavigation"));
     box->addWidget(navigation);

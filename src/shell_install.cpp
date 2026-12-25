@@ -198,7 +198,7 @@ void DriverPackShell::styleInstallation()
     m_install->findChild<QPushButton *>(QStringLiteral("installationStop"))
         ->setIcon(VectorIcons::icon(QStringLiteral("close"), Theme::modern() ? Theme::stageInk(m_dark) : Theme::color("link", m_dark), 20));
     m_install->findChild<QLabel *>(QStringLiteral("restoreBypassNotice"))
-        ->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:14px;font-size:14px;")
+        ->setStyleSheet(QStringLiteral("background:%1;color:%2;border:1px solid transparent;border-radius:12px;padding:14px;font-size:14px;")
                             .arg(m_dark ? QStringLiteral("#403924") : QStringLiteral("#fff4d8"), m_dark ? QStringLiteral("#ffe2a1") : QStringLiteral("#79541a")));
     for (QTreeWidgetItemIterator it(m_installItems); *it; ++it)
     {
@@ -614,7 +614,7 @@ bool DriverPackShell::confirmWithoutRestore(const QString &captureFile)
     frame->addWidget(new DialogHeader(t("Restore point unavailable","نقطة الاستعادة غير متاحة"),QStringLiteral("shield"),&dialog,UiLanguage::isRtl()));
     auto content=new QWidget(&dialog);auto box=new QVBoxLayout(content);box->setContentsMargins(22,20,22,22);box->setSpacing(18);frame->addWidget(content);
     auto notice=copy(t("System Restore is disabled in Windows. A restore point could not be created. No driver has been installed yet.\n\nContinue installing the selected drivers without a restore point? You can cancel and enable System Protection first.","استعادة النظام معطّلة في إعدادات ويندوز، لذلك لم تُنشأ نقطة استعادة. لم يبدأ تثبيت أي تعريف بعد.\n\nهل تريد متابعة تثبيت التعريفات المحددة بدون نقطة استعادة؟ يمكنك الإلغاء وتفعيل حماية النظام أولًا."),content);
-    notice->setObjectName(QStringLiteral("restoreWarningNotice"));notice->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid #d8ac4f;border-radius:12px;padding:16px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff7e4"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#775117"))));box->addWidget(notice);
+    notice->setObjectName(QStringLiteral("restoreWarningNotice"));notice->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;color:%2;border:1px solid transparent;border-radius:12px;padding:16px;font-size:14px;").arg(m_dark?QStringLiteral("#403924"):QStringLiteral("#fff7e4"),m_dark?QStringLiteral("#ffe2a1"):QStringLiteral("#775117"))));box->addWidget(notice);
     auto buttons=new QHBoxLayout;buttons->setSpacing(12);
     auto cancel=action(t("Cancel","إلغاء"),content);auto proceed=action(t("Continue without restore point","المتابعة بدون نقطة استعادة"),content,true);
     for(auto b:{cancel,proceed}){b->setFixedHeight(48);b->setStyleSheet(Theme::tinted(QStringLiteral("font-size:14px;font-weight:700;padding:0 12px;border-radius:12px;")));buttons->addWidget(b,1);}

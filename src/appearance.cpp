@@ -211,8 +211,8 @@ void paintDropField(QWidget *field, bool active, qreal turn)
     p.setRenderHint(QPainter::Antialiasing);
     const bool dark = darkSurface(field), rtl = field->layoutDirection() == Qt::RightToLeft;
     const bool focused = field->hasFocus() && field->window()->testAttribute(Qt::WA_KeyboardFocusChange);
-    p.setPen(QPen(Theme::color("border", dark), 1));
-    p.setBrush(Theme::mix(Theme::color("elevated", dark), Theme::color("link", dark),
+    p.setPen(Qt::NoPen);
+    p.setBrush(Theme::mix(Theme::field(dark), Theme::color("link", dark),
                           field->isEnabled() && (active || focused) ? (dark ? .16 : .12) : 0));
     p.drawRoundedRect(QRectF(field->rect()).adjusted(.5, .5, -.5, -.5), 10, 10);
     if (!field->isEnabled())
@@ -576,6 +576,25 @@ QLinearGradient softBlend(const QRectF &area, bool mirrored, bool dark)
     blend.setStops(stops);
     return blend;
 }
+void paintTab(QPainter *painter, const QRectF &area, bool dark, bool chosen, qreal hover, bool standing)
+{
+    // A tab is round above and stands with a straight foot on the page; the chosen one has the colour of the page.
+    const qreal round = 12;
+    QPainterPath path;
+    if (standing)
+    {
+        path.moveTo(area.left(), area.bottom());
+        path.lineTo(area.left(), area.top() + round);
+        path.arcTo(QRectF(area.left(), area.top(), 2 * round, 2 * round), 180, -90);
+        path.lineTo(area.right() - round, area.top());
+        path.arcTo(QRectF(area.right() - 2 * round, area.top(), 2 * round, 2 * round), 90, -90);
+        path.lineTo(area.right(), area.bottom());
+        path.closeSubpath();
+    }
+    else
+        path.addRoundedRect(area, round, round);
+    painter->fillPath(path, chosen ? Theme::color("background", dark) : Theme::onBand(dark, 0, hover));
+}
 void paintChoice(QPainter *painter, const QRectF &area, bool dark, bool chosen, qreal hover)
 {
     // One flat colour for the chosen one, a clear outline for the others.
@@ -586,15 +605,14 @@ void paintChoice(QPainter *painter, const QRectF &area, bool dark, bool chosen, 
         painter->drawRoundedRect(area, 11, 11);
         return;
     }
-    const QColor line = Theme::mix(Theme::color("border", dark), Theme::color("text", dark), dark ? .18 : .14);
-    painter->setBrush(Theme::color(dark ? "elevated" : "surface", dark));
-    painter->setPen(QPen(Theme::mix(line, Theme::color("link", dark), .75 * hover), 1));
-    painter->drawRoundedRect(area, 11, 11);
-    if (hover > 0)
+    // It always stands on the band: clearly lighter than it, without an outline.
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(Theme::onBand(dark, 1, hover));
+    painter->drawRoundedRect(area, 12, 12);
+    if (!dark && hover > 0)
     {
         QColor wash = Theme::color("link", dark);
-        wash.setAlphaF((dark ? .16 : .09) * hover);
-        painter->setPen(Qt::NoPen);
+        wash.setAlphaF(.10 * hover);
         painter->setBrush(wash);
         painter->drawRoundedRect(area, 12, 12);
     }
@@ -621,10 +639,6 @@ static void paintCalmStage(QPainter *painter, const QRectF &area, qreal radius, 
     light(QPointF(lead, area.bottom()), qMax(area.height(), area.width() * .38), Theme::fill(false, dark), dark ? 26 : 32);
     paintWaves(painter, area, mirrored, Theme::fill(true, dark));
     painter->setClipping(false);
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(Theme::color("border", dark), 1));
-    if (radius > 0)
-        painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
     painter->restore();
 }
 void paintStage(QPainter *painter, const QWidget *on, const QRectF &area, qreal radius, bool mirrored, qreal depth)
@@ -667,10 +681,6 @@ void paintStage(QPainter *painter, const QWidget *on, const QRectF &area, qreal 
     painter->fillRect(area, low);
     paintWaves(painter, area, mirrored, Theme::color("accentSoft"));
     painter->setClipping(false);
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(QColor(255, 255, 255, 26), 1));
-    if (radius > 0)
-        painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
     painter->restore();
 }
 void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal from, qreal span, const QString &words,
@@ -746,7 +756,7 @@ void SurfaceCard::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const bool dark = darkSurface(this);
-    p.setPen(QPen(Theme::color("border", dark), 1));
+    p.setPen(Qt::NoPen);
     p.setBrush(Theme::color("surface", dark));
     p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 16, 16);
 }

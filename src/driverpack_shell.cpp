@@ -3,6 +3,7 @@
 // screen/workflow reference; no original JavaScript or HTA is executed here.
 // This file holds the window and its navigation; the opening scene and the pages are in shell_*.cpp.
 #include "page_scroll.h"
+#include "page_art.h"
 #include "shell_fetch.h"
 #include "library_finder.h"
 #include "opening_scene.h"
@@ -38,9 +39,10 @@ QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
     return b;
 }
 // Every page starts the same way: the title, one line about the page and its buttons.
-QWidget *DriverPackShell::pageHero(QWidget *page, const QString &title, const QString &note, QHBoxLayout **line)
+QWidget *DriverPackShell::pageHero(QWidget *page, const char *art, const QString &title, const QString &note, QHBoxLayout **line)
 {
     auto hero = new PageHero(page);
+    hero->setProperty("pageArt", QString::fromLatin1(art));
     hero->setStyleSheet(QStringLiteral("QLabel#title{font-size:26px;}"));
     auto stack = new QVBoxLayout(hero);
     stack->setContentsMargins(PageHero::Side, PageHero::Top, PageHero::Side, PageHero::Under);
@@ -77,7 +79,7 @@ QVBoxLayout *DriverPackShell::groupRows(QVBoxLayout *box)
 // The smallest height of wrapped words is the one they have in the narrowest column. A scroll area would
 // keep that much room under the page, so the page gives only the height for the width it really has.
 // One rule for all pages: the band at the top holds the title and what the page is steered with, the ground below
-// holds the content. The band is the surface of the cards from edge to edge and ends in a fine line.
+// holds the content. The band has a soft colour from edge to edge with a drawing about the page.
 class PageCanvas : public QWidget
 {
     // The place of the scroll bar belongs to the band as well.
@@ -104,17 +106,26 @@ class PageCanvas : public QWidget
         void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
         {
             QPainter painter(this);
-            paintBand(&painter, this, canvas->bandEnd() + canvas->mapTo(parentWidget(), QPoint()).y());
+            const int top = canvas->mapTo(parentWidget(), QPoint()).y();
+            canvas->paintBand(&painter, QRect(0, top, width(), height()), canvas->bandEnd() + top);
         }
     };
-    static void paintBand(QPainter *painter, const QWidget *part, int end)
+    // The soft colour and the drawing of the page; whole is the page with the place of its scroll bar.
+    void paintBand(QPainter *painter, const QRect &whole, int end) const
     {
-        if (end <= 0)
+        if (end <= whole.top())
             return;
-        const bool dark = Theme::isDark(part);
-        painter->fillRect(0, 0, part->width(), end, Theme::color("surface", dark));
-        painter->fillRect(0, end - 1, part->width(), 1,
-                          Theme::mix(Theme::color("border", dark), Theme::color("text", dark), .06));
+        const bool dark = Theme::isDark(this);
+        const QRect area(whole.left(), whole.top(), whole.width(), end - whole.top());
+        painter->fillRect(area, Theme::band(dark));
+        PageArt::paint(painter, area, art(), dark, layoutDirection() == Qt::RightToLeft);
+    }
+    QString art() const
+    {
+        for (auto part : findChildren<QWidget *>())
+            if (part->property("pageArt").isValid())
+                return part->property("pageArt").toString();
+        return QString();
     }
     QWidget *edge;
 
@@ -124,9 +135,7 @@ class PageCanvas : public QWidget
     int bandEnd() const
     {
         auto hero = findChild<QWidget *>(QStringLiteral("pageHero"));
-        if (!hero)
-            return 0;
-        int end = hero->mapTo(this, QPoint(0, hero->height())).y();
+        int end = hero ? hero->mapTo(this, QPoint(0, hero->height())).y() : 0;
         for (auto part : findChildren<QWidget *>())
             if (part->property("pageBand").toBool() && !part->isHidden())
                 end = qMax(end, part->mapTo(this, QPoint(0, part->height())).y());
@@ -144,7 +153,14 @@ class PageCanvas : public QWidget
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         QPainter painter(this);
-        paintBand(&painter, this, bandEnd());
+        auto area = window();
+        for (QWidget *up = parentWidget(); up; up = up->parentWidget())
+            if (qobject_cast<QScrollArea *>(up))
+            {
+                area = up;
+                break;
+            }
+        paintBand(&painter, QRect(-mapTo(area, QPoint()).x(), 0, area->width(), height()), bandEnd());
         edge->update();
     }
 };
@@ -535,21 +551,21 @@ void DriverPackShell::appearance()
             "QScrollArea,QScrollArea>QWidget>QWidget{background:%1;border:0;}"
             "QCheckBox{background:transparent;spacing:10px;} "
             "QCheckBox::indicator{width:19px;height:19px;border:1px solid "
-            "%3;border-radius:5px;background:%1;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
+            "%3;border-radius:6px;background:@box@;} QCheckBox::indicator:checked{background:#00aaa9;border:1px "
             "solid #00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QCheckBox::indicator:disabled{border-color:%4;background:%7;}"
             "QCheckBox[oneOnly=\"true\"]::indicator{border-radius:10px;}"
             "QRadioButton{background:transparent;} "
-            "QRadioButton::indicator{width:18px;height:18px;border:1px solid %3;border-radius:10px;background:%1;} "
+            "QRadioButton::indicator{width:18px;height:18px;border:1px solid %3;border-radius:10px;background:@box@;} "
             "QRadioButton::indicator:checked{width:8px;height:8px;border:6px solid #00aaa9;border-radius:10px;background:white;} "
             "QRadioButton::indicator:disabled{border-color:%4;background:%7;}"
-            "QTreeView::indicator{width:18px;height:18px;border:1px solid %3;border-radius:4px;background:%1;} "
+            "QTreeView::indicator{width:18px;height:18px;border:1px solid %3;border-radius:6px;background:@box@;} "
             "QTreeView::indicator:checked{background:#00aaa9;border:1px solid "
             "#00aaa9;image:url(:/sdio/assets/icons/check.svg);} "
             "QProgressBar{border:0;border-radius:9px;background:%7;min-height:12px;text-align:center;} "
             "QProgressBar::chunk{border-radius:9px;background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
             "#008aab,stop:1 #00baa5);}"
-            "QLineEdit,QComboBox{background:%1;color:%2;border:1px solid %4;border-radius:12px;padding:9px;} "
+            "QLineEdit,QComboBox{background:@field@;color:%2;border:1px solid %4;border-radius:12px;padding:9px;} "
             "QComboBox QAbstractItemView{background:%1;color:%2;selection-background-color:%5;} "
             "QTreeWidget{background:%1;color:%2;border:1px solid "
             "%4;border-radius:16px;padding:10px;alternate-background-color:%6;} "
@@ -565,7 +581,7 @@ void DriverPackShell::appearance()
             "border-radius:14px;padding:5px;} QMenu::item{padding:9px 24px;} "
             "QMenu::item:selected{background:%5;} QSlider::groove:horizontal{height:4px;background:%4;} "
             "QSlider::sub-page:horizontal{background:#00b3a2;} "
-            "QSlider::handle:horizontal{background:%1;border:1px solid "
+            "QSlider::handle:horizontal{background:#00b3a2;border:1px solid "
             "%4;width:28px;border-radius:15px;margin:-13px 0;}")
             .arg(surface, ink, muted, line, hover, row, idle, button, ground);
     sheet += QStringLiteral("QScrollArea#drpPageScroll,QScrollArea#drpPageScroll>QWidget>QWidget{background:%1;}").arg(ground);
@@ -588,7 +604,7 @@ void DriverPackShell::appearance()
             "QTreeWidget[inCard=\"true\"]{background:transparent;border:0;padding:11px;} "
             "QTreeWidget#diagnosticRecordTable{background:transparent;border:0;padding:0;} "
             "QTreeWidget#diagnosticRecordTable::item{min-height:25px;} ")
-            .arg(ink, row, line);
+            .arg(ink, idle, line);
     const QColor frame = Theme::frameInk(m_dark);
     sheet += QStringLiteral("QWidget#customTitleBar QLabel{color:%1;} QWidget#customTitleBar QLabel#headerSub,"
                             "QWidget#customTitleBar QLabel#headerStatus{font-size:12px;color:rgba(%2,%3,%4,190);} ")
@@ -601,7 +617,7 @@ void DriverPackShell::appearance()
                  .arg(passing, ink, chosen);
     sheet += QStringLiteral("QPlainTextEdit#bugDescription,QPlainTextEdit#bugEnvironment{background:%1;color:"
                             "%2;border:1px solid %3;border-radius:12px;padding:12px;}")
-                 .arg(row, ink, line);
+                 .arg(Theme::field(m_dark).name(), ink, line);
     sheet += QStringLiteral("QTreeWidget[projectRecords=\"true\"]::item{background:transparent;border:0;"
                             "border-radius:0;padding:10px 12px;} "
                             "QTreeWidget[projectRecords=\"true\"]::item:selected,QTreeWidget[projectRecords="
@@ -640,6 +656,8 @@ void DriverPackShell::appearance()
                  "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
                  .arg(idle, muted);
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
+    sheet.replace(QStringLiteral("@box@"), Theme::box(m_dark).name());
+    sheet.replace(QStringLiteral("@field@"), Theme::field(m_dark).name());
     sheet = Theme::tinted(sheet);
     // The main buttons carry the same blend everywhere.
     sheet.replace(QStringLiteral("@fillA@"), Theme::flat(m_dark).name());

@@ -219,7 +219,7 @@ void ToolsDrawer::restyle()
     m_panel->setStyleSheet(
         (modern ? QString()
                 : QStringLiteral("QWidget#toolsDrawerPanel,QWidget#toolsDrawerContent,QScrollArea#toolsDrawerScroll{background:%1;border:0;color:%2;} "
-                                 "QWidget#toolsDrawerPanel{border:1px solid %5;} "
+                                 "QWidget#toolsDrawerPanel{border:1px solid transparent;} "
                                  "QWidget#toolsDrawerHeader{background:%3;border:0;} "
                                  "QLabel#toolsDrawerTitle{color:%2;} QLabel#toolsDrawerGroup{color:%4;} ")
                       .arg(Theme::color("surface", dark).name(), ink.name(), Theme::frameColor(dark).name(),

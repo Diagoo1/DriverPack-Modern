@@ -16,7 +16,7 @@ static bool modernLook=false;static QJsonObject modernShades[2];
 static QHash<QRgb,QRgb> moved;static QSet<QRgb> results;
 static void fail(const char *message){throw std::runtime_error(message);}
 QJsonObject defaultDocument(){
-    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F4F6F8","surface":"#FFFFFF","elevated":"#EDF0F3","text":"#1B1B1B","muted":"#5A5D61","border":"#E3E7EB","scrollbar":"#B5BAC0","link":"#00736B"},"dark":{"background":"#202020","surface":"#2B2B2B","elevated":"#363636","text":"#F5F5F5","muted":"#B4B4B4","border":"#3B3B3B","scrollbar":"#6A6A6A","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
+    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F0F2F4","surface":"#FFFFFF","elevated":"#EDF0F3","text":"#1B1B1B","muted":"#5A5D61","border":"#E3E7EB","scrollbar":"#B5BAC0","link":"#00736B"},"dark":{"background":"#202020","surface":"#2B2B2B","elevated":"#363636","text":"#F5F5F5","muted":"#B4B4B4","border":"#3B3B3B","scrollbar":"#6A6A6A","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
     return QJsonDocument::fromJson(json).object();
 }
 QJsonObject document(){return active.isEmpty()?defaultDocument():active;}
@@ -122,6 +122,20 @@ QColor fill(bool second,bool dark){
     return readable(chosen,color("elevated",true),4.6,false);
 }
 QColor flat(bool dark){return modernLook?color("accent"):fill(false,dark);}
+static QColor deep(qreal saturation,qreal light){
+    const QColor c=flat(true);
+    return hsl(qMax(0.,c.hslHueF()),saturation*qMin(1.,c.hslSaturationF()/.5),light);
+}
+QColor band(bool dark){return dark?deep(modernLook?.46:.38,.155):mix(color("surface"),flat(false),.17);}
+QColor onBand(bool dark,qreal strength,qreal lift){
+    return dark?deep((modernLook?.40:.33),.225+.05*strength+.045*lift):mix(band(false),color("surface"),qMin(1.,.2+.8*strength+.25*lift));
+}
+QColor box(bool dark){return mix(color("surface",dark),color("link",dark),dark?.30:.24);}
+QColor field(bool dark){return dark?color("elevated",true):mix(color("background"),color("link"),.10);}
+QString frameless(QString sheet){
+    static const QRegularExpression frame(QStringLiteral("border:\\s*1px\\s+solid\\s+(?!transparent)[^;}]+")),edge(QStringLiteral("border-color:[^;}]+"));
+    return sheet.replace(frame,QStringLiteral("border:1px solid transparent")).replace(edge,QStringLiteral("border-color:transparent"));
+}
 QColor fillInk(bool dark){return modernLook || !dark?QColor(Qt::white):mix(fill(false,true),Qt::black,.86);}
 QColor stageInk(bool dark){return modernLook?QColor(Qt::white):color("text",dark);}
 QColor stageNote(bool dark){return modernLook?tint(QColor("#C4EBEC")):color("muted",dark);}
@@ -154,7 +168,8 @@ QColor tint(const QColor &color){
     result.setAlpha(color.alpha());return result;
 }
 QColor mix(const QColor &from,const QColor &to,qreal amount){return QColor(qRound(from.red()+(to.red()-from.red())*amount),qRound(from.green()+(to.green()-from.green())*amount),qRound(from.blue()+(to.blue()-from.blue())*amount));}
-QString tinted(const QString &sheet){
+QString tinted(const QString &given){
+    const QString sheet=frameless(given);
     if(!activeAccent.isValid())return sheet;
     static const QRegularExpression colors(QStringLiteral("#[0-9a-fA-F]{6}\\b|rgba\\((\\d+), ?(\\d+), ?(\\d+)"));
     QString output;int position=0;auto match=colors.globalMatch(sheet);
