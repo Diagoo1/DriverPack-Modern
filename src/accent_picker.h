@@ -18,6 +18,8 @@ public:
     void setChoice(const QString &start,const QString &end);
     QSize sizeHint()const Q_DECL_OVERRIDE{return QSize(112,40);}
     QWidget *openPanel();
+    // The panel may belong to another picker; the arrow still shows that it is open.
+    void setOpen(bool open,bool moving=true);
 signals:
     void chosen(const QString &start,const QString &end);
     void panelClosed();
@@ -26,5 +28,6 @@ protected:
 private:
     void choose(const QString &start,const QString &end);
     QString m_start,m_end;
+    class DropLink *m_link;
 };
 #endif

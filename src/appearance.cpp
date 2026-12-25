@@ -120,7 +120,68 @@ QColor popupItemColor(bool dark, bool selected)
     return Theme::mix(popupColor(dark), Theme::color("link", dark),
                       dark ? (selected ? .2 : .1) : (selected ? .13 : .07));
 }
-void paintDropField(QWidget *field, bool active)
+DropLink::DropLink(QWidget *field) : QVariantAnimation(field), m_field(field)
+{
+    setDuration(190);
+    setEasingCurve(QEasingCurve::OutCubic);
+    connect(this, &QVariantAnimation::valueChanged, field,
+            [this](const QVariant &value)
+            {
+                m_turn = value.toReal();
+                m_field->update();
+            });
+}
+void DropLink::setPanel(QWidget *panel) { panel->installEventFilter(this); }
+void DropLink::setOpen(bool open, bool moving)
+{
+    stop();
+    if (moving && m_field->isVisible() && !qApp->property("reduceMotion").toBool())
+    {
+        setStartValue(m_turn);
+        setEndValue(open ? 1. : 0.);
+        start();
+        return;
+    }
+    m_turn = open ? 1 : 0;
+    m_field->update();
+}
+bool DropLink::closes(QWidget *panel, QWidget *field, const QPoint &global)
+{
+    if (!field || !QRect(field->mapToGlobal(QPoint()), field->size()).contains(global))
+        return false;
+    panel->setAttribute(Qt::WA_NoMouseReplay);
+    panel->close();
+    return true;
+}
+bool DropLink::eventFilter(QObject *object, QEvent *event)
+{
+    auto panel = static_cast<QWidget *>(object);
+    if (event->type() == QEvent::Show || event->type() == QEvent::Hide)
+    {
+        if (event->type() == QEvent::Show)
+            panel->setAttribute(Qt::WA_NoMouseReplay, false);
+        setOpen(event->type() == QEvent::Show);
+    }
+    else if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick)
+    {
+        const auto press = static_cast<QMouseEvent *>(event);
+        if (closes(panel, m_field, press->globalPos()))
+            return true;
+        // The gutter around the panel only holds its shadow.
+        if (!panel->contentsRect().contains(press->pos()))
+        {
+            panel->close();
+            return true;
+        }
+    }
+    return QVariantAnimation::eventFilter(object, event);
+}
+void ProjectMenu::mousePressEvent(QMouseEvent *event)
+{
+    if (!DropLink::closes(this, m_anchor, event->globalPos()))
+        QMenu::mousePressEvent(event);
+}
+void paintDropField(QWidget *field, bool active, qreal turn)
 {
     QPainter p(field);
     p.setRenderHint(QPainter::Antialiasing);
@@ -132,9 +193,9 @@ void paintDropField(QWidget *field, bool active)
     p.drawRoundedRect(QRectF(field->rect()).adjusted(.5, .5, -.5, -.5), 10, 10);
     if (!field->isEnabled())
         p.setOpacity(.5);
-    VectorIcons::paint(&p, QStringLiteral("chevron-down"),
-                       QRectF(rtl ? 12 : field->width() - 26, (field->height() - 14) / 2.0, 14, 14),
-                       Theme::color("muted", dark));
+    p.translate(rtl ? 19 : field->width() - 19, field->height() / 2.);
+    p.rotate(180 * turn);
+    VectorIcons::paint(&p, QStringLiteral("chevron-down"), QRectF(-7, -7, 14, 14), Theme::color("muted", dark));
 }
 RoundedActivityBar::RoundedActivityBar(QWidget *parent)
     : QProgressBar(parent),m_tick(this),m_phase(0),m_visual(0),m_fill(this,"visualProgress",this)
@@ -175,7 +236,7 @@ void RoundedActivityBar::paintEvent(QPaintEvent *){
     if(busy){m_fill.stop();m_visual=0;if(isVisible() && !m_tick.isActive() && !qApp->property("reduceMotion").toBool())m_tick.start();}
     else m_tick.stop();
     QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
-    const bool dark=darkSurface(this),hero=property("heroProgress").toBool();
+    const bool dark=darkSurface(this),hero=property("heroProgress").toBool() && Theme::modern();
     const QRectF face=QRectF(rect()).adjusted(.5,.5,-.5,-.5);const qreal radius=face.height()/2;
     QPainterPath clip;clip.addRoundedRect(face,radius,radius);
     painter.fillPath(clip,hero?QColor(255,255,255,35):Theme::color("elevated",dark));painter.setClipPath(clip);
@@ -184,14 +245,14 @@ void RoundedActivityBar::paintEvent(QPaintEvent *){
     else fill.setWidth(face.width()*m_visual);
     if((layoutDirection()==Qt::RightToLeft)!=invertedAppearance())fill.moveLeft(face.right()-(fill.right()-face.left()));
     QLinearGradient gradient(fill.topLeft(),fill.topRight());
-    gradient.setColorAt(0,hero?Theme::tint(QColor("#31bfd1")):Theme::color("headerStart",dark));
-    gradient.setColorAt(1,hero?Theme::tint(QColor("#4bddb6")):Theme::color("accent",dark));
+    gradient.setColorAt(0,hero?Theme::tint(QColor("#31bfd1")):Theme::fill(false,dark));
+    gradient.setColorAt(1,hero?Theme::tint(QColor("#4bddb6")):Theme::fill(true,dark));
     painter.setPen(Qt::NoPen);painter.setBrush(gradient);painter.drawRoundedRect(fill,radius,radius);
     if(!busy && isTextVisible()){
         QFont face=font();face.setWeight(QFont::Bold);painter.setFont(face);
         painter.setPen(hero?QColor(Qt::white):Theme::color("text",dark));painter.drawText(rect(),Qt::AlignCenter,text());
         // Over the bright fill the same number is dark, so it reads at every value.
-        painter.setClipRect(fill,Qt::IntersectClip);painter.setPen(hero?QColor("#05303a"):QColor(Qt::white));painter.drawText(rect(),Qt::AlignCenter,text());
+        painter.setClipRect(fill,Qt::IntersectClip);painter.setPen(hero?QColor("#05303a"):Theme::fillInk(dark));painter.drawText(rect(),Qt::AlignCenter,text());
     }
 }
 
@@ -269,18 +330,18 @@ static void paintActionSurface(QAbstractButton *button, qreal hoverAmount)
         p.setOpacity(.45);
     p.setPen(Qt::NoPen);
     p.setBrush(fill);
-    if (primary && !(Theme::customColors()))
+    if (primary)
     {
         // The same colours as the main buttons of the pages.
         const int lighter = 100 + qRound(10 * amount);
         QLinearGradient shade(0, 0, button->width(), 0);
-        shade.setColorAt(0, QColor("#00809a").lighter(lighter));
-        shade.setColorAt(1, QColor("#009a8c").lighter(lighter));
+        shade.setColorAt(0, Theme::fill(false, dark).lighter(lighter));
+        shade.setColorAt(1, Theme::fill(true, dark).lighter(lighter));
         p.setBrush(shade);
     }
     p.drawRoundedRect(QRectF(button->rect()), 12, 12);
     p.setPen(primary
-                 ? QColor("#FFFFFF")
+                 ? Theme::fillInk(dark)
                  : (command ? Theme::color("text", dark) : (dark ? Theme::tint(QColor("#E6F7FA")) : Theme::tint(QColor("#226071")))));
     QFont face = button->font();
     face.setFamily(UiFont::family());
@@ -366,16 +427,17 @@ DialogHeader::DialogHeader(const QString &title, const QString &symbol, QDialog 
     line->setContentsMargins(22, 0, 9, 0);
     line->setSpacing(12);
     QLabel *icon = new QLabel(this);
-    icon->setPixmap(VectorIcons::pixmap(symbol, Theme::tint(QColor("#BDF7F1")), 25));
+    const bool modern = Theme::modern(), dark = Theme::isDark(dialog);
+    const QColor ink = Theme::stageInk(dark);
+    icon->setPixmap(VectorIcons::pixmap(symbol, modern ? Theme::tint(QColor("#BDF7F1")) : Theme::color("link", dark), 25));
     line->addWidget(icon);
     QLabel *name = new QLabel(title, this);
     name->setAlignment(Qt::AlignAbsolute | (arabic ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter);
-    name->setStyleSheet(Theme::tinted(
-        QStringLiteral("background:transparent;color:#FFFFFF;font-size:17px;font-weight:700;")));
+    name->setStyleSheet(QStringLiteral("background:transparent;color:%1;font-size:17px;font-weight:700;").arg(ink.name()));
     line->addWidget(name, 1);
     TitleButton *close = new TitleButton(this);
     close->setObjectName(QStringLiteral("windowClose"));
-    close->setIcon(VectorIcons::icon(QStringLiteral("close"), QColor("#FFFFFF"), 19));
+    close->setIcon(VectorIcons::icon(QStringLiteral("close"), ink, 19));
     close->setIconSize(QSize(19, 19));
     close->setFixedSize(48, 54);
     close->setCursor(Qt::PointingHandCursor);
@@ -446,28 +508,72 @@ static void paintWaves(QPainter *painter, const QRectF &area, bool mirrored, con
 QBrush frameBrush(const QWidget *part)
 {
     const bool dark = Theme::isDark(part);
-    if (!Theme::modern() || dark)
-        return Theme::color("background", dark);
+    if (!Theme::modern())
+        return Theme::frameColor(dark);
     const QWidget *window = part->window();
     const QPointF from = part->mapTo(window, QPoint());
     const bool rtl = window->layoutDirection() == Qt::RightToLeft;
     QLinearGradient blend(QPointF(rtl ? window->width() : 0, 0) - from,
                           QPointF(rtl ? 0 : window->width(), window->height()) - from);
-    blend.setColorAt(0, Theme::color("heroStart"));
-    blend.setColorAt(.8, Theme::color("heroEnd"));
+    const QColor night(4, 14, 22);
+    blend.setColorAt(0, Theme::mix(Theme::color("heroStart"), night, dark ? .16 : 0));
+    blend.setColorAt(.8, Theme::mix(Theme::color("heroEnd"), night, dark ? .2 : 0));
     return blend;
 }
 void paintFrame(QPainter *painter, const QWidget *part) { painter->fillRect(part->rect(), frameBrush(part)); }
-QLinearGradient accentBlend(const QRectF &area, bool mirrored)
+QLinearGradient accentBlend(const QRectF &area, bool mirrored, bool dark)
 {
     QLinearGradient blend(mirrored ? area.topRight() : area.topLeft(), mirrored ? area.topLeft() : area.topRight());
-    const bool custom = Theme::customColors();
-    blend.setColorAt(0, custom ? Theme::color("accent") : QColor("#00809a"));
-    blend.setColorAt(1, !custom ? QColor("#009a8c") : Theme::accentEnd().isEmpty() ? Theme::color("accent") : Theme::color("heroEnd"));
+    blend.setColorAt(0, Theme::fill(false, dark));
+    blend.setColorAt(1, Theme::fill(true, dark));
     return blend;
 }
-void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored, qreal depth)
+QLinearGradient softBlend(const QRectF &area, bool mirrored, bool dark)
 {
+    QLinearGradient blend = accentBlend(area, mirrored, dark);
+    QGradientStops stops = blend.stops();
+    for (auto &stop : stops)
+        stop.second.setAlphaF(dark ? .24 : .15);
+    blend.setStops(stops);
+    return blend;
+}
+static void paintCalmStage(QPainter *painter, const QRectF &area, qreal radius, bool mirrored, bool dark)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    QPainterPath clip;
+    clip.addRoundedRect(area, radius, radius);
+    painter->setClipPath(clip);
+    painter->fillRect(area, Theme::color("surface", dark));
+    auto light = [&](const QPointF &centre, qreal reach, QColor color, int strength)
+    {
+        QRadialGradient glow(centre, reach);
+        color.setAlpha(strength);
+        glow.setColorAt(0, color);
+        color.setAlpha(0);
+        glow.setColorAt(1, color);
+        painter->fillRect(area, glow);
+    };
+    const qreal trail = mirrored ? area.left() : area.right(), lead = mirrored ? area.right() : area.left();
+    light(QPointF(trail, area.top()), qMax(area.height() * 1.2, area.width() * .5), Theme::fill(true, dark), dark ? 46 : 52);
+    light(QPointF(lead, area.bottom()), qMax(area.height(), area.width() * .38), Theme::fill(false, dark), dark ? 26 : 32);
+    paintWaves(painter, area, mirrored, Theme::fill(true, dark));
+    painter->setClipping(false);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(Theme::color("border", dark), 1));
+    if (radius > 0)
+        painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
+    painter->restore();
+}
+void paintStage(QPainter *painter, const QWidget *on, const QRectF &area, qreal radius, bool mirrored, qreal depth)
+{
+    if (!Theme::modern())
+    {
+        paintCalmStage(painter, area, radius, mirrored, Theme::isDark(on));
+        return;
+    }
+    if (Theme::isDark(on))
+        depth = qMin(.6, depth + .2);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     const QColor shade(4, 14, 22);
@@ -505,7 +611,7 @@ void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirror
         painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
     painter->restore();
 }
-void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, const QString &words)
+void paintLaptop(QPainter *painter, const QWidget *on, const QRectF &area, qreal from, qreal span, const QString &words)
 {
     const qreal scale = qMin(area.width() / 260, area.height() / 156);
     painter->save();
@@ -513,11 +619,18 @@ void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, 
     painter->translate(area.center().x() - 130 * scale, area.center().y() - 78 * scale);
     painter->scale(scale, scale);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor("#0b1c27"));
+    const bool modern = Theme::modern(), dark = Theme::isDark(on);
+    // The edge keeps the lid apart from a dark page.
+    if (!modern && dark)
+    {
+        painter->setBrush(QColor("#4a4a4a"));
+        painter->drawRoundedRect(QRectF(34, 1, 192, 136), 13, 13);
+    }
+    painter->setBrush(QColor(modern ? "#0b1c27" : "#151719"));
     painter->drawRoundedRect(QRectF(35, 2, 190, 134), 12, 12);
     QLinearGradient screen(43, 10, 217, 126);
-    screen.setColorAt(0, Theme::mix(Theme::color("heroStart"), QColor("#04121b"), .55));
-    screen.setColorAt(1, Theme::mix(Theme::color("heroEnd"), QColor("#04121b"), .5));
+    screen.setColorAt(0, Theme::mix(Theme::color("heroStart"), QColor(modern ? "#04121b" : "#101214"), .55));
+    screen.setColorAt(1, Theme::mix(Theme::color("heroEnd"), QColor(modern ? "#04121b" : "#101214"), .5));
     painter->setBrush(screen);
     painter->drawRoundedRect(QRectF(43, 10, 174, 116), 6, 6);
     QPainterPath base;
@@ -538,10 +651,13 @@ void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, 
     painter->setBrush(Qt::NoBrush);
     painter->setPen(QPen(QColor(255, 255, 255, 38), 7));
     painter->drawEllipse(circle);
-    const QColor light = Theme::glow();
+    const QColor light = modern ? Theme::glow() : Theme::fill(false, true);
     if (span > .001)
     {
-        painter->setPen(QPen(light, 7, Qt::SolidLine, Qt::RoundCap));
+        QLinearGradient ring(circle.topLeft(), circle.bottomRight());
+        ring.setColorAt(0, light);
+        ring.setColorAt(1, modern ? light : Theme::fill(true, true));
+        painter->setPen(QPen(QBrush(ring), 7, Qt::SolidLine, Qt::RoundCap));
         painter->drawArc(circle, qRound((90 - from * 360) * 16), -qRound(qMin(span, qreal(1)) * 360 * 16));
     }
     if (!words.isEmpty())
@@ -560,7 +676,7 @@ void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, 
 void AccentCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    paintStage(&p, QRectF(rect()), 18, layoutDirection() == Qt::RightToLeft);
+    paintStage(&p, this, QRectF(rect()), 18, layoutDirection() == Qt::RightToLeft);
 }
 void SurfaceCard::paintEvent(QPaintEvent *)
 {
@@ -738,8 +854,9 @@ void RoundedDialog::paintEvent(QPaintEvent *)
         p.drawPath(frame);
         p.restore();
         QLinearGradient g(0, 0, width(), 0);
-        g.setColorAt(0, Theme::color("headerStart"));
-        g.setColorAt(1, Theme::color("headerEnd"));
+        const bool modern = Theme::modern(), dark = darkSurface(this);
+        g.setColorAt(0, modern ? Theme::color("headerStart") : Theme::frameColor(dark));
+        g.setColorAt(1, modern ? Theme::color("headerEnd") : Theme::frameColor(dark));
         p.save();
         p.setClipRect(bar);
         p.setBrush(g);

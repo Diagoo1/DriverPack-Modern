@@ -175,6 +175,26 @@ int DriverPackShell::capture(const QString &folder)
     Splash splash;
     splash.setProgress(38);
     splash.grab().save(QDir(folder).filePath(QStringLiteral("startup-loading.png")));
+    // The opening screen and the loading page follow the look: only Modern Color fills them with its colour.
+    {
+        const QString usual = m_themeMode;
+        QWidget *open = m_root->currentWidget();
+        for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern-dark"), QStringLiteral("modern")})
+        {
+            setLook(look);
+            splash.setProperty("darkMode", property("darkMode"));
+            const QImage face = splash.grab().toImage();
+            face.save(QDir(folder).filePath(QStringLiteral("opening-%1.png").arg(look)));
+            const QColor middle(face.pixel(face.width() / 2, face.height() * 9 / 10));
+            if ((middle.hslSaturationF() > .35 && middle.lightnessF() < .9) != Theme::modern() || (!Theme::modern() && m_dark != (middle.lightnessF() < .4)))
+                return 248;
+            m_root->setCurrentWidget(m_loading);
+            events(60);
+            grab().save(QDir(folder).filePath(QStringLiteral("loading-%1.png").arg(look)));
+        }
+        setLook(usual);
+        m_root->setCurrentWidget(open);
+    }
     m_root->setCurrentWidget(m_loading);events(80);
     grab().save(QDir(folder).filePath(QStringLiteral("library-reading.png")));
     const QString errorFixture = QStringLiteral("Read-only media diagnostic preview. No operation was performed.");
@@ -359,6 +379,98 @@ int DriverPackShell::capture(const QString &folder)
                     if (phrase->graphicsEffect())
                         return 243;
                 }
+                // Choosing a device type changes the list only: the page and its buttons stay, and what
+                // both states share keeps every pixel on the way.
+                setProperty("pageMotion", true);
+                {
+                    QPointer<QWidget> page = m_pages->currentWidget();
+                    const auto kinds = page->findChildren<QAbstractButton *>(QStringLiteral("kindTile"));
+                    auto hero = page->findChild<QWidget *>(QStringLiteral("pageHero"));
+                    if (kinds.isEmpty() || !hero)
+                        return 244;
+                    QPointer<QAbstractButton> kind = kinds.first();
+                    const QRect steady(hero->mapTo(this, QPoint()), hero->size());
+                    for (int press = 0; press < 2; ++press)
+                    {
+                        const QImage still = grab(steady).toImage();
+                        kind->click();
+                        for (int frame = 0; frame < 30; ++frame)
+                        {
+                            events(12);
+                            const QImage moving = grab(steady).toImage();
+                            // Blending two equal pictures may round a colour by one step of 255; nobody can see that.
+                            int apart = moving.size() == still.size() ? 0 : 255;
+                            for (int y = 0; !apart && y < still.height(); ++y)
+                                for (int x = 0; x < still.width(); ++x)
+                                {
+                                    const QRgb a = still.pixel(x, y), b = moving.pixel(x, y);
+                                    if (qAbs(qRed(a) - qRed(b)) > 2 || qAbs(qGreen(a) - qGreen(b)) > 2 || qAbs(qBlue(a) - qBlue(b)) > 2)
+                                        apart = 255;
+                                }
+                            if (apart)
+                            {
+                                // Both pictures stay behind, so the difference can be seen.
+                                still.save(QDir(folder).filePath(QStringLiteral("steady-before.png")));
+                                moving.save(QDir(folder).filePath(QStringLiteral("steady-%1-%2.png").arg(press).arg(frame)));
+                                return 244;
+                            }
+                        }
+                        if (!page || page != m_pages->currentWidget() || !kind || kind->isChecked() != (press == 0) ||
+                            m_expert->findChild<QWidget *>(QStringLiteral("curtain")))
+                            return 244;
+                    }
+                }
+                // A drop-down opens, and a press on its field closes it without opening it again.
+                expert(5);
+                events(400);
+                auto field = m_pages->currentWidget()->findChild<QComboBox *>(QStringLiteral("applicationLanguage"));
+                auto popup = field ? field->findChild<QWidget *>(QStringLiteral("languagePopup")) : 0;
+                if (!popup)
+                    return 245;
+                popup->setAttribute(Qt::WA_DontShowOnScreen);
+                for (int round = 0; round < 2; ++round)
+                {
+                    field->showPopup();
+                    events(60);
+                    if (!popup->isVisible())
+                        return 245;
+                    const QPoint spot = field->mapToGlobal(field->rect().center());
+                    QMouseEvent press(QEvent::MouseButtonPress, popup->mapFromGlobal(spot), spot, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(popup, &press);
+                    if (popup->isVisible() || !popup->testAttribute(Qt::WA_NoMouseReplay))
+                        return 245;
+                    events(60);
+                }
+                // The palette leaves the page alone when nothing was chosen in it.
+                QPointer<QWidget> page = m_pages->currentWidget();
+                openPalette();
+                events(80);
+                auto palette = findChild<QWidget *>(QStringLiteral("accentPanel"));
+                if (!palette)
+                    return 246;
+                palette->close();
+                events(300);
+                if (!page || page != m_pages->currentWidget() || m_palette || m_expert->findChild<QWidget *>(QStringLiteral("curtain")))
+                    return 246;
+                // Another tab of the settings slides in and leaves the page at its own height.
+                auto tabs = page->findChild<QTabWidget *>(QStringLiteral("settingsTabs"));
+                tabs->setCurrentIndex(2);
+                QPointer<QWidget> slide = tabs->findChild<QWidget *>(QStringLiteral("curtain"));
+                if (!slide)
+                    return 247;
+                events(90);
+                grab().save(QDir(folder).filePath(QStringLiteral("tab-moving.png")));
+                for (int wait = 0; wait < 60 && slide; ++wait)
+                    events(20);
+                const int arrived = tabs->height();
+                tabs->resize(tabs->width() - 1, arrived);
+                events(60);
+                if (slide || tabs->height() > arrived + 40 || tabs->currentIndex() != 2)
+                    return 247;
+                tabs->setCurrentIndex(0);
+                setProperty("pageMotion", false);
+                expert(0);
+                events(60);
             }
             QFile timing(QDir(folder).filePath(QStringLiteral("interaction-check.json")));
             if (timing.open(QIODevice::WriteOnly))
@@ -399,6 +511,8 @@ int DriverPackShell::capture(const QString &folder)
             return 236;
     QJsonArray localeChecks;
     expert(5);
+    // The page shown before is gone after this, so only the new controls are found.
+    events(60);
     QStringList offered;
     for (const auto &locale : UiLanguage::available())
         offered << locale.first;
@@ -494,7 +608,7 @@ int DriverPackShell::capture(const QString &folder)
         events(150);
         if (Theme::accentStart() != pick.first || Theme::accentEnd() != pick.second || !picker ||
             Theme::customColors() == pick.first.isEmpty() ||
-            m_settings->value(QStringLiteral("theme/accentStart")).toString() != pick.first)
+            m_settings->value(QStringLiteral("theme/modernStart")).toString() != pick.first)
             return 205;
         const QString name = pick.first.isEmpty() ? QStringLiteral("original") : pick.second.isEmpty() ? QStringLiteral("rose") : QStringLiteral("blend");
         panel->grab().save(QDir(folder).filePath(QStringLiteral("accent-panel-%1.png").arg(name)));
@@ -502,12 +616,14 @@ int DriverPackShell::capture(const QString &folder)
         events(200);
         if (panel || !findChild<AccentPicker *>() || m_page != 5)
             return 206;
-        for (const QString &look : {QStringLiteral("dark"), QStringLiteral("light"), QStringLiteral("modern")})
+        for (const QString &look : {QStringLiteral("dark"), QStringLiteral("light"), QStringLiteral("modern-dark"), QStringLiteral("modern")})
         {
             setLook(look);
+            if (m_dark != look.endsWith(QStringLiteral("dark")) || (!Theme::modern() && Theme::accentStart() != Theme::calmAccent(false)))
+                return 241;
             // Light and dark are the neutral ones in every colour; only Modern Color takes it.
             const QColor page = Theme::color("background", m_dark);
-            if (Theme::modern() != (look == QStringLiteral("modern")) || (page.hsvSaturation() == 0) == Theme::modern())
+            if (Theme::modern() != look.startsWith(QStringLiteral("modern")) || (page.hsvSaturation() == 0) == Theme::modern())
                 return 241;
             for (int page : {5, 0, 1})
             {
@@ -608,15 +724,15 @@ int DriverPackShell::capture(const QString &folder)
     const QByteArray part = qgetenv("DRIVERPACK_MODERN_TEST_PART");
     if (part.startsWith("layout-"))
         return captureLayout(folder, QString::fromLatin1(part.mid(7)));
-    const int combinations = part.isEmpty() ? 6 : part.contains('-') ? 1 : 3;
+    const int combinations = part.isEmpty() ? 8 : part.contains('-') ? 1 : 4;
     for (int locale = 0; locale < 2; ++locale)
     {
         if (!part.isEmpty() && !part.startsWith(locale ? "ar" : "en"))
             continue;
         setLanguage(locale == 1);
-        for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern")})
+        for (const QString &look : {QStringLiteral("light"), QStringLiteral("dark"), QStringLiteral("modern"), QStringLiteral("modern-dark")})
         {
-            if (part.contains('-') && !part.endsWith('-' + look.toLatin1()))
+            if (part.contains('-') && part.mid(3) != look.toLatin1())
                 continue;
             setLook(look);
             const QString root =

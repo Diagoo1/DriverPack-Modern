@@ -36,13 +36,22 @@ int main(int argc,char **argv){
     for(int hue=-12;hue<360;hue+=12)for(int saturation=20;saturation<=100;saturation+=40)for(int light=15;light<=90;light+=25){
         Theme::setAccent(hue<0?QString():QColor::fromHsl(hue,saturation*255/100,light*255/100).name(),QString());
         for(const char *ground:{"background","surface","elevated"})
-            if(Theme::contrastOf(Theme::color("text"),Theme::color(ground))<7 || Theme::contrastOf(Theme::color("muted"),Theme::color(ground))<4.5 || Theme::contrastOf(Theme::color("link"),Theme::color(ground))<4.5)++unreadable;
+            for(int dark=0;dark<2;++dark)if(Theme::contrastOf(Theme::color("text",dark),Theme::color(ground,dark))<7 || Theme::contrastOf(Theme::color("muted",dark),Theme::color(ground,dark))<4.5 || Theme::contrastOf(Theme::color("link",dark),Theme::color(ground,dark))<4.5)++unreadable;
         if(Theme::contrastOf(Theme::frameInk(false),Theme::color("heroStart"))<4.5 || Theme::contrastOf(Theme::frameInk(false),Theme::color("heroEnd"))<4.5 || Theme::contrastOf(Theme::glowInk(),Theme::glow())<6.5)++unreadable;
     }
     check(!unreadable,"the modern look stays readable in every colour");
     Theme::setAccent(QStringLiteral("#8B5CF6"),QString());const QColor page=Theme::color("background");
-    check(page.hslHue()>230 && page.hslHue()<290 && Theme::tint(page)==page && Theme::color("background",true)==QColor("#202020"),"the modern pages follow the colour and dark stays neutral");
-    Theme::setModern(false);check(Theme::color("background")==QColor("#F3F3F3"),"light stays neutral with a chosen colour");
+    check(page.hslHue()>230 && page.hslHue()<290 && Theme::tint(page)==page && Theme::color("background",true).lightness()<60 && Theme::color("background",true).hslHue()>230,"the modern pages follow the colour, light and dark");
+    Theme::setModern(false);check(Theme::color("background")==QColor("#F3F3F3") && Theme::color("background",true)==QColor("#202020"),"light and dark stay neutral with a chosen colour");
+    // The main buttons can be read in every look and every colour.
+    int dim=0;
+    for(int look=0;look<4;++look){Theme::setModern(look>1);const bool dark=look%2;
+        for(int hue=-12;hue<360;hue+=12)for(int light=15;light<=90;light+=25){
+            Theme::setAccent(hue<0?QString():QColor::fromHsl(hue,200,light*255/100).name(),hue<0?QString():QColor::fromHsl((hue+60)%360,200,light*255/100).name());
+            for(int second=0;second<2;++second)if(Theme::contrastOf(Theme::fillInk(dark),Theme::fill(second,dark))<(hue<0 && !(dark && look<2)?3.4:4.4)){if(!dim++)std::printf("look %d hue %d light %d end %d: %.2f\n",look,hue,light,second,Theme::contrastOf(Theme::fillInk(dark),Theme::fill(second,dark)));}
+        }}
+    check(!dim,"the main buttons stay readable in every look");Theme::setModern(false);
+    Theme::setAccent(Theme::calmAccent(false),Theme::calmAccent(true));check(Theme::customColors() && Theme::contrastOf(Theme::frameColor(true),Theme::color("background",true))>1.12 && Theme::contrastOf(Theme::frameColor(false),Theme::color("background"))>1.1,"the frame stands apart from the page in light and dark");
     Theme::setAccent(QString(),QString());
     std::printf("%d theme checks passed, %d failed, %d colours tried.\n",checks-failures,failures,tried);
     return failures?1:0;

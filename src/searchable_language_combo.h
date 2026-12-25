@@ -5,6 +5,7 @@ class QFrame;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
+class DropLink;
 // Keeps QComboBox's standard selection model while presenting an app-owned,
 // searchable popup; no OS-native combo drop-down chrome is used.
 class SearchableLanguageCombo : public QComboBox
@@ -21,5 +22,6 @@ private:
     QWidget *m_popup;
     QLineEdit *m_filter;
     QListWidget *m_list;
+    DropLink *m_link;
 };
 #endif

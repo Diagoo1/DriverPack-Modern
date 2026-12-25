@@ -10,6 +10,7 @@
 #include <QProgressBar>
 #include <QTimer>
 #include <QPropertyAnimation>
+#include <QPointer>
 
 class QPainter;
 
@@ -63,15 +64,18 @@ protected:
 
 // The deep, softly lit surface behind page headers, the start page and the loading screens.
 // "shade" is how much of the colours is given to the dark.
-void paintStage(QPainter *painter,const QRectF &area,qreal radius,bool mirrored,qreal shade=.42);
-// The frame of the main window: the plain page colour, or one blend over the title bar and the menu.
+// Light and dark show their own card colour there with a breath of the chosen blend.
+void paintStage(QPainter *painter,const QWidget *on,const QRectF &area,qreal radius,bool mirrored,qreal shade=.42);
+// The frame of the main window: a quiet neutral shade, or one blend over the title bar and the menu.
 QBrush frameBrush(const QWidget *part);
 void paintFrame(QPainter *painter,const QWidget *part);
 // The blend of the main buttons.
-QLinearGradient accentBlend(const QRectF &area,bool mirrored);
+QLinearGradient accentBlend(const QRectF &area,bool mirrored,bool dark);
+// The same blend as a thin wash, for what is chosen.
+QLinearGradient softBlend(const QRectF &area,bool mirrored,bool dark);
 // A laptop with a ring on its screen. The ring starts at "from" and covers "span", both parts of a
 // whole turn; the words stand inside it, or a check mark when they are empty and the ring is full.
-void paintLaptop(QPainter *painter,const QRectF &area,qreal from,qreal span,const QString &words);
+void paintLaptop(QPainter *painter,const QWidget *on,const QRectF &area,qreal from,qreal span,const QString &words);
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
 // One look for every drop-down, menu and small panel.
@@ -79,7 +83,23 @@ const int popupRadius=14,popupItemRadius=8;
 QColor popupColor(bool dark);
 QColor popupItemColor(bool dark,bool selected);
 // The closed field of a drop-down, with its arrow. Active means hovered or open.
-void paintDropField(QWidget *field,bool active);
+void paintDropField(QWidget *field,bool active,qreal turn=0);
+// Joins a field with its panel: a second press on the field closes the panel instead of opening it
+// again, and the arrow turns with it.
+class DropLink : public QVariantAnimation {
+public:
+    explicit DropLink(QWidget *field);
+    void setPanel(QWidget *panel);
+    void setOpen(bool open,bool moving=true);
+    qreal turn()const{return m_turn;}
+    // A press that would close "panel" stands on "field": the panel closes and the press ends there.
+    static bool closes(QWidget *panel,QWidget *field,const QPoint &global);
+protected:
+    bool eventFilter(QObject*,QEvent*) Q_DECL_OVERRIDE;
+private:
+    QWidget *m_field;
+    qreal m_turn=0;
+};
 // Uses the same command surface and sizing as ActionButton in workspace toolbars.
 class CommandToolButton : public QToolButton {
     Q_OBJECT
@@ -144,13 +164,17 @@ class ProjectMenu : public QMenu {
     Q_OBJECT
     Q_PROPERTY(qreal highlightY READ highlightY WRITE setHighlightY)
 public:
+    // The button that opens the menu also closes it.
+    void anchorTo(QWidget *button){m_anchor=button;}
     explicit ProjectMenu(QWidget *parent=0);
     qreal highlightY()const{return m_highlightY;}
     void setHighlightY(qreal value){m_highlightY=value;update();}
 protected:
     void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE;
     void showEvent(QShowEvent*) Q_DECL_OVERRIDE;
+    void mousePressEvent(QMouseEvent*) Q_DECL_OVERRIDE;
 private:
+    QPointer<QWidget> m_anchor;
     qreal m_highlightY;
     QPropertyAnimation m_slide;
 };

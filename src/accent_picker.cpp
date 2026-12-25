@@ -62,22 +62,24 @@ private:
     QColor m_color;
 };
 }
-AccentPicker::AccentPicker(QWidget *parent):QAbstractButton(parent){
+AccentPicker::AccentPicker(QWidget *parent):QAbstractButton(parent),m_link(new DropLink(this)){
     setObjectName(QStringLiteral("accentPicker"));setCursor(Qt::PointingHandCursor);setAttribute(Qt::WA_Hover);setProperty("ownHover",true);setFixedSize(sizeHint());
-    connect(this,&QAbstractButton::clicked,this,[this](){openPanel();});
 }
+void AccentPicker::setOpen(bool open,bool moving){m_link->setOpen(open,moving);}
 void AccentPicker::setChoice(const QString &start,const QString &end){m_start=start;m_end=end;update();}
 void AccentPicker::choose(const QString &start,const QString &end){if(start==m_start && end==m_end)return;setChoice(start,end);emit chosen(start,end);}
 void AccentPicker::paintEvent(QPaintEvent*){
-    paintDropField(this,underMouse() || isDown());
+    paintDropField(this,underMouse() || isDown() || m_link->turn()>.5,m_link->turn());
     QPainter p(this);p.setRenderHint(QPainter::Antialiasing);
     fillBlend(&p,QRectF(layoutDirection()==Qt::RightToLeft?34:12,10,width()-46,20),6,m_start,m_end);
 }
 QWidget *AccentPicker::openPanel(){
     static const char *const colors[]={"#5CC8FF","#3B82F6","#6366F1","#8B5CF6","#D946EF","#EC4899","#F43F5E","#FB923C","#D4AF37","#22C55E","#14B8A6","#94A3B8"};
-    static const char *const blends[][2]={{"",""},{"#5CCBEA","#3B9EE5"},{"#22D3EE","#4ADE80"},{"#5CC8FF","#8B5CF6"},{"#8B5CF6","#EC4899"},{"#F43F5E","#FB923C"},{"#3B82F6","#14B8A6"},{"#D4AF37","#EF4444"},{"#6366F1","#22D3EE"},{"#94A3B8","#475569"},{"#EC4899","#FBBF24"},{"#5EEAD4","#6366F1"}};
+    // The first blend is the one this look starts with: the identity of the program in Modern Color, blue in the others.
+    const bool calm=!Theme::modern();
+    const char *const blends[][2]={{calm?"#5CCBEA":"",calm?"#3B9EE5":""},{calm?"#1277B0":"#5CCBEA",calm?"#0E9A8C":"#3B9EE5"},{"#22D3EE","#4ADE80"},{"#5CC8FF","#8B5CF6"},{"#8B5CF6","#EC4899"},{"#F43F5E","#FB923C"},{"#3B82F6","#14B8A6"},{"#D4AF37","#EF4444"},{"#6366F1","#22D3EE"},{"#94A3B8","#475569"},{"#EC4899","#FBBF24"},{"#5EEAD4","#6366F1"}};
     RoundedPanel *panel=new RoundedPanel(window());connect(panel,&QObject::destroyed,this,&AccentPicker::panelClosed);panel->setAttribute(Qt::WA_DeleteOnClose);panel->setObjectName(QStringLiteral("accentPanel"));
-    panel->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);panel->setLayoutDirection(layoutDirection());
+    panel->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);panel->setLayoutDirection(layoutDirection());m_link->setPanel(panel);
     const auto restyle=[panel,this](){panel->setProperty("darkMode",Theme::isDark(this));panel->setStyleSheet(Theme::styleSheet(Theme::isDark(this)));};restyle();
     QVBoxLayout *body=new QVBoxLayout(panel);body->setContentsMargins(18,14,18,16);body->setSpacing(10);
     const auto title=[&](const QString &text){QLabel *label=new QLabel(text,panel);label->setObjectName(QStringLiteral("settingTitle"));body->addWidget(label);};

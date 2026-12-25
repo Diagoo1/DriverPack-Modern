@@ -611,7 +611,10 @@ int dialog(const QString &library)
             createAppSettings(QCoreApplication::applicationDirPath(), 0, false));
         const QString mode =
             settings->value(QStringLiteral("theme/mode"), QStringLiteral("system")).toString();
-        bool dark = mode == QStringLiteral("dark");
+        bool dark = mode.endsWith(QStringLiteral("dark"));
+        Theme::setModern(mode.startsWith(QStringLiteral("modern")));
+        if (!Theme::modern())
+            Theme::setAccent(Theme::calmAccent(false), Theme::calmAccent(true));
 #ifdef Q_OS_WIN
         if (mode == QStringLiteral("system") && QSysInfo::windowsVersion() >= QSysInfo::WV_WINDOWS10)
         {
@@ -631,12 +634,13 @@ int dialog(const QString &library)
                 "min-height:40px;padding:0 18px;} QPushButton:hover{background:%3;}"
                 "QPushButton:pressed{background:#147c91;color:white;}"
                 "QPushButton#cleanAction:enabled{background:qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 "
-                "#08799b,stop:1 #00aaa0);color:white;border:0;}"
-                "QPushButton#cleanAction:hover:enabled{background:#079b9d;}"
+                "%6,stop:1 %7);color:%8;border:0;}"
+                "QPushButton#cleanAction:hover:enabled{background:%7;}"
                 "QPushButton:disabled{color:%5;background:%2;}")
                 .arg(Theme::color("text", dark).name(), Theme::color("surface", dark).name(),
                      Theme::color("border", dark).name(), Theme::color("elevated", dark).name(),
-                     Theme::color("muted", dark).name()));
+                     Theme::color("muted", dark).name(), Theme::fill(false, dark).name(), Theme::fill(true, dark).name(),
+                     Theme::fillInk(dark).name()));
         auto frame = new QVBoxLayout(&panel);
         frame->setContentsMargins(0, 0, 0, 0);
         frame->setSpacing(0);

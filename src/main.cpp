@@ -223,6 +223,8 @@ int main(int argc, char **argv)
     else
     {
         auto splash = new Splash();
+        // It opens in the look of the window behind it.
+        splash->setProperty("darkMode", window.property("darkMode"));
         QPointer<Splash> guard = splash;
         const QString probe = QString::fromUtf8(qgetenv("DRIVERPACK_MODERN_STARTUP_REPORT"));
         const bool probing = !probe.isEmpty() && !qgetenv("DRIVERPACK_MODERN_TEST_SETTINGS").isEmpty();

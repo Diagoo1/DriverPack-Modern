@@ -48,8 +48,9 @@ const int rowHeight=40;
 }
 SearchableLanguageCombo::SearchableLanguageCombo(QWidget *parent)
     : QComboBox(parent),m_popup(new RoundedPanel(this)),
-      m_filter(new QLineEdit(m_popup)),m_list(new QListWidget(m_popup))
+      m_filter(new QLineEdit(m_popup)),m_list(new QListWidget(m_popup)),m_link(new DropLink(this))
 {
+    m_link->setPanel(m_popup);
     setProperty("projectCombo",true);setAttribute(Qt::WA_Hover);
     m_popup->setWindowFlags(Qt::Popup|Qt::FramelessWindowHint|Qt::NoDropShadowWindowHint);
     m_popup->setObjectName(QStringLiteral("languagePopup"));
@@ -142,7 +143,7 @@ void SearchableLanguageCombo::hidePopup()
 
 void SearchableLanguageCombo::paintEvent(QPaintEvent*)
 {
-    paintDropField(this,underMouse() || m_popup->isVisible());
+    paintDropField(this,underMouse() || m_popup->isVisible(),m_link->turn());
     QPainter p(this);const bool rtl=layoutDirection()==Qt::RightToLeft;p.setFont(faceFor(currentText(),font()));
     p.setPen(Theme::color(isEnabled()?"text":"muted",Theme::isDark(this)));
     const QRect area=rect().adjusted(rtl?34:14,0,rtl?-14:-34,0);

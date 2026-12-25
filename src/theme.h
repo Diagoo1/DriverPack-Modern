@@ -26,11 +26,21 @@ bool customColors();
 // The color that replaces one of the names saved up to version 0.23.
 QStringList namedAccent(const QString &name);
 // Light and dark are neutral, as everywhere in Windows. The modern look takes the application
-// colour for the window frame and a light share of it for the pages; it replaces the light palette.
+// colour for the window frame and a share of it for the pages; it has a light and a dark form.
 void setModern(bool on);
 bool modern();
-// Words and icons on the window frame.
+// Words and icons on the window frame, and the frame itself in the neutral looks.
 QColor frameInk(bool dark);
+QColor frameColor(bool dark);
+// The blend of the main buttons and marks, and words on it.
+QColor fill(bool second,bool dark);
+QColor fillInk(bool dark);
+// Words on the large surface of the start page and of the page headers.
+QColor stageInk(bool dark);
+QColor stageNote(bool dark);
+QString stageSheet(bool dark);
+// The blend that light and dark start with; Modern Color starts with defaultAccent().
+QString calmAccent(bool second);
 // The bright form of the application colour for the deep surfaces, and words on it.
 QColor glow();
 QColor glowInk();

@@ -38,12 +38,12 @@ void SidebarItem::paintEvent(QPaintEvent *)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing,true);
     const bool dark=Theme::isDark(this),rtl=layoutDirection()==Qt::RightToLeft;
-    const QColor frame=Theme::frameInk(dark),ink=isChecked()?QColor(Qt::white):frame;
-    VectorIcons::paint(&p,m_iconName,QRectF(rtl?width()-IconAt-IconSize:IconAt,(height()-IconSize)/2,IconSize,IconSize),ink);
+    const QColor frame=Theme::frameInk(dark),ink=frame;
+    VectorIcons::paint(&p,m_iconName,QRectF(rtl?width()-IconAt-IconSize:IconAt,(height()-IconSize)/2,IconSize,IconSize),isChecked() && !Theme::modern()?Theme::color("link",dark):ink);
     const qreal words=wordsAt(m_spread);
     if(m_count>0 && words<1){
         // Without words a point beside the icon says that something waits here.
-        p.setOpacity(1-words);p.setPen(Qt::NoPen);p.setBrush(isChecked()?QColor(Qt::white):Theme::modern() && !dark?Theme::glow():Theme::color("accent"));
+        p.setOpacity(1-words);p.setPen(Qt::NoPen);p.setBrush(Theme::modern()?isChecked()?QColor(Qt::white):Theme::glow():Theme::color("link",dark));
         p.drawEllipse(QPointF(rtl?width()-IconAt-IconSize-2:IconAt+IconSize+2,13),3.5,3.5);
     }
     if(words<=0)return;
@@ -79,7 +79,7 @@ void DeviceCard::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const bool rtl=layoutDirection()==Qt::RightToLeft,dark=Theme::isDark(this),modern=Theme::modern() && !dark;
+    const bool rtl=layoutDirection()==Qt::RightToLeft,dark=Theme::isDark(this),modern=Theme::modern();
     const bool lit=underMouse() || (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange));
     QColor fill=modern?QColor(255,255,255,30):Theme::color("surface",dark);
     if(lit)fill=modern?QColor(255,255,255,46):Theme::mix(fill,Theme::color("text",dark),.05);
@@ -174,14 +174,18 @@ void Sidebar::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     paintFrame(&p,this);
     p.setPen(Qt::NoPen);
-    const bool dark=Theme::isDark(this),modern=Theme::modern() && !dark,rtl=layoutDirection()==Qt::RightToLeft;
+    const bool dark=Theme::isDark(this),modern=Theme::modern(),rtl=layoutDirection()==Qt::RightToLeft;
     const int wide=width()-2*Inside;
     QPainterPath active;
     if(m_activeY>=0){
         const QRectF face(Inside,m_activeY,wide,ItemHeight);
         active.addRoundedRect(face,12,12);
         if(modern)p.fillPath(active,QColor(255,255,255,48));
-        else p.fillPath(active,accentBlend(face,rtl));
+        else{
+            p.fillPath(active,softBlend(face,rtl,dark));
+            // The mark of the open page, as in the settings of Windows.
+            p.setBrush(Theme::color("link",dark));p.drawRoundedRect(QRectF(rtl?face.right()-3:face.left(),face.center().y()-9,3,18),1.5,1.5);
+        }
         for(SidebarItem *button:m_buttons)if(button->isChecked() && button->isDown())p.fillPath(active,QColor(0,0,0,22));
     }
     if(m_hoverY>=0 && m_hoverOpacity>.001){

@@ -25,10 +25,10 @@ Curtain::Curtain(QWidget *host) : QWidget(host), m_move(this)
     setObjectName(QStringLiteral("curtain"));
     setAttribute(Qt::WA_OpaquePaintEvent);
     setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_move.setDuration(240);
+    m_move.setDuration(210);
     m_move.setStartValue(0.);
     m_move.setEndValue(1.);
-    m_move.setEasingCurve(QEasingCurve::OutQuad);
+    m_move.setEasingCurve(QEasingCurve::OutCubic);
     connect(&m_move, &QVariantAnimation::valueChanged, this,
             [this](const QVariant &value)
             {
@@ -36,11 +36,25 @@ Curtain::Curtain(QWidget *host) : QWidget(host), m_move(this)
                 update();
             });
     connect(&m_move, &QVariantAnimation::finished, this,
-            [this]()
-            {
-                hide();
-                deleteLater();
-            });
+            [this]() { leave(); });
+}
+void Curtain::leave()
+{
+    hide();
+    deleteLater();
+    if (done)
+        done();
+    done = nullptr;
+}
+Curtain *Curtain::holding(QWidget *host, const QRect &area, const QPixmap &before)
+{
+    auto curtain = new Curtain(host);
+    curtain->m_before = before;
+    curtain->m_loose = true;
+    curtain->setGeometry(area);
+    curtain->show();
+    curtain->raise();
+    return curtain;
 }
 Curtain *Curtain::over(QWidget *host, const QRect &area)
 {
@@ -61,24 +75,24 @@ Curtain *Curtain::over(QWidget *host, const QRect &area)
     curtain->raise();
     return curtain;
 }
-void Curtain::reveal(QWidget *page, int rise)
+void Curtain::reveal(QWidget *page, int rise) { reveal(page, QPoint(0, rise)); }
+void Curtain::reveal(QWidget *page, const QPoint &from)
 {
-    m_rise = rise;
+    m_from = from;
     QPointer<QWidget> source(page);
     QTimer::singleShot(30, this,
                        [this, source]()
                        {
-                           if (!source || !source->isVisible() || source->size() != size())
+                           if (!source || !source->isVisible() || (!m_loose && source->size() != size()))
                            {
-                               hide();
-                               deleteLater();
+                               leave();
                                return;
                            }
                            // It must not be a part of its own picture.
                            const bool inside = source->isAncestorOf(this);
                            if (inside)
                                hide();
-                           m_after = picture(source, source->rect());
+                           m_after = picture(source, rect());
                            if (inside)
                            {
                                show();
@@ -91,16 +105,12 @@ void Curtain::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.fillRect(rect(), Theme::color("background", Theme::isDark(this)));
-    // One leaves before the other arrives, so two texts are never read through each other.
-    if (m_at < .4)
+    // The old page stays under the new one, so what they share never dims for a moment.
+    painter.drawPixmap(0, 0, m_before);
+    if (!m_after.isNull() && m_at > 0)
     {
-        painter.setOpacity(1 - m_at / .4);
-        painter.drawPixmap(0, 0, m_before);
-    }
-    if (!m_after.isNull() && m_at > .3)
-    {
-        painter.setOpacity((m_at - .3) / .7);
-        painter.drawPixmap(QPointF(0, qRound((1 - m_at) * m_rise)), m_after);
+        painter.setOpacity(m_at);
+        painter.drawPixmap(QPoint(qRound((1 - m_at) * m_from.x()), qRound((1 - m_at) * m_from.y())), m_after);
     }
 }
 namespace
@@ -255,7 +265,10 @@ Curtain *ShellFrame::cover()
 {
     if (isMoving())
         place();
+    // The corner stays live above the picture; inside it as well, its soft edge would darken for a moment.
+    m_corner->hide();
     Curtain *curtain = Curtain::over(this, m_pages->geometry());
+    m_corner->show();
     m_corner->raise();
     m_side->raise();
     return curtain;

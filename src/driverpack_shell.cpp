@@ -19,7 +19,7 @@ QLabel *DriverPackShell::copy(const QString &s, QWidget *p, const char *role)
 }
 QPushButton *DriverPackShell::action(const QString &s, QWidget *p, bool primary)
 {
-    auto b = !primary && dynamic_cast<AccentCard *>(p) ? static_cast<QPushButton *>(new HeroButton(s, p))
+    auto b = !primary && dynamic_cast<AccentCard *>(p) && Theme::modern() ? static_cast<QPushButton *>(new HeroButton(s, p))
                                                        : static_cast<QPushButton *>(new IconTextButton(s, p));
     b->setObjectName(primary ? QStringLiteral("drpPrimary") : QStringLiteral("drpAction"));
     b->setProperty("projectAction", !primary);
@@ -118,6 +118,30 @@ DriverPackShell::DriverPackShell(bool demo, bool capture, QWidget *parent)
         m_settings->remove(QStringLiteral("theme/tiles"));
         m_settings->remove(QStringLiteral("driverpack/motion"));
     }
+    if (m_settings->value(QStringLiteral("theme/look")).toInt() < 3)
+    {
+        // A colour chosen for Modern Color stays there; the neutral looks start with their own blue.
+        const bool modern = m_themeMode.startsWith(QStringLiteral("modern"));
+        for (const auto &part : {QStringLiteral("Start"), QStringLiteral("End")})
+        {
+            const QString value = m_settings->value(QStringLiteral("theme/accent") + part).toString();
+            if (!modern || value.isEmpty())
+                continue;
+            m_settings->setValue(QStringLiteral("theme/modern") + part, value);
+            m_settings->remove(QStringLiteral("theme/accent") + part);
+        }
+        m_settings->setValue(QStringLiteral("theme/look"), 3);
+    }
+    m_recolourTimer = new QTimer(this);
+    m_recolourTimer->setSingleShot(true);
+    m_recolourTimer->setInterval(220);
+    connect(m_recolourTimer, &QTimer::timeout, this,
+            [this]()
+            {
+                if (m_recolour)
+                    refreshThemedPages();
+            });
+    Theme::setModern(m_themeMode.startsWith(QStringLiteral("modern")));
     loadColors();
     m_library = QCoreApplication::applicationDirPath();
     const QStringList args = QCoreApplication::arguments();
@@ -369,7 +393,7 @@ void DriverPackShell::closeEvent(QCloseEvent *e)
 }
 void DriverPackShell::appearance()
 {
-    m_dark = m_themeMode == QStringLiteral("dark");
+    m_dark = m_themeMode == QStringLiteral("dark") || m_themeMode == QStringLiteral("modern-dark");
     if (m_themeMode == QStringLiteral("system"))
     {
 #ifdef Q_OS_WIN
@@ -384,7 +408,8 @@ void DriverPackShell::appearance()
 #endif
     }
     setProperty("darkMode", m_dark);
-    Theme::setModern(m_themeMode == QStringLiteral("modern"));
+    Theme::setModern(m_themeMode.startsWith(QStringLiteral("modern")));
+    loadColors();
     const bool custom = Theme::customColors();
     setProperty("nativeCustomTheme", custom);
     const QColor pageColor = Theme::color("background", m_dark), cardColor = Theme::color("surface", m_dark),
@@ -405,7 +430,7 @@ void DriverPackShell::appearance()
             "QLabel#largeCaption {color:%3;font-size:17px;} QLabel#settingTitle {font-size:15px;font-weight:700;} "
             "QLabel#heading {font-size:20px;font-weight:700;}"
             "QPushButton#drpPrimary{border:0;border-radius:12px;background:qlineargradient(x1:0,y1:0,x2:1,y2:"
-            "0,stop:0 #00809a,stop:1 #009a8c);color:white;padding:8px 24px;font-size:15px;font-weight:700;} "
+            "0,stop:0 @fillA@,stop:1 @fillB@);color:@fillInk@;padding:8px 24px;font-size:15px;font-weight:700;} "
             "QPushButton#drpPrimary:disabled{background:%7;color:%3;}"
             "QPushButton#loadingRecovery{border:0;border-radius:12px;padding:8px "
             "16px;background:%8;color:%2;} "
@@ -525,21 +550,48 @@ void DriverPackShell::appearance()
     // The one button that finishes a dialog.
     sheet += QStringLiteral(
                  "QPushButton[mainAction=\"true\"]{border:0;border-radius:12px;background:qlineargradient(x1:0,"
-                 "y1:0,x2:1,y2:0,stop:0 #00809a,stop:1 #009a8c);color:white;padding:8px 17px;font-weight:700;} "
+                 "y1:0,x2:1,y2:0,stop:0 @fillA@,stop:1 @fillB@);color:@fillInk@;padding:8px 17px;font-weight:700;} "
                  "QPushButton[mainAction=\"true\"]:disabled{background:%1;color:%2;} ")
                  .arg(idle, muted);
     sheet += QStringLiteral("QScrollArea>QWidget>QScrollBar{background:transparent;} ");
-    sheet += QStringLiteral("QPushButton#rowPrimary{border:0;border-radius:12px;background:%1;color:white;padding:8px "
+    sheet += QStringLiteral("QPushButton#rowPrimary{border:0;border-radius:12px;background:%1;color:@fillInk@;padding:8px "
                             "14px;font-size:14px;font-weight:700;}")
-                 .arg(QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #00809a,stop:1 #009a8c)"));
+                 .arg(QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 @fillA@,stop:1 @fillB@)"));
+    sheet = Theme::tinted(sheet);
     // The main buttons carry the same blend everywhere.
-    if (custom)
-    {
-        sheet.replace(QStringLiteral("#00809a"), Theme::color("accent").name());
-        sheet.replace(QStringLiteral("#009a8c"), (Theme::accentEnd().isEmpty() ? Theme::color("accent") : Theme::color("heroEnd")).name());
-    }
-    setStyleSheet(Theme::tinted(sheet));
+    sheet.replace(QStringLiteral("@fillA@"), Theme::fill(false, m_dark).name());
+    sheet.replace(QStringLiteral("@fillB@"), Theme::fill(true, m_dark).name());
+    sheet.replace(QStringLiteral("@fillInk@"), Theme::fillInk(m_dark).name());
+    if (sheet != styleSheet())
+        setStyleSheet(sheet);
+    styleLoading();
     refreshChrome();
+}
+// The words and buttons of the loading page stand on a large surface that changes with the look.
+void DriverPackShell::styleLoading()
+{
+    if (!m_loading)
+        return;
+    const bool modern = Theme::modern();
+    const QString ink = Theme::stageInk(m_dark).name(), note = Theme::stageNote(m_dark).name();
+    m_loadHeading->setStyleSheet(QStringLiteral("font-size:25px;font-weight:700;color:%1;background:transparent;").arg(ink));
+    m_loadText->setStyleSheet(QStringLiteral("font-size:15px;color:%1;background:transparent;").arg(note));
+    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:%1;color:%2;border:0;border-radius:14px;padding:12px;font-size:14px;"
+                                               "selection-background-color:%2;selection-color:%3;}")
+                                    .arg(modern ? QStringLiteral("rgba(0,0,0,60)") : Theme::color("elevated", m_dark).name(), ink,
+                                         modern ? QStringLiteral("black") : Theme::color("surface", m_dark).name()));
+    const auto buttons = m_loading->findChildren<QPushButton *>(QStringLiteral("loadingRecovery"));
+    for (int i = 0; i < buttons.size(); ++i)
+        buttons[i]->setStyleSheet(
+            (i ? QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;}")
+                     .arg(modern ? QStringLiteral("rgba(255,255,255,44)") : Theme::color("elevated", m_dark).name(), ink)
+               : QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;}")
+                     .arg(modern ? Theme::glow().name()
+                                 : QStringLiteral("qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 %1,stop:1 %2)")
+                                       .arg(Theme::fill(false, m_dark).name(), Theme::fill(true, m_dark).name()),
+                          (modern ? Theme::glowInk() : Theme::fillInk(m_dark)).name())));
+    if (auto credit = m_loading->findChild<QLabel *>(QStringLiteral("loadingCredit")))
+        credit->setStyleSheet(QStringLiteral("font-size:12px;color:%1;background:transparent;").arg(Theme::color("muted", m_dark).name()));
 }
 void DriverPackShell::rebuild()
 {
@@ -596,7 +648,6 @@ void DriverPackShell::rebuild()
     all->addWidget(m_root, 1);
     m_loading = new QWidget;
     m_loading->setObjectName(QStringLiteral("drpLoading"));
-    const QString glow = Theme::glow().name(), glowInk = Theme::glowInk().name();
     auto loading = new QVBoxLayout(m_loading);
     loading->setContentsMargins(20, 2, 20, 12);
     loading->setSpacing(6);
@@ -612,14 +663,12 @@ void DriverPackShell::rebuild()
     body->addWidget(m_loadArt, 6);
     m_loadHeading = copy(t("Preparing your library", "جارٍ تجهيز المكتبة"),content);
     m_loadHeading->setAlignment(Qt::AlignCenter);m_loadHeading->setWordWrap(true);
-    m_loadHeading->setStyleSheet(QStringLiteral("font-size:25px;font-weight:700;color:white;background:transparent;"));
     body->addWidget(m_loadHeading);
     m_loadText = copy(t("Reading your computer and matching driver packages…", "جارٍ قراءة جهازك ومطابقة حزم التعريفات…"),content);
     m_loadText->setAlignment(Qt::AlignCenter);m_loadText->setWordWrap(true);
-    m_loadText->setStyleSheet(QStringLiteral("font-size:15px;color:rgba(255,255,255,220);background:transparent;"));body->addWidget(m_loadText);
+    body->addWidget(m_loadText);
     m_loadDetail = new QPlainTextEdit(content);m_loadDetail->setReadOnly(true);
     m_loadDetail->setFixedHeight(100);
-    m_loadDetail->setStyleSheet(QStringLiteral("QPlainTextEdit{background:rgba(0,0,0,60);color:white;border:0;border-radius:14px;padding:12px;font-size:14px;selection-background-color:white;selection-color:black;}"));
     m_loadDetail->hide();body->addWidget(m_loadDetail);
     auto commands = new QHBoxLayout;commands->setSpacing(16);
     auto retry = action(t("Scan again", "إعادة الفحص"),content);
@@ -627,9 +676,6 @@ void DriverPackShell::rebuild()
     for(auto button:{retry,browse}) {
         button->setObjectName(QStringLiteral("loadingRecovery"));button->setProperty("projectAction",false);
         button->setMinimumHeight(48);button->setMinimumWidth(190);button->hide();
-        button->setStyleSheet(button == retry
-            ? QStringLiteral("QPushButton{background:%1;color:%2;border:0;border-radius:14px;padding:10px 24px;font-size:16px;font-weight:700;}").arg(glow, glowInk)
-            : QStringLiteral("QPushButton{background:rgba(255,255,255,44);color:white;border:0;border-radius:14px;padding:10px 24px;font-size:16px;}"));
         commands->addWidget(button,1);
     }
     for(auto button:{retry,browse})
@@ -644,7 +690,6 @@ void DriverPackShell::rebuild()
     body->addStretch(1);
     auto credit = copy(t("Design & development · Tarek Sadek  |  0.22.9 Beta", "تصميم وتطوير · طارق صادق  |  0.22.9 بيتا"),m_loading);
     credit->setObjectName(QStringLiteral("loadingCredit"));credit->setAlignment(Qt::AlignCenter);
-    credit->setStyleSheet(QStringLiteral("font-size:12px;color:%1;background:transparent;").arg(Theme::color("muted", m_dark).name()));
     loading->addWidget(credit);
     m_root->addWidget(m_loading);
     m_start = new QWidget;
@@ -936,7 +981,7 @@ void DriverPackShell::startPage()
         auto label = copy(text, card);
         label->setAlignment(Qt::AlignCenter);
         label->setStyleSheet(QStringLiteral("color:%1;font-size:%2px;font-weight:%3;")
-                                 .arg(strong ? QStringLiteral("white") : QStringLiteral("rgba(255,255,255,220)")).arg(size).arg(strong ? 700 : 400));
+                                 .arg((strong ? Theme::stageInk(m_dark) : Theme::stageNote(m_dark)).name()).arg(size).arg(strong ? 700 : 400));
         hero->addWidget(label);
         return label;
     };
@@ -951,7 +996,8 @@ void DriverPackShell::startPage()
                 m_driverFilter = m_deviceFilter = -1;
                 expert(0);
             });
-    install->setStyleSheet(QStringLiteral("QPushButton{font-size:16px;background:%1;color:%2;}").arg(Theme::glow().name(), Theme::glowInk().name()));
+    install->setStyleSheet(Theme::modern() ? QStringLiteral("QPushButton{font-size:16px;background:%1;color:%2;}").arg(Theme::glow().name(), Theme::glowInk().name())
+                                           : QStringLiteral("QPushButton{font-size:16px;}"));
     install->ensurePolished();
     install->setFixedSize(qMax(270, install->sizeHint().width()), 52);
     hero->addWidget(install, 0, Qt::AlignHCenter);

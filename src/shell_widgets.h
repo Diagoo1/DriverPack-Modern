@@ -223,7 +223,7 @@ class StatTile : public QAbstractButton
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QColor color = isEnabled() ? tone : Tone::quiet();
-        if (stage)
+        if (stage && Theme::modern())
         {
             paintOnStage(&painter, rtl, focused ? 1 : amount);
             return;
@@ -352,14 +352,18 @@ class FilterChip : public QAbstractButton
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
-        // The chosen one is filled; it never gets a frame of its own colour.
-        painter.setPen(isChecked() ? QPen(Qt::NoPen) : QPen(Theme::color("border", dark), 1));
-        painter.setBrush(isChecked() ? Theme::mix(Theme::color("surface", dark), Tone::update(), dark ? .42 : .18) : Theme::color("surface", dark));
-        painter.drawRoundedRect(area, 12, 12);
+        // The chosen one is filled; the others stand plainly on the band of their card.
+        painter.setPen(Qt::NoPen);
+        if (isChecked())
+        {
+            painter.setBrush(Theme::modern() ? QBrush(Theme::mix(Theme::color("surface", dark), Tone::update(), dark ? .42 : .18))
+                                             : QBrush(softBlend(area, rtl, dark)));
+            painter.drawRoundedRect(area, 12, 12);
+        }
         painter.setPen(Qt::NoPen);
         painter.setBrush(hoverVeil(dark, focused ? 1 : amount));
         painter.drawRoundedRect(area, 12, 12);
-        const QColor ink = isChecked() ? Tone::ink(Tone::update(), dark) : Theme::color("text", dark);
+        const QColor ink = isChecked() ? Theme::modern() ? Tone::ink(Tone::update(), dark) : Theme::color("text", dark) : Theme::color("text", dark);
         int at = 14;
         auto place = [&](int size) { const int x = rtl ? width() - at - size : at; at += size; return x; };
         if (!icon.isEmpty())
@@ -451,12 +455,21 @@ class KindTile : public QAbstractButton
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft, chosen = isChecked();
+        const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft, chosen = isChecked() && Theme::modern();
         const bool focused = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
         const QRectF area = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
-        painter.setPen(chosen ? QPen(Qt::NoPen) : QPen(Theme::color("border", dark), 1));
-        painter.setBrush(chosen ? QBrush(accentBlend(area, rtl)) : QBrush(Theme::color("surface", dark)));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(chosen ? QBrush(accentBlend(area, rtl, dark))
+                                : QBrush(Theme::mix(Theme::color("surface", dark), Theme::color("elevated", dark), .55)));
         painter.drawRoundedRect(area, 14, 14);
+        // Light and dark mark the chosen one quietly, like the open page in the menu.
+        if (isChecked() && !chosen)
+        {
+            painter.setBrush(softBlend(area, rtl, dark));
+            painter.drawRoundedRect(area, 14, 14);
+            painter.setBrush(Theme::color("link", dark));
+            painter.drawRoundedRect(QRectF(rtl ? area.right() - 3 : area.left(), area.center().y() - 11, 3, 22), 1.5, 1.5);
+        }
         painter.setPen(Qt::NoPen);
         painter.setBrush(hoverVeil(dark, focused ? 1 : amount, chosen));
         painter.drawRoundedRect(area, 14, 14);
@@ -608,7 +621,7 @@ class LaptopArt : public QWidget
     {
         QPainter painter(this);
         const qreal tall = qMin(qreal(height()), qreal(230));
-        paintLaptop(&painter, QRectF(0, (height() - tall) / 2, width(), tall), at, span, words);
+        paintLaptop(&painter, this, QRectF(0, (height() - tall) / 2, width(), tall), at, span, words);
     }
 };
 // The large lit surface of the start and loading pages, in the colours of the application.
@@ -621,7 +634,7 @@ class HomeTile : public QWidget
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         QPainter painter(this);
-        paintStage(&painter, QRectF(rect()), 20, layoutDirection() == Qt::RightToLeft, .1);
+        paintStage(&painter, this, QRectF(rect()), 20, layoutDirection() == Qt::RightToLeft, .1);
     }
 };
 // Puts its children side by side and starts a new line when the window is too narrow.
@@ -785,7 +798,7 @@ class StageStep : public QWidget
                                circle.adjusted(10, 10, -10, -10), Tone::ink(tone, dark));
         else
         {
-            painter.setPen(quiet ? Theme::color("muted", dark) : QColor(Qt::white));
+            painter.setPen(quiet ? Theme::color("muted", dark) : QColor(Qt::white)); // Tone::update() is deep enough for white.
             painter.drawText(circle, Qt::AlignCenter, QString::number(number));
         }
         const QRect area = rtl ? QRect(12, 0, width() - 80, height()) : QRect(68, 0, width() - 80, height());

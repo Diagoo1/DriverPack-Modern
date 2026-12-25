@@ -11,7 +11,7 @@
 
 namespace Theme {
 static QJsonObject active;static QColor activeAccent;static QString accentFirst,accentSecond;
-static bool modernLook=false;static QJsonObject modernShades;
+static bool modernLook=false;static QJsonObject modernShades[2];
 // Colours already moved, and the ones that must not be moved again.
 static QHash<QRgb,QRgb> moved;static QSet<QRgb> results;
 static void fail(const char *message){throw std::runtime_error(message);}
@@ -66,10 +66,9 @@ QJsonObject fromAccent(const QColor &start,const QColor &end){
     const QColor heroA=deep(start,8),heroB=deep(last,5.2);put("heroStart",heroA);put("heroMiddle",deep(mid(heroA,heroB),6));put("heroEnd",heroB);
     pack.insert(QStringLiteral("colors"),colors);validate(pack);return pack;
 }
-static QJsonObject modernPalette();
 void setDocument(const QJsonObject &pack){
     if(!pack.isEmpty())validate(pack);
-    active=pack;activeAccent=QColor();accentFirst.clear();accentSecond.clear();modernShades=QJsonObject();moved.clear();results.clear();
+    active=pack;activeAccent=QColor();accentFirst.clear();accentSecond.clear();modernShades[0]=modernShades[1]=QJsonObject();moved.clear();results.clear();
     const QJsonObject colors=document().value(QStringLiteral("colors")).toObject();
     if(colors==defaultDocument().value(QStringLiteral("colors")).toObject())return;
     activeAccent=QColor(colors.value(QStringLiteral("accent")).toString());
@@ -81,33 +80,50 @@ bool customColors(){return !active.isEmpty();}
 void setAccent(const QString &start,const QString &end){
     const QColor first(start),second(end);
     if(!first.isValid()){setDocument(QJsonObject());return;}
-    setDocument(fromAccent(first,second));accentFirst=first.name().toUpper();accentSecond=second.isValid()?second.name().toUpper():QString();modernShades=QJsonObject();
+    setDocument(fromAccent(first,second));accentFirst=first.name().toUpper();accentSecond=second.isValid()?second.name().toUpper():QString();modernShades[0]=modernShades[1]=QJsonObject();
 }
 double contrastOf(const QColor &a,const QColor &b){return contrast(a,b);}
 void setModern(bool on){modernLook=on;}
 bool modern(){return modernLook;}
-// The light palette of the modern look: calm shades of the application colour.
-static QJsonObject modernPalette(){
-    if(!modernShades.isEmpty())return modernShades;
-    static const char *const base[][2]={{"background","#EAF3F6"},{"surface","#FFFFFF"},{"elevated","#DFECF1"},{"text","#12303F"},{"muted","#48606F"},{"border","#D3E2E8"},{"scrollbar","#A6C1CC"},{"link","#006E67"}};
-    if(!active.isEmpty() && accentFirst.isEmpty())return modernShades=active.value(QStringLiteral("light")).toObject();
+// The palettes of the modern look: calm shades of the application colour.
+static QJsonObject modernPalette(bool dark){
+    QJsonObject &shades=modernShades[dark];
+    if(!shades.isEmpty())return shades;
+    static const char *const night[][2]={{"background","#101E27"},{"surface","#182A35"},{"elevated","#223845"},{"text","#EDF6F9"},{"muted","#A8BFCA"},{"border","#28414F"},{"scrollbar","#4A6878"},{"link","#6FE0D3"}};
+    static const char *const day[][2]={{"background","#EAF3F6"},{"surface","#FFFFFF"},{"elevated","#DFECF1"},{"text","#12303F"},{"muted","#48606F"},{"border","#D3E2E8"},{"scrollbar","#A6C1CC"},{"link","#006E67"}};
+    if(!active.isEmpty() && accentFirst.isEmpty())return shades=active.value(dark?QStringLiteral("dark"):QStringLiteral("light")).toObject();
     const QColor start(accentFirst);
-    for(const auto &pair:base){
+    for(const auto &pair:dark?night:day){
         QColor c=QColor(QLatin1String(pair[1]));
         if(start.isValid())c=hsl(qMax(0.,start.hslHueF()),c.hslSaturationF()*qMin(1.,start.hslSaturationF()/.6)*.9,c.lightnessF());
-        modernShades.insert(QLatin1String(pair[0]),c.name().toUpper());
+        shades.insert(QLatin1String(pair[0]),c.name().toUpper());
     }
     if(start.isValid()){
-        const QColor ground(modernShades.value(QStringLiteral("elevated")).toString());
-        const auto put=[&](const char *role,const QColor &c,qreal wanted){modernShades.insert(QLatin1String(role),readable(c,ground,wanted,true).name().toUpper());};
-        put("text",QColor(modernShades.value(QStringLiteral("text")).toString()),9);
-        put("muted",QColor(modernShades.value(QStringLiteral("muted")).toString()),4.6);
+        const QColor ground(shades.value(QStringLiteral("elevated")).toString());
+        const auto put=[&](const char *role,const QColor &c,qreal wanted){shades.insert(QLatin1String(role),readable(c,ground,wanted,!dark).name().toUpper());};
+        put("text",QColor(shades.value(QStringLiteral("text")).toString()),9);
+        put("muted",QColor(shades.value(QStringLiteral("muted")).toString()),4.6);
         put("link",start,4.7);
-        for(const QJsonValue &value:modernShades)results.insert(QColor(value.toString()).rgb());
+        for(const QJsonValue &value:shades)results.insert(QColor(value.toString()).rgb());
     }
-    return modernShades;
+    return shades;
 }
-QColor frameInk(bool dark){return modernLook && !dark?QColor(Qt::white):color("text",dark);}
+QColor frameInk(bool dark){return modernLook?QColor(Qt::white):color("text",dark);}
+QColor frameColor(bool dark){return mix(color("background",dark),Qt::black,dark?.36:.065);}
+QString calmAccent(bool second){return second?QStringLiteral("#3B9EE5"):QStringLiteral("#5CCBEA");}
+QColor fill(bool second,bool dark){
+    if(modernLook || !dark){
+        if(!customColors())return QColor(second?"#009A8C":"#00809A");
+        return color(second && !accentSecond.isEmpty()?"heroEnd":"accent");
+    }
+    // On the neutral dark pages the chosen colours keep their full light; the words on them are dark.
+    const QColor chosen=accentFirst.isEmpty()?color("link",true):QColor(second && !accentSecond.isEmpty()?accentSecond:accentFirst);
+    return readable(chosen,color("elevated",true),4.6,false);
+}
+QColor fillInk(bool dark){return modernLook || !dark?QColor(Qt::white):mix(fill(false,true),Qt::black,.86);}
+QColor stageInk(bool dark){return modernLook?QColor(Qt::white):color("text",dark);}
+QColor stageNote(bool dark){return modernLook?tint(QColor("#C4EBEC")):color("muted",dark);}
+QString stageSheet(bool dark){return QStringLiteral("QLabel{color:%1;background:transparent;} QLabel#caption{color:%2;}").arg(stageInk(dark).name(),stageNote(dark).name());}
 QColor glow(){const QColor c=color("accent");return readable(hsl(qMax(0.,c.hslHueF()),qMin(.78,c.hslSaturationF()),.72),Qt::black,9,false);}
 QColor glowInk(){const QColor c=color("accent");return readable(hsl(qMax(0.,c.hslHueF()),qMin(.7,c.hslSaturationF()),.14),glow(),7,true);}
 QStringList namedAccent(const QString &name){
@@ -115,7 +131,7 @@ QStringList namedAccent(const QString &name){
     return QStringList()<<colors.value(name)<<QString();
 }
 void writePack(const QString &path,const QJsonObject &pack){validate(pack);QSaveFile file(path);const QByteArray data=QJsonDocument(pack).toJson();if(!file.open(QIODevice::WriteOnly) || file.write(data)!=data.size() || !file.commit())fail("Cannot save the theme pack.");}
-QColor color(const char *role,bool dark){const QJsonObject pack=document();const QString key=QLatin1String(role);const QJsonObject palette=modernLook && !dark?modernPalette():pack.value(dark?QStringLiteral("dark"):QStringLiteral("light")).toObject();const QString value=palette.contains(key)?palette.value(key).toString():pack.value(QStringLiteral("colors")).toObject().value(key).toString();return QColor(value);}
+QColor color(const char *role,bool dark){const QJsonObject pack=document();const QString key=QLatin1String(role);const QJsonObject palette=modernLook?modernPalette(dark):pack.value(dark?QStringLiteral("dark"):QStringLiteral("light")).toObject();const QString value=palette.contains(key)?palette.value(key).toString():pack.value(QStringLiteral("colors")).toObject().value(key).toString();return QColor(value);}
 QColor tint(const QColor &color){
     if(!activeAccent.isValid() || !color.isValid())return color;
     const QRgb key=color.rgb();QColor result;

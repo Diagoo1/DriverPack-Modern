@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #ifndef DRIVERPACK_SHELL_FRAME_H
 #define DRIVERPACK_SHELL_FRAME_H
+#include <functional>
 #include <QPixmap>
 #include <QPointer>
 #include <QVariantAnimation>
@@ -16,17 +17,24 @@ class Curtain : public QWidget
     // Lifts it from the page that is ready now. The page gets a moment to finish its layout.
     // "rise" is how far the new page comes from below; 0 for the same page with other contents.
     void reveal(QWidget *page, int rise);
+    void reveal(QWidget *page, const QPoint &from);
     static QPixmap picture(QWidget *widget, const QRect &area);
+    // The same over an area whose old picture was taken elsewhere, for a page of another height.
+    static Curtain *holding(QWidget *host, const QRect &area, const QPixmap &before);
+    // Called once when it is gone.
+    std::function<void()> done;
 
   protected:
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE;
 
   private:
     explicit Curtain(QWidget *host);
+    void leave();
     QPixmap m_before, m_after;
     QVariantAnimation m_move;
     qreal m_at = 0;
-    int m_rise = 0;
+    QPoint m_from;
+    bool m_loose = false;
 };
 // The menu and the pages beside it. Opening or closing the menu lays the page out once; until the
 // menu has arrived, pictures of the page move along its edge.

@@ -264,7 +264,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
         state->setProperty("projectAction", downloadable);
         state->setObjectName(downloadable ? QStringLiteral("drpAction") : QStringLiteral("rowPrimary"));
         state->setIcon(VectorIcons::icon(downloadable ? QStringLiteral("download") : QStringLiteral("install"),
-                                         downloadable ? Theme::color("link", m_dark) : QColor(Qt::white), 17));
+                                         downloadable ? Theme::color("link", m_dark) : Theme::fillInk(m_dark), 17));
         state->setIconSize(QSize(17, 17));
     }
     // As wide as the longest of the names in this language, so the buttons of all rows are equal.

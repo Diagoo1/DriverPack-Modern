@@ -716,8 +716,40 @@ class SettingsTabs : public QTabWidget
     }
 
     // As tall as the open tab, so the page around it does all the scrolling.
+    int m_last = 0;
+    bool m_sliding = false;
+    // The new tab comes a short way from its own side over the old one.
+    void slide(int index)
+    {
+        const bool forward = index > m_last;
+        const bool still = window()->property("readOnlyPreview").toBool() && !window()->property("pageMotion").toBool();
+        QWidget *before = widget(m_last), *now = currentWidget();
+        m_last = index;
+        if (!before || !now || before == now || m_sliding || still || !isVisible() || !Motion::allowed())
+        {
+            fitPage();
+            return;
+        }
+        const QPoint corner = now->mapTo(this, QPoint());
+        const int tall = height();
+        const QPixmap old = Curtain::picture(before, before->rect());
+        fitPage();
+        const int full = qMax(tall, height());
+        m_sliding = true;
+        setFixedHeight(full);
+        auto cover = Curtain::holding(this, QRect(corner, QSize(width() - corner.x(), full - corner.y())), old);
+        cover->done = [this]()
+        {
+            m_sliding = false;
+            fitPage();
+        };
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        cover->reveal(now, QPoint(forward != rtl ? 26 : -26, 0));
+    }
     void fitPage()
     {
+        if (m_sliding)
+            return;
         auto page = currentWidget();
         auto content = page ? page->layout() : 0;
         if (!content || width() <= 0)
@@ -736,8 +768,10 @@ class SettingsTabs : public QTabWidget
         setDocumentMode(true);
         setAutoFillBackground(false);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        connect(this, &QTabWidget::currentChanged, this, [this](int) { fitPage(); });
+        connect(this, &QTabWidget::currentChanged, this, [this](int index) { slide(index); });
     }
+    // The tabs go one by one while the page is taken down; nobody should follow them any more.
+    ~SettingsTabs() { blockSignals(true); }
     PillTabBar *navigation() const { return static_cast<PillTabBar *>(tabBar()); }
     QSize minimumSizeHint() const Q_DECL_OVERRIDE
     {
@@ -1350,9 +1384,11 @@ class StageBand : public AccentCard
     void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
     {
         QPainter painter(this);
-        paintStage(&painter, QRectF(rect()), 0, layoutDirection() == Qt::RightToLeft);
-        painter.fillRect(QRect(0, 0, width(), 1), QColor(255, 255, 255, 30));
-        painter.fillRect(QRect(0, height() - 1, width(), 1), QColor(0, 0, 0, 60));
+        paintStage(&painter, this, QRectF(rect()), 0, layoutDirection() == Qt::RightToLeft);
+        if (Theme::modern())
+            painter.fillRect(QRect(0, 0, width(), 1), QColor(255, 255, 255, 30));
+        painter.fillRect(QRect(0, height() - 1, width(), 1),
+                         Theme::modern() ? QColor(0, 0, 0, 60) : Theme::color("border", Theme::isDark(this)));
     }
 };
 // The header of a page: a sign in the colour of the page, the words and the buttons.

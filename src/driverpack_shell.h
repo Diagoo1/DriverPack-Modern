@@ -79,6 +79,12 @@ class DriverPackShell : public QWidget
     // Rows of the drivers page by state: updates, missing, devices with a problem, already matched.
     enum DriverGroup { UpdateGroup, MissingGroup, ProblemGroup, CurrentGroup, DriverGroups };
     QVector<QVector<int>> driverGroups() const;
+    // The listed rows of each device type; one state, or all of them with -1.
+    QVector<QVector<int>> driverFamilies(int state) const;
+    void fillDriverList(QWidget *list);
+    // Brings the filters and the list up to date; the rest of the page stays as it is.
+    void refreshDrivers();
+    void markDriverFilters(QWidget *page);
     // The bar under a list that appears once something is selected.
     QPushButton *selectionBar(QWidget *page, bool softwareOnly);
     bool reviewSelection(bool drivers, const QSet<QString> &software, bool restore,
@@ -121,11 +127,15 @@ class DriverPackShell : public QWidget
     void toolAction(const QString &);
     void applyMotion();
     void loadColors();
+    // Modern Color and the neutral looks each remember their own colour; empty brings the first one back.
     void saveAccent(const QString &start, const QString &end);
-    // light, dark, system or modern (the colours of the program on the frame and the pages).
+    // light, dark, system, or modern and modern-dark (the colours of the program on the frame and the pages).
     void setLook(const QString &);
+    QList<QPair<QString, QString>> looks() const;
     void lookMenu(QWidget *button);
-    void openPalette();
+    // Under the field that asked for it, or under the button of the title bar.
+    void openPalette(QWidget *field = 0);
+    void styleLoading();
     // The old page as a picture that fades away; 0 where nothing moves.
     Curtain *curtain(QWidget *whole = 0);
     void refreshThemedPages();
@@ -171,7 +181,9 @@ class DriverPackShell : public QWidget
     int m_driverFilter = -1;
     int m_deviceFilter = -1;
     bool m_narrow = false;
-    bool m_viewOptions = false, m_covered = false;
+    bool m_viewOptions = false, m_covered = false, m_recolour = false;
+    QTimer *m_recolourTimer = 0;
+    QPointer<QWidget> m_palette;
     bool m_downloadOnly = false, m_resultDownloadOnly = false, m_restoreFailed = false, m_restoreSkipped=false;
     sdiomodern::InstallPlan m_activeInstallPlan;
     bool m_cancelSoftware = false, m_softwareOnly = false, m_setupStopped = false;

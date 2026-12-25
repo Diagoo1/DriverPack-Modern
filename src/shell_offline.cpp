@@ -46,7 +46,7 @@ void DriverPackShell::buildOffline(QWidget *page)
                          &heroLine);
     auto download = action(t("Download DriverPack Offline…", "تنزيل درايفر باك أوفلاين…"), hero, true);
     download->setMaximumWidth(520);
-    download->setIcon(VectorIcons::icon(QStringLiteral("download"), QColor(Qt::white), 20));
+    download->setIcon(VectorIcons::icon(QStringLiteral("download"), Theme::fillInk(m_dark), 20));
     download->setIconSize(QSize(20, 20));
     heroLine->addWidget(download, 0, Qt::AlignVCenter);
     QString catalogPath = QString::fromUtf8(qgetenv("DRIVERPACK_PREVIEW_CATALOG"));

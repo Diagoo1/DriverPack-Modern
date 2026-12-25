@@ -15,14 +15,15 @@ void DriverPackShell::installationPage()
     auto whole=new QVBoxLayout(m_install);whole->setContentsMargins(0,0,0,0);whole->setSpacing(0);
     auto box=new QVBoxLayout;box->setContentsMargins(28,20,28,24);box->setSpacing(16);
     auto hero=new StageBand(m_install);hero->setObjectName(QStringLiteral("installationHero"));
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}")));
+    hero->setStyleSheet(Theme::stageSheet(m_dark));
+    const QColor heroInk=Theme::stageInk(m_dark);
     auto heroBox=new QVBoxLayout(hero);heroBox->setContentsMargins(26,24,26,22);heroBox->setSpacing(16);
     auto titleLine=new QHBoxLayout;
-    titleLine->setSpacing(16);titleLine->addWidget(new HeroEmblem(QStringLiteral("install"),QColor(255,255,255),hero));
+    titleLine->setSpacing(16);titleLine->addWidget(new HeroEmblem(QStringLiteral("install"),Theme::modern()?heroInk:Theme::color("link",m_dark),hero));
     auto headings=new QVBoxLayout;headings->setSpacing(6);
     headings->addWidget(copy(t("Configuring your computer","جارٍ إعداد الكمبيوتر"),hero,"title"));
     m_installText=copy(t("Preparing the selected items…","جارٍ تجهيز العناصر المحددة…"),hero,"caption");headings->addWidget(m_installText);titleLine->addLayout(headings,1);
-    auto count=copy(t("Selected items: %1","العناصر المحددة: %1").arg(m_resultRows.size()),hero);count->setStyleSheet(Theme::tinted(QStringLiteral("color:white;background:rgba(255,255,255,36);border:0;border-radius:12px;padding:9px 14px;font-size:13px;")));titleLine->addWidget(count,0,Qt::AlignVCenter);heroBox->addLayout(titleLine);
+    auto count=copy(t("Selected items: %1","العناصر المحددة: %1").arg(m_resultRows.size()),hero);count->setStyleSheet(QStringLiteral("color:%1;background:rgba(%2,%3,%4,32);border:0;border-radius:12px;padding:9px 14px;font-size:13px;").arg(heroInk.name()).arg(heroInk.red()).arg(heroInk.green()).arg(heroInk.blue()));titleLine->addWidget(count,0,Qt::AlignVCenter);heroBox->addLayout(titleLine);
     m_installBar=new RoundedActivityBar(hero);m_installBar->setObjectName(QStringLiteral("installationProgress"));m_installBar->setProperty("heroProgress",true);m_installBar->setTextVisible(true);m_installBar->setFixedHeight(28);m_installBar->setRange(0,0);heroBox->addWidget(m_installBar);
     m_elapsedText=copy(t("Elapsed: %1:%2","الوقت: %1:%2").arg(QStringLiteral("00"),QStringLiteral("00")),hero,"caption");heroBox->addWidget(m_elapsedText);whole->addWidget(hero);whole->addLayout(box,1);
     bool withDrivers=false;for(const QString &key:m_resultRows.keys())withDrivers=withDrivers || !key.startsWith(QStringLiteral("software:"));
@@ -268,7 +269,7 @@ bool DriverPackShell::reviewSelection(bool drivers, const QSet<QString> &softwar
     buttons->setSpacing(12);
     auto cancel = action(t("Cancel", "إلغاء"), content);
     auto start = action(t("Start installation", "بدء التثبيت"), content, true);
-    start->setIcon(VectorIcons::icon(QStringLiteral("install"), Qt::white, 20));
+    start->setIcon(VectorIcons::icon(QStringLiteral("install"), Theme::fillInk(m_dark), 20));
     for (auto b : {cancel, start})
     {
         b->setFixedHeight(50);
@@ -669,19 +670,20 @@ void DriverPackShell::finalPage()
     box->setContentsMargins(28,20,28,24);
     box->setSpacing(16);
     auto hero=new StageBand(m_final);
-    hero->setStyleSheet(Theme::tinted(QStringLiteral("QLabel{color:white;background:transparent;} QLabel#caption{color:#c4ebec;}")));
+    hero->setStyleSheet(Theme::stageSheet(m_dark));
+    const bool vivid=Theme::modern() || m_dark;
     auto stack=new QVBoxLayout(hero);stack->setContentsMargins(28,24,28,22);stack->setSpacing(20);
     auto summary=new QHBoxLayout;summary->setSpacing(20);stack->addLayout(summary);
     const bool stopped=m_setupStopped || m_cancelSoftware;
     summary->addWidget(new HeroEmblem(m_restoreFailed?QStringLiteral("shield"):(m_resultFailed || stopped)?QStringLiteral("alert"):QStringLiteral("check"),
-        m_restoreFailed || stopped?QColor("#f2b04c"):m_resultFailed?QColor("#ff7d92"):QColor("#5be0a0"),hero,64));
+        m_restoreFailed || stopped?QColor(vivid?"#f2b04c":"#b56a08"):m_resultFailed?QColor(vivid?"#ff7d92":"#c33a55"):QColor(vivid?"#5be0a0":"#238350"),hero,64));
     auto labels=new QVBoxLayout;labels->setSpacing(7);
     const QString heading=m_capture?t("Result screen preview — no installation performed","معاينة النتائج — لم يُنفّذ تثبيت"):
         m_restoreFailed?t("Installation paused: restore point unavailable","التثبيت متوقف: تعذّر إنشاء نقطة الاستعادة"):
         m_cancelSoftware?t("Operation cancelled","أُلغيت العملية"):
         m_setupStopped?t("Software installation stopped","توقف تثبيت البرامج"):
         m_resultFailed?t("Operation completed with errors","انتهت العملية مع أخطاء"):m_restoreSkipped?t("Completed without a restore point","اكتمل بدون نقطة استعادة"):t("Operation completed","اكتملت العملية");
-    auto title=copy(heading,hero,"title");title->setStyleSheet(Theme::tinted(QStringLiteral("font-size:24px;font-weight:700;color:white;")));labels->addWidget(title);
+    auto title=copy(heading,hero,"title");title->setStyleSheet(QStringLiteral("font-size:24px;font-weight:700;color:%1;").arg(Theme::stageInk(m_dark).name()));labels->addWidget(title);
     labels->addWidget(copy(m_restoreFailed?t("No driver was installed. Review the details below before trying again.","لم يُثبّت أي تعريف. راجع التفاصيل أدناه قبل إعادة المحاولة."):
         m_resultDownloadOnly?t("Selected packages saved for offline use.","حُفظت الحزم المحددة للاستخدام الأوفلاين."):
         t("Review each item and refresh the device list.","راجع نتيجة كل عنصر وحدّث قائمة الأجهزة."),hero,"caption"));
@@ -753,7 +755,7 @@ void DriverPackShell::finalPage()
                 m_page = 0;
                 beginScan();
             });
-    back->setIcon(VectorIcons::icon(QStringLiteral("refresh"),Qt::white,20));
+    back->setIcon(VectorIcons::icon(QStringLiteral("refresh"),Theme::fillInk(m_dark),20));
     commands->addWidget(back);
     if (m_restoreFailed)
     {
