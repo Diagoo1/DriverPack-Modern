@@ -1624,7 +1624,14 @@
     "The driver's own installer finished and Windows reports the new driver.": "انتهى برنامج تثبيت التعريف، وويندوز يعرض التعريف الجديد.",
     "The driver's own installer finished. Windows needs a restart to use the new driver.": "انتهى برنامج تثبيت التعريف. يحتاج ويندوز إلى إعادة التشغيل لاستخدام التعريف الجديد.",
     "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "انتهى برنامج تثبيت التعريف، لكن ويندوز ما زال يعرض التعريف نفسه. أعد تشغيل الكمبيوتر ثم أعد الفحص.",
-    "Running the driver's own installer. This can take a few minutes.": "جارٍ تشغيل برنامج تثبيت التعريف. قد يستغرق بضع دقائق."
+    "Running the driver's own installer. This can take a few minutes.": "جارٍ تشغيل برنامج تثبيت التعريف. قد يستغرق بضع دقائق.",
+    "Updates ready: %1": "%1 تحديث جاهز",
+    "Review updates": "مراجعة التحديثات",
+    "Updates: %1 · selected: %2": "التحديثات: %1 · المحدد: %2",
+    "Updates: %1": "التحديثات: %1",
+    "Devices: %1": "الأجهزة: %1",
+    "Tile colors": "ألوان البلاطات",
+    "The colors of pages and device types. Text on them always stays readable.": "ألوان الصفحات وأنواع الأجهزة. الكلام فوقها يظل واضحًا دائمًا."
   },
   "driverpackLiteralLabels": 31
 }

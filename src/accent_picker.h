@@ -16,7 +16,9 @@ public:
     QString end()const{return m_end;}
     // Empty strings mean the original blue and green blend.
     void setChoice(const QString &start,const QString &end);
-    QSize sizeHint()const Q_DECL_OVERRIDE{return QSize(112,40);}
+    // For a colour of its own beside the application colour: no blends, soft suggestions, and empty means this one.
+    void setOriginal(const QColor &color){m_original=color;setFixedSize(sizeHint());}
+    QSize sizeHint()const Q_DECL_OVERRIDE{return QSize(m_original.isValid()?44:112,40);}
     QWidget *openPanel();
 signals:
     void chosen(const QString &start,const QString &end);
@@ -25,6 +27,8 @@ protected:
     void paintEvent(QPaintEvent*) Q_DECL_OVERRIDE;
 private:
     void choose(const QString &start,const QString &end);
+    QColor first()const;
     QString m_start,m_end;
+    QColor m_original;
 };
 #endif

@@ -87,7 +87,9 @@ void TitleButton::paintEvent(QPaintEvent *)
     painter.setRenderHint(QPainter::Antialiasing);
     const bool close = objectName().contains(QStringLiteral("Close"), Qt::CaseInsensitive);
     const QRectF target = QRectF(rect()).adjusted(7, 10, -7, -10);
-    QColor color = close ? QColor("#DC5363") : QColor(Qt::white);
+    // The bar of the main window has the colour of the page; other bars are dark.
+    const bool plain = parentWidget() && parentWidget()->objectName() == QStringLiteral("customTitleBar");
+    QColor color = close ? QColor("#DC5363") : plain ? Theme::color("text", Theme::isDark(this)) : QColor(Qt::white);
     const bool keyboardFocus = hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange);
     color.setAlpha(qRound((close ? 175 : 25) * (isDown() ? 1 : qMax(m_hover, keyboardFocus ? .45 : 0.0))));
     painter.setPen(Qt::NoPen);
@@ -478,6 +480,52 @@ void paintStage(QPainter *painter, const QRectF &area, qreal radius, bool mirror
     painter->setPen(QPen(QColor(255, 255, 255, 26), 1));
     if (radius > 0)
         painter->drawRoundedRect(area.adjusted(.5, .5, -.5, -.5), radius, radius);
+    painter->restore();
+}
+void paintLaptop(QPainter *painter, const QRectF &area, qreal from, qreal span, const QString &words)
+{
+    const qreal scale = qMin(area.width() / 260, area.height() / 156);
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->translate(area.center().x() - 130 * scale, area.center().y() - 78 * scale);
+    painter->scale(scale, scale);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(QColor("#1d1b26"));
+    painter->drawRoundedRect(QRectF(35, 2, 190, 134), 12, 12);
+    painter->setBrush(QColor("#2b2937"));
+    painter->drawRoundedRect(QRectF(43, 10, 174, 116), 6, 6);
+    QPainterPath base;
+    base.moveTo(12, 136);
+    base.lineTo(248, 136);
+    base.lineTo(248, 141);
+    base.quadTo(248, 152, 236, 152);
+    base.lineTo(24, 152);
+    base.quadTo(12, 152, 12, 141);
+    base.closeSubpath();
+    painter->fillPath(base, QColor("#4b4859"));
+    painter->setBrush(QColor("#2b2937"));
+    painter->drawRoundedRect(QRectF(108, 136, 44, 5), 2, 2);
+    const QRectF circle(86, 24, 88, 88);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(QColor("#413e50"), 7));
+    painter->drawEllipse(circle);
+    const QColor light = Theme::color("accentSoft");
+    if (span > .001)
+    {
+        painter->setPen(QPen(light, 7, Qt::SolidLine, Qt::RoundCap));
+        painter->drawArc(circle, qRound((90 - from * 360) * 16), -qRound(qMin(span, qreal(1)) * 360 * 16));
+    }
+    if (!words.isEmpty())
+    {
+        QFont face = painter->font();
+        face.setPixelSize(words.size() > 3 ? 22 : 31);
+        face.setWeight(QFont::Bold);
+        painter->setFont(face);
+        painter->setPen(Qt::white);
+        painter->drawText(circle, Qt::AlignCenter, words);
+    }
+    else if (span >= 1)
+        VectorIcons::paint(painter, QStringLiteral("check"), QRectF(111, 49, 38, 38), light);
     painter->restore();
 }
 void AccentCard::paintEvent(QPaintEvent *)

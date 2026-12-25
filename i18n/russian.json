@@ -1720,7 +1720,14 @@
     "The driver's own installer finished and Windows reports the new driver.": "Установщик драйвера завершил работу, и Windows сообщает о новом драйвере.",
     "The driver's own installer finished. Windows needs a restart to use the new driver.": "Установщик драйвера завершил работу. Для использования нового драйвера нужна перезагрузка Windows.",
     "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Установщик драйвера завершил работу, но Windows сообщает о том же драйвере. Перезагрузите компьютер и повторите сканирование.",
-    "Running the driver's own installer. This can take a few minutes.": "Выполняется установщик драйвера. Это может занять несколько минут."
+    "Running the driver's own installer. This can take a few minutes.": "Выполняется установщик драйвера. Это может занять несколько минут.",
+    "Updates ready: %1": "Готово обновлений: %1",
+    "Review updates": "Просмотреть обновления",
+    "Updates: %1 · selected: %2": "Обновлений: %1 · выбрано: %2",
+    "Updates: %1": "Обновлений: %1",
+    "Devices: %1": "Устройств: %1",
+    "Tile colors": "Цвета плиток",
+    "The colors of pages and device types. Text on them always stays readable.": "Цвета страниц и типов устройств. Текст на них всегда остаётся читаемым."
   },
   "driverpackLiteralLabels": 45
 }

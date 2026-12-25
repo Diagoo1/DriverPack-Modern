@@ -25,6 +25,17 @@ QString accentEnd();
 bool customColors();
 // The color that replaces one of the names saved up to version 0.23.
 QStringList namedAccent(const QString &name);
+// The five colours of pages and device types, the same in light and dark. Every tile has an ink
+// that stays readable on it; the user may change the tiles, and the inks follow.
+enum Tile { Green, Purple, Pink, Yellow, Blue, Tiles };
+QColor defaultTile(int kind);
+QColor tile(int kind);
+QColor inkFor(const QColor &fill);
+// The ink of a colour that is a tile now, or an invalid colour for every other one.
+QColor tileInk(const QColor &fill);
+// One #RRGGBB for each tile; an empty text keeps the original.
+void setTiles(const QStringList &colors);
+double contrastOf(const QColor &a,const QColor &b);
 // Moves a teal or blue interface colour to the chosen accent and keeps its luminance, so text
 // contrast stays the same. Neutral colours and colours already moved are returned unchanged.
 QColor tint(const QColor &color);

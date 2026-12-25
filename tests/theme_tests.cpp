@@ -31,6 +31,14 @@ int main(int argc,char **argv){
     check(Theme::document()==original && Theme::tinted(sheet)==sheet && Theme::accentStart().isEmpty(),"clearing the choice restores the original palette");
     for(const char *name:{"blue","violet","rose","green","graphite"})check(QColor(Theme::namedAccent(QLatin1String(name)).first()).isValid(),name);
     check(Theme::namedAccent(QStringLiteral("teal")).first().isEmpty(),"the old default stays the default");
+    int unreadable=0;
+    for(int hue=0;hue<360;hue+=10)for(int saturation=0;saturation<=100;saturation+=25)for(int light=0;light<=100;light+=5){
+        const QColor fill=QColor(QColor::fromHsl(hue,saturation*255/100,light*255/100).name());if(Theme::contrastOf(Theme::inkFor(fill),fill)<4.5)++unreadable;}
+    check(!unreadable,"text stays readable on a tile of any colour");
+    for(int i=0;i<Theme::Tiles;++i)check(Theme::contrastOf(Theme::tileInk(Theme::tile(i)),Theme::tile(i))>=7,"the original tiles are easy to read");
+    Theme::setTiles(QStringList()<<QStringLiteral("#123456"));
+    check(Theme::tile(0)==QColor("#123456") && Theme::tile(1)==Theme::defaultTile(1) && !Theme::tileInk(Theme::defaultTile(0)).isValid(),"one tile changes alone");
+    Theme::setTiles(QStringList());check(Theme::tile(0)==Theme::defaultTile(0),"clearing brings the original tiles back");
     std::printf("%d theme checks passed, %d failed, %d colours tried.\n",checks-failures,failures,tried);
     return failures?1:0;
 }

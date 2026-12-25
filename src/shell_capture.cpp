@@ -178,7 +178,7 @@ int DriverPackShell::capture(const QString &folder)
     grab().save(QDir(folder).filePath(QStringLiteral("library-reading.png")));
     const QString errorFixture = QStringLiteral("Read-only media diagnostic preview. No operation was performed.");
     QMetaObject::invokeMethod(m_engine,"engineError",Qt::DirectConnection,Q_ARG(QString,errorFixture));events(100);
-    if (!m_loadBar->isHidden() || m_loadDetail->toPlainText()!=errorFixture) return 157;
+    if (!m_loadArt->isHidden() || m_loadDetail->toPlainText()!=errorFixture) return 157;
     grab().save(QDir(folder).filePath(QStringLiteral("library-error.png")));
     m_loadDetail->hide();
     // Both answers of the library search.
@@ -456,6 +456,33 @@ int DriverPackShell::capture(const QString &folder)
         expert(5);
         events(120);
     }
+    // One tile of the design takes another colour alone, on the menu too, and the button brings it back.
+    {
+        const auto picker = [this]() { return findChild<AccentPicker *>(QStringLiteral("tilePicker")); };
+        QPointer<QWidget> panel = picker() ? picker()->openPanel() : 0;
+        const auto tiles = panel ? panel->findChildren<QAbstractButton *>(QStringLiteral("colorTile")) : QList<QAbstractButton *>();
+        if (tiles.size() != 12)
+            return 240;
+        tiles[6]->click();
+        events(150);
+        panel->grab().save(QDir(folder).filePath(QStringLiteral("tile-panel.png")));
+        if (Sidebar::pageColor(0) == Theme::defaultTile(0) || Sidebar::pageColor(1) != Theme::defaultTile(1))
+            return 240;
+        panel->close();
+        events(200);
+        expert(0);
+        events(120);
+        grab().save(QDir(folder).filePath(QStringLiteral("tile-own.png")));
+        expert(5);
+        events(120);
+        auto original = findChild<QPushButton *>(QStringLiteral("originalTiles"));
+        if (!original || !original->isEnabled())
+            return 240;
+        original->click();
+        events(200);
+        if (Sidebar::pageColor(0) != Theme::defaultTile(0) || m_settings->contains(QStringLiteral("theme/tiles")))
+            return 240;
+    }
     // Keyboard focus fills a control; its outline never changes.
     {
         int fields = 0;
@@ -628,7 +655,7 @@ int DriverPackShell::capture(const QString &folder)
                     if (!tabs || tabs->count() != 4)
                         return 74;
                     for (auto button : m_pages->currentWidget()->findChildren<QPushButton *>())
-                        if (dynamic_cast<HeroButton *>(button))
+                        if (button->parentWidget()->objectName() == QStringLiteral("pageHero"))
                         {
                             QEvent leave(QEvent::Leave);
                             QApplication::sendEvent(button, &leave);
@@ -1333,9 +1360,17 @@ int DriverPackShell::capture(const QString &folder)
                 updateCounts();
                 if (bar && bar->isVisible())
                     return 212;
-                auto counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
-                if (counted.size() != DriverGroups)
-                    return 213;
+                // One choice for the whole list and one for each state that has devices.
+                auto stateChip = [this](int state) -> QAbstractButton *
+                {
+                    for (auto chip : m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("filterChip")))
+                        if (chip->property("driverGroup").toInt() == state)
+                            return chip;
+                    return 0;
+                };
+                for (int state = -1; state < DriverGroups; ++state)
+                    if ((stateChip(state) != 0) != (state < 0 || !driverGroups()[state].isEmpty()))
+                        return 213;
                 // Devices with nothing newer follow the updates under their own title.
                 const bool installedShown = m_showInstalled;
                 m_showInstalled = true;
@@ -1379,8 +1414,8 @@ int DriverPackShell::capture(const QString &folder)
                 m_showInstalled = installedShown;
                 expert(0);
                 events(60);
-                counted = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("statTile"));
-                counted[UpdateGroup]->click();
+                if (stateChip(UpdateGroup))
+                    stateChip(UpdateGroup)->click();
                 events(120);
                 if (m_driverFilter != (driverGroups()[UpdateGroup].isEmpty() ? -1 : UpdateGroup))
                     return 214;
@@ -1389,14 +1424,27 @@ int DriverPackShell::capture(const QString &folder)
                 expert(0);
                 events(60);
                 // Choosing a device type leaves only its card.
-                const auto types = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("filterChip"));
+                const auto types = m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("kindTile"));
                 if (types.size() < 2)
                     return 220;
+                for (auto tile : types)
+                    if (tile->width() < 120 || tile->height() != types[0]->height())
+                        return 239;
                 types[1]->click();
                 events(120);
                 if (m_deviceFilter < 0 || m_pages->currentWidget()->findChildren<QWidget *>(QStringLiteral("groupCard")).size() != 1)
                     return 221;
                 grab().save(QDir(root).filePath(QStringLiteral("drivers-one-type.png")));
+                // The same tile brings the whole list back.
+                for (auto tile : m_pages->currentWidget()->findChildren<QAbstractButton *>(QStringLiteral("kindTile")))
+                    if (tile->isChecked())
+                    {
+                        tile->click();
+                        break;
+                    }
+                events(120);
+                if (m_deviceFilter >= 0)
+                    return 239;
                 m_deviceFilter = -1;
                 // The smallest window still shows every device name.
                 const QSize full = size();
@@ -1575,6 +1623,9 @@ int DriverPackShell::captureLayout(const QString &folder, const QString &locale)
             if (auto tile = dynamic_cast<StatTile *>(button))
                 if (tile->isVisible() && tile->isCut())
                     note("cut tile", tile->text());
+        for (auto button : shown->findChildren<QAbstractButton *>(QStringLiteral("kindTile")))
+            if (static_cast<KindTile *>(button)->isCut())
+                note("cut tile", button->text());
         for (auto bar : shown->findChildren<QTabBar *>())
             if (auto pills = dynamic_cast<PillTabBar *>(bar))
                 if (pills->isVisible() && pills->squeeze() == 3)

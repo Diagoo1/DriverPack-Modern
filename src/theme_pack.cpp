@@ -15,7 +15,7 @@ static QJsonObject active;static QColor activeAccent;static QString accentFirst,
 static QHash<QRgb,QRgb> moved;static QSet<QRgb> results;
 static void fail(const char *message){throw std::runtime_error(message);}
 QJsonObject defaultDocument(){
-    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F6F7F7","surface":"#FFFFFF","elevated":"#EEF7F8","text":"#233C4D","muted":"#5F7483","border":"#E6ECEE","scrollbar":"#B8CBD4","link":"#007C74"},"dark":{"background":"#142735","surface":"#1D3646","elevated":"#244457","text":"#F3F9FB","muted":"#B5C7D2","border":"#375263","scrollbar":"#638697","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
+    static const QByteArray json=R"JSON({"schema":1,"id":"classic-teal","name":"Classic Teal","author":"Tarek Sadek","light":{"background":"#F3F1EC","surface":"#FFFFFF","elevated":"#ECE9E2","text":"#1D1B26","muted":"#625F6D","border":"#E3DFD6","scrollbar":"#C4BFB4","link":"#00736B"},"dark":{"background":"#15141B","surface":"#23212B","elevated":"#2E2B38","text":"#F4F2F8","muted":"#AAA6B6","border":"#35323F","scrollbar":"#5E5A6B","link":"#73DED2"},"colors":{"accent":"#00857D","accentHover":"#006A64","accentSoft":"#BDF7EF","headerStart":"#075078","headerMiddle":"#075266","headerEnd":"#08605B","sidebarStart":"#064E7B","sidebarMiddle":"#064B74","sidebarEnd":"#063F68","heroStart":"#084E76","heroMiddle":"#076477","heroEnd":"#087E74"}})JSON";
     return QJsonDocument::fromJson(json).object();
 }
 QJsonObject document(){return active.isEmpty()?defaultDocument():active;}
@@ -85,6 +85,19 @@ void setAccent(const QString &start,const QString &end){
     if(!first.isValid()){setDocument(QJsonObject());return;}
     setDocument(fromAccent(first,second));accentFirst=first.name().toUpper();accentSecond=second.isValid()?second.name().toUpper():QString();
 }
+static const char *const tileColors[][2]={{"#B9E6D3","#04342C"},{"#D3CFF6","#26215C"},{"#F7CFDD","#4B1528"},{"#FBDC9F","#412402"},{"#C3DEF6","#042C53"}};
+static QStringList ownTiles;
+double contrastOf(const QColor &a,const QColor &b){return contrast(a,b);}
+QColor defaultTile(int kind){return QColor(QLatin1String(tileColors[qBound(0,kind,int(Tiles)-1)][0]));}
+QColor tile(int kind){const QColor own(ownTiles.value(kind));return own.isValid()?own:defaultTile(kind);}
+void setTiles(const QStringList &colors){ownTiles=colors;}
+QColor inkFor(const QColor &fill){
+    for(const auto &pair:tileColors)if(QColor(QLatin1String(pair[0]))==fill)return QColor(QLatin1String(pair[1]));
+    // The same hue, very dark on light tiles and very light on dark ones.
+    const bool darker=luminance(fill)>.18;const qreal hue=qMax(0.,fill.hslHueF()),strength=fill.hslSaturationF()<.05?0.:darker?.65:.5;
+    return readable(hsl(hue,strength,darker?.16:.92),fill,7,darker);
+}
+QColor tileInk(const QColor &fill){for(int i=0;i<Tiles;++i)if(tile(i)==fill)return inkFor(fill);return QColor();}
 QStringList namedAccent(const QString &name){
     static const QHash<QString,QString> colors{{QStringLiteral("blue"),QStringLiteral("#3B82F6")},{QStringLiteral("violet"),QStringLiteral("#8B5CF6")},{QStringLiteral("rose"),QStringLiteral("#EC4899")},{QStringLiteral("green"),QStringLiteral("#22C55E")},{QStringLiteral("graphite"),QStringLiteral("#94A3B8")}};
     return QStringList()<<colors.value(name)<<QString();

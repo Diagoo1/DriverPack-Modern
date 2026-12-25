@@ -120,7 +120,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
                            "استعرض مكونات جهازك وسجلات النظام ومعلومات ويندوز."),
                          &title);
     auto refresh = action(t("Refresh", "تحديث"), hero);
-    refresh->setIcon(VectorIcons::icon(QStringLiteral("refresh"), Qt::white, 20));
+    refresh->setIcon(VectorIcons::icon(QStringLiteral("refresh"), Theme::color("link", m_dark), 20));
     refresh->setEnabled(!m_hardware->isRunning());
     connect(refresh, &QPushButton::clicked, this,
             [this]()
@@ -130,7 +130,7 @@ void DriverPackShell::buildDiagnostics(QWidget *page)
             });
     title->addWidget(refresh, 0, Qt::AlignVCenter);
     auto save = action(t("Save report…", "حفظ تقرير…"), hero);
-    save->setIcon(VectorIcons::icon(QStringLiteral("save"), Qt::white, 20));
+    save->setIcon(VectorIcons::icon(QStringLiteral("save"), Theme::color("link", m_dark), 20));
     connect(save, &QPushButton::clicked, this,
             [this]()
             {

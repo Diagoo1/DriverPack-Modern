@@ -9,6 +9,10 @@
 #include <QPointer>
 #include <QSet>
 #include <QWidget>
+namespace shellui
+{
+class LaptopArt;
+}
 class EngineBridge;
 class ToolsDrawer;
 class QSettings;
@@ -115,6 +119,7 @@ class DriverPackShell : public QWidget
     void toolAction(const QString &);
     void applyMotion();
     void loadColors();
+    void saveTile(int kind, const QString &color);
     void saveAccent(const QString &start, const QString &end);
     void setDark(const QString &);
     void refreshThemedPages();
@@ -134,6 +139,8 @@ class DriverPackShell : public QWidget
     void toggleSoftware(const QString &, bool);
     QWidget *pageBody(QWidget *, QVBoxLayout **);
     QPushButton *action(const QString &, QWidget *, bool primary = false);
+    // "17 updates ready" in the form the language needs.
+    QString readyText(int updates, int missing) const;
     QLabel *copy(const QString &, QWidget *, const char *role = "text");
     void section(QVBoxLayout *, const QString &);
     QWidget *listHeader(QVBoxLayout *, const QString &icon, const QColor &tone, const QString &title, const QString &note, int count);
@@ -199,7 +206,9 @@ class DriverPackShell : public QWidget
     QPlainTextEdit *m_loadDetail;
     QLabel *m_loadHeading;
     QLabel *m_brand, *m_loadText, *m_installText, *m_elapsedText;
-    QProgressBar *m_loadBar, *m_installBar;
+    shellui::LaptopArt *m_loadArt;
+    bool m_justScanned = false;
+    QProgressBar *m_installBar;
     QTreeWidget *m_installItems;
     QPushButton *m_primary, *m_footerPrimary, *m_softwarePrimary;
     QMap<int, QAbstractButton *> m_nav;

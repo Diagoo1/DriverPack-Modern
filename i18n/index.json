@@ -6,7 +6,7 @@
       "tag": "ar",
       "name": "العربية",
       "rtl": true,
-      "messages": 1620,
+      "messages": 1627,
       "englishFallbacks": 16,
       "coverage": 100
     },
@@ -42,7 +42,7 @@
       "tag": "pt-BR",
       "name": "Português Brasileiro",
       "rtl": false,
-      "messages": 1670,
+      "messages": 1677,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -69,7 +69,7 @@
       "tag": "zh-CN",
       "name": "简体中文",
       "rtl": false,
-      "messages": 1717,
+      "messages": 1724,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -150,7 +150,7 @@
       "tag": "fr",
       "name": "Français",
       "rtl": false,
-      "messages": 1678,
+      "messages": 1685,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -168,7 +168,7 @@
       "tag": "de",
       "name": "Deutsch",
       "rtl": false,
-      "messages": 1717,
+      "messages": 1724,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -204,7 +204,7 @@
       "tag": "it",
       "name": "Italiano",
       "rtl": false,
-      "messages": 1693,
+      "messages": 1700,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -224,7 +224,7 @@
       "rtl": false,
       "messages": 895,
       "englishFallbacks": 140,
-      "coverage": 23
+      "coverage": 22
     },
     {
       "id": "latvian",
@@ -285,7 +285,7 @@
       "tag": "ru",
       "name": "Русский",
       "rtl": false,
-      "messages": 1716,
+      "messages": 1723,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -312,7 +312,7 @@
       "tag": "es",
       "name": "Español",
       "rtl": false,
-      "messages": 1686,
+      "messages": 1693,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -339,7 +339,7 @@
       "tag": "tr",
       "name": "Türkçe",
       "rtl": false,
-      "messages": 1715,
+      "messages": 1722,
       "englishFallbacks": 140,
       "coverage": 99
     },
@@ -350,7 +350,7 @@
       "rtl": false,
       "messages": 837,
       "englishFallbacks": 140,
-      "coverage": 20
+      "coverage": 19
     },
     {
       "id": "vietnamese",

@@ -41,6 +41,7 @@ protected:
 
 private:
     void updateTooltips();
+    void tintIcons();
     QToolButton *createButton(const QString &symbol, const QString &objectName,
                               const QString &description);
     QToolButton *m_menu;

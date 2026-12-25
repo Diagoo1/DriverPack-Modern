@@ -1719,7 +1719,14 @@
     "The driver's own installer finished and Windows reports the new driver.": "Sürücünün yükleyicisi tamamlandı ve Windows yeni sürücüyü bildiriyor.",
     "The driver's own installer finished. Windows needs a restart to use the new driver.": "Sürücünün yükleyicisi tamamlandı. Yeni sürücünün kullanılması için Windows yeniden başlatılmalı.",
     "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Sürücünün yükleyicisi tamamlandı, ancak Windows hâlâ aynı sürücüyü bildiriyor. Bilgisayarı yeniden başlatıp tekrar tarayın.",
-    "Running the driver's own installer. This can take a few minutes.": "Sürücünün yükleyicisi çalışıyor. Bu birkaç dakika sürebilir."
+    "Running the driver's own installer. This can take a few minutes.": "Sürücünün yükleyicisi çalışıyor. Bu birkaç dakika sürebilir.",
+    "Updates ready: %1": "Hazır güncelleme: %1",
+    "Review updates": "Güncellemeleri incele",
+    "Updates: %1 · selected: %2": "Güncelleme: %1 · seçili: %2",
+    "Updates: %1": "Güncelleme: %1",
+    "Devices: %1": "Aygıt: %1",
+    "Tile colors": "Kutucuk renkleri",
+    "The colors of pages and device types. Text on them always stays readable.": "Sayfaların ve aygıt türlerinin renkleri. Üzerlerindeki yazı her zaman okunur kalır."
   },
   "driverpackLiteralLabels": 45
 }

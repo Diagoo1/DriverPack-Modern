@@ -82,7 +82,7 @@ void DriverPackShell::buildSettings(QWidget *page)
                          t("Make DriverPack Modern work the way you prefer.", "اضبط درايفر باك مودرن بالطريقة المناسبة لك."),
                          &heading);
     auto report = action(t("Report a problem", "الإبلاغ عن مشكلة"), hero);
-    report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Qt::white, 22));
+    report->setIcon(VectorIcons::icon(QStringLiteral("bug"), Theme::color("link", m_dark), 22));
     connect(report, &QPushButton::clicked, this, [this]() { reportDialog(); });
     heading->addWidget(report);
     auto tabs = new SettingsTabs(outer);
@@ -232,6 +232,38 @@ void DriverPackShell::buildSettings(QWidget *page)
                t("One color or a blend for the frame, the buttons and the cards.",
                  "لون واحد أو تدرّج للإطار والأزرار والكروت."),
                {accent});
+    // Five small pickers, one for each page of the menu; device types share the same colours.
+    const QString pageNames[] = {t("Drivers", "التعريفات"), t("Software", "البرامج"), t("Security", "الحماية"),
+                                 t("Diagnostics", "تشخيص الجهاز"), t("DriverPack Offline", "درايفر باك أوفلاين")};
+    const QStringList ownTiles = m_settings->value(QStringLiteral("theme/tiles")).toStringList();
+    QList<QWidget *> tileControls;
+    for (int i = 0; i < Theme::Tiles; ++i)
+    {
+        auto picker = new AccentPicker(body);
+        picker->setObjectName(QStringLiteral("tilePicker"));
+        picker->setOriginal(Theme::defaultTile(i));
+        picker->setChoice(ownTiles.value(i), QString());
+        picker->setToolTip(pageNames[i]);
+        picker->setAccessibleName(t("Tile colors", "ألوان البلاطات") + QLatin1Char(' ') + pageNames[i]);
+        connect(picker, &AccentPicker::chosen, this, [this, i](const QString &color, const QString &) { saveTile(i, color); });
+        connect(picker, &AccentPicker::panelClosed, this,
+                [this]() { QTimer::singleShot(0, this, [this]() { refreshThemedPages(); }); });
+        tileControls << picker;
+    }
+    auto original = action(t("Original colors", "الألوان الأصلية"), body);
+    original->setObjectName(QStringLiteral("originalTiles"));
+    original->setEnabled(!ownTiles.join(QString()).isEmpty());
+    connect(original, &QPushButton::clicked, this,
+            [this]()
+            {
+                saveTile(-1, QString());
+                QTimer::singleShot(0, this, [this]() { refreshThemedPages(); });
+            });
+    tileControls << original;
+    settingRow(box, QStringLiteral("apps"), t("Tile colors", "ألوان البلاطات"),
+               t("The colors of pages and device types. Text on them always stays readable.",
+                 "ألوان الصفحات وأنواع الأجهزة. الكلام فوقها يظل واضحًا دائمًا."),
+               tileControls);
     // A row with one choice that rebuilds the open page.
     auto choiceRow = [&](const QString &icon, const QString &title, const QString &note, const QString &name, const QString &key,
                          const QList<QPair<QString, QString>> &choices)
@@ -429,6 +461,7 @@ void DriverPackShell::applyMotion()
 }
 void DriverPackShell::loadColors()
 {
+    Theme::setTiles(m_settings->value(QStringLiteral("theme/tiles")).toStringList());
     const QString named = m_settings->value(QStringLiteral("theme/accent")).toString();
     if (!named.isEmpty())
     {
@@ -450,6 +483,20 @@ void DriverPackShell::loadColors()
         }
     Theme::setAccent(m_settings->value(QStringLiteral("theme/accentStart")).toString(),
                      m_settings->value(QStringLiteral("theme/accentEnd")).toString());
+}
+void DriverPackShell::saveTile(int kind, const QString &color)
+{
+    QStringList tiles = m_settings->value(QStringLiteral("theme/tiles")).toStringList();
+    while (tiles.size() < Theme::Tiles)
+        tiles << QString();
+    if (kind >= 0)
+        tiles[kind] = color;
+    if (kind < 0 || tiles.join(QString()).isEmpty())
+        m_settings->remove(QStringLiteral("theme/tiles"));
+    else
+        m_settings->setValue(QStringLiteral("theme/tiles"), tiles);
+    loadColors();
+    appearance();
 }
 void DriverPackShell::saveAccent(const QString &start, const QString &end)
 {
@@ -493,7 +540,7 @@ void DriverPackShell::restoreDefaults()
         if (key.startsWith(QStringLiteral("driverpack/")) ||
             key.startsWith(QStringLiteral("installation/")) || key == QStringLiteral("ui/scalePercent") || key == QStringLiteral("ui/density") ||
             key.startsWith(QStringLiteral("theme/accent")) ||
-            key == QStringLiteral("theme/nativePack") || key.startsWith(QStringLiteral("offline/")))
+            key == QStringLiteral("theme/tiles") || key == QStringLiteral("theme/nativePack") || key.startsWith(QStringLiteral("offline/")))
             m_settings->remove(key);
     loadColors();
     m_settings->setValue(QStringLiteral("driverpack/library"), m_library);

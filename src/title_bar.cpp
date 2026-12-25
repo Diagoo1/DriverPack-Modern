@@ -103,7 +103,7 @@ QToolButton *TitleBar::createButton(const QString &symbol,const QString &objectN
     b->setToolTip(description);
     const bool windowAction = objectName != QStringLiteral("titleAction");
     b->setFixedSize(windowAction ? 55 : 48,58);
-    b->setIcon(VectorIcons::icon(symbol,Theme::tint(QColor("#E3F4F6")),20));
+    b->setProperty("symbol",symbol);
     b->setIconSize(QSize(20,20));
     return b;
 }
@@ -114,9 +114,7 @@ void TitleBar::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    QLinearGradient gradient(0,0,width(),0);gradient.setColorAt(0,Theme::color("headerStart"));gradient.setColorAt(1,Theme::color("headerEnd"));p.fillRect(rect(),gradient);
-    p.setPen(QColor(255,255,255,24));
-    p.drawLine(0,height()-1,width(),height()-1);
+    p.fillRect(rect(),Theme::color("background",m_dark));
 }
 
 void TitleBar::setStatus(const QString &text) {
@@ -130,11 +128,11 @@ void TitleBar::setWorkflowLocked(bool locked){
 void TitleBar::setMaximized(bool maximized)
 {
     m_maximized = maximized;
-    m_max->setIcon(VectorIcons::icon(maximized ? QStringLiteral("restore") : QStringLiteral("maximize"),
-                                    Theme::tint(QColor("#E3F4F6")),20));
+    m_max->setProperty("symbol",maximized ? QStringLiteral("restore") : QStringLiteral("maximize"));tintIcons();
     updateTooltips();
 }
-void TitleBar::setDark(bool dark){m_dark=dark;m_theme->setChecked(dark);m_theme->setIcon(VectorIcons::icon(dark?QStringLiteral("sun"):QStringLiteral("moon"),Theme::tint(QColor("#E3F4F6")),20));updateTooltips();}
+void TitleBar::setDark(bool dark){m_dark=dark;m_theme->setChecked(dark);m_theme->setProperty("symbol",dark?QStringLiteral("sun"):QStringLiteral("moon"));tintIcons();updateTooltips();update();}
+void TitleBar::tintIcons(){for(QToolButton *button:findChildren<QToolButton*>())button->setIcon(VectorIcons::icon(button->property("symbol").toString(),Theme::color("text",m_dark),20));}
 void TitleBar::setArabic(bool arabic) { m_arabic=arabic;
     findChild<QLabel*>(QStringLiteral("headerTitle"))->setText(arabic?QString::fromUtf8("درايفر باك مودرن"):QStringLiteral("DriverPack Modern"));
     findChild<QLabel*>(QStringLiteral("headerSub"))->setText(arabic?QString::fromUtf8("واجهة طارق صادق"):QStringLiteral("UI by Tarek Sadek"));

@@ -7,33 +7,39 @@
 class QPropertyAnimation;
 class QVBoxLayout;
 class QLabel;
-class QPainter;
 
+// One page of the menu: an icon, its name and, on some pages, how many things wait there.
 class SidebarItem : public QAbstractButton
 {
     Q_OBJECT
-    Q_PROPERTY(qreal hoverAmount READ hoverAmount WRITE setHoverAmount)
 public:
     SidebarItem(const QString &iconName, QWidget *parent=0);
-    void setCompact(bool compact);
-    void setMotionEnabled(bool enabled);
     void setLabelFade(qreal value) { m_labelFade=value; update(); }
-    qreal hoverAmount() const { return m_hover; }
-    void setHoverAmount(qreal value);
+    void setCount(int count);
 protected:
-    void nextCheckState() Q_DECL_OVERRIDE;
+    void nextCheckState() Q_DECL_OVERRIDE {}
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
-    void enterEvent(QEvent *event) Q_DECL_OVERRIDE;
-    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE;
 private:
     QString m_iconName;
-    bool m_compact;
-    bool m_motion;
-    qreal m_hover;
+    int m_count=0;
     qreal m_labelFade=1;
-    QPropertyAnimation *m_animation;
+};
+// The computer itself, near the end of the menu. It leads back to the start page.
+class DeviceCard : public QAbstractButton
+{
+    Q_OBJECT
+public:
+    explicit DeviceCard(QWidget *parent);
+    void setNote(const QString &note);
+protected:
+    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
+    void enterEvent(QEvent *event) Q_DECL_OVERRIDE { update(); QAbstractButton::enterEvent(event); }
+    void leaveEvent(QEvent *event) Q_DECL_OVERRIDE { update(); QAbstractButton::leaveEvent(event); }
+private:
+    QString m_note;
 };
 
+// A rounded panel that floats beside the page. The open page has the colour of its tile.
 class Sidebar : public QWidget
 {
     Q_OBJECT
@@ -42,14 +48,17 @@ class Sidebar : public QWidget
     Q_PROPERTY(qreal hoverY READ hoverY WRITE setHoverY)
     Q_PROPERTY(qreal hoverOpacity READ hoverOpacity WRITE setHoverOpacity)
 public:
+    enum { Wide=242, Narrow=84 };
     explicit Sidebar(QWidget *parent=0);
+    // The tile of a page; pages without one get an invalid colour.
+    static QColor pageColor(int page);
     qreal labelFade() const {return m_labelFade;}
     void setLabelFade(qreal value);
     void setMenuWidth(int width);
     void setCurrentPage(int page);
+    void setCount(int page,int count);
+    void setDevice(const QString &name,const QString &note);
     void setArabic(bool arabic);
-    void applyOriginLanguage(const QString &directory,const QString &code);
-    void setInstallationAvailable(bool enabled);
     void setAnimations(bool enabled);
     qreal activeY() const {return m_activeY;}
     qreal hoverY() const {return m_hoverY;}
@@ -57,13 +66,14 @@ public:
     void setActiveY(qreal value){m_activeY=value;update();}
     void setHoverY(qreal value){m_hoverY=value;update();}
     void setHoverOpacity(qreal value){m_hoverOpacity=value;update();}
+    bool isCollapsed() const { return m_collapsed; }
 
 signals:
     void pageRequested(int index);
+    void startRequested();
 
 public slots:
     void toggleCollapsed();
-    bool isCollapsed() const { return m_collapsed; }
 
 protected:
     void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE;
@@ -71,9 +81,12 @@ protected:
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE;
     void showEvent(QShowEvent *event) Q_DECL_OVERRIDE;
     void hideEvent(QHideEvent *event) Q_DECL_OVERRIDE;
+    void changeEvent(QEvent *event) Q_DECL_OVERRIDE;
 
 private:
     SidebarItem *makeButton(int index,const QString &en,const QString &ar,const QString &iconName);
+    QRect panel() const;
+    void placeItems();
     void refreshLabels();
     void updateActive();
     void syncHighlights();
@@ -86,10 +99,10 @@ private:
     QPropertyAnimation *m_slide;
     QVBoxLayout *m_layout;
     QLabel *m_footer;
+    DeviceCard *m_device;
     bool m_collapsed;
     bool m_arabicEnabled;
     bool m_animationsEnabled;
-    bool m_labelsHidden;
     int m_current;
     qreal m_labelFade=1;
     qreal m_activeY,m_hoverY,m_hoverOpacity;

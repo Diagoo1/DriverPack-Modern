@@ -206,17 +206,6 @@ class ClickRow : public QFrame
         light->start();
     }
 };
-class LibraryLoadingPage : public QWidget
-{
-public: explicit LibraryLoadingPage(QWidget *parent=0):QWidget(parent) {}
-protected:
-    void paintEvent(QPaintEvent *) Q_DECL_OVERRIDE
-    {
-        QPainter painter(this);painter.setRenderHint(QPainter::Antialiasing);
-        painter.setClipPath(windowClip(this,18));
-        paintStage(&painter,QRectF(rect()),0,layoutDirection()==Qt::RightToLeft);
-    }
-};
 class TableDelegate : public QStyledItemDelegate
 {
   public:
@@ -450,48 +439,6 @@ class ProjectTable : public QTreeWidget
         }
     }
 };
-class WelcomeCard : public SurfaceCard
-{
-  public:
-    explicit WelcomeCard(QWidget *parent) : SurfaceCard(parent) {}
-
-  protected:
-    // Without enough height the emblem gives its place to the text and the buttons.
-    void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
-    {
-        SurfaceCard::resizeEvent(event);
-        auto emblem = findChild<QLabel *>(QStringLiteral("welcomeEmblem"));
-        if (emblem && emblem->isHidden() == (height() >= 500))
-            emblem->setVisible(height() >= 500);
-    }
-    void paintEvent(QPaintEvent *event) Q_DECL_OVERRIDE
-    {
-        Q_UNUSED(event);
-        QPainter painter(this);
-        const bool rtl = layoutDirection() == Qt::RightToLeft;
-        paintStage(&painter, QRectF(rect()), 22, rtl);
-        painter.setRenderHint(QPainter::Antialiasing);
-        // A quiet halo behind the emblem.
-        QColor light = Theme::color("accentSoft");
-        const auto emblem = findChild<QLabel *>(QStringLiteral("welcomeEmblem"));
-        if (emblem && emblem->isHidden())
-            return;
-        const QPointF middle = emblem ? QRectF(emblem->geometry()).center() : QPointF(width() / 2., 110);
-        QRadialGradient halo(middle, 190);
-        light.setAlpha(46);
-        halo.setColorAt(0, light);
-        light.setAlpha(0);
-        halo.setColorAt(1, light);
-        painter.fillRect(rect().adjusted(1, 1, -1, -1), halo);
-        painter.setBrush(Qt::NoBrush);
-        for (int i = 0; i < 3; ++i)
-        {
-            light.setAlpha(34 - i * 10);
-            painter.setPen(QPen(light, 1));
-            painter.drawEllipse(middle, 62 + i * 26, 62 + i * 26);
-        }
-    }
-};
 class ContentLoader : public QWidget
 {
     QTimer tick;
@@ -555,13 +502,18 @@ class ContentLoader : public QWidget
         painter.setRenderHint(QPainter::Antialiasing);
         if (!backdrop.isNull())
             painter.drawPixmap(rect(), backdrop);
-        painter.fillRect(rect(), Theme::tint(QColor(5, 22, 35, 177)));
+        const bool dark = Theme::isDark(this);
+        QColor veil = Theme::color("background", dark);
+        veil.setAlpha(205);
+        painter.fillRect(rect(), veil);
         const QPointF center(width() / 2., height() / 2. - 38.);
         for (int i = 0; i < 6; ++i)
         {
             const qreal angle = phase * .105 - i * .39 - 1.5707963267948966;
             painter.setPen(Qt::NoPen);
-            painter.setBrush(Theme::tint(QColor(118, 239, 231, qBound(65, 240 - i * 29, 255))));
+            QColor dot = Theme::color("link", dark);
+            dot.setAlpha(qBound(65, 240 - i * 29, 255));
+            painter.setBrush(dot);
             const qreal radius = 3.1 + (5 - i) * .17;
             painter.drawEllipse(QPointF(center.x() + 34 * qCos(angle), center.y() + 34 * qSin(angle)), radius,
                                 radius);
@@ -570,7 +522,7 @@ class ContentLoader : public QWidget
         heading.setPixelSize(29);
         heading.setWeight(QFont::Bold);
         painter.setFont(heading);
-        painter.setPen(Qt::white);
+        painter.setPen(Theme::color("text", dark));
         painter.drawText(QRect(24, height() / 2 + 54, width() - 48, 44), Qt::AlignCenter, title);
         heading.setPixelSize(16);
         heading.setWeight(QFont::Normal);
@@ -717,7 +669,7 @@ class PillTabBar : public QTabBar
         painter.setRenderHint(QPainter::Antialiasing);
         const bool dark = Theme::isDark(this), rtl = layoutDirection() == Qt::RightToLeft;
         painter.setPen(Qt::NoPen);
-        painter.setBrush(Theme::tint(QColor(dark ? "#1d3646" : "#e3eef0")));
+        painter.setBrush(Theme::color(dark ? "surface" : "elevated", dark));
         painter.drawRoundedRect(QRectF(rect()).adjusted(0, 1, 0, -3), 16, 16);
         for (int i = 0; i < count(); ++i)
             if (i != currentIndex() && face(i).contains(mapFromGlobal(QCursor::pos())))
@@ -729,7 +681,7 @@ class PillTabBar : public QTabBar
         {
             painter.setBrush(QColor(0, 0, 0, dark ? 40 : 14));
             painter.drawRoundedRect(highlight.translated(0, 1.5), 12, 12);
-            painter.setBrush(dark ? Theme::tint(QColor("#33596c")) : QColor(Qt::white));
+            painter.setBrush(dark ? Theme::mix(Theme::color("elevated", true), Qt::white, .08) : QColor(Qt::white));
             painter.drawRoundedRect(highlight, 12, 12);
         }
         const int step = squeeze(), symbol = step < 2 ? 28 : 0;
@@ -1395,20 +1347,23 @@ class StageBand : public AccentCard
         painter.fillRect(QRect(0, height() - 1, width(), 1), QColor(0, 0, 0, 60));
     }
 };
-// The header of a page: a sign, the words, the buttons and, on some pages, a row of numbers.
-class PageHero : public StageBand
+// The header of a page: a sign in the colour of the page, the words and the buttons.
+class PageHero : public QWidget
 {
-    HeroEmblem *sign;
+    IconTile *sign;
     QHBoxLayout *line = 0, *foot = 0;
     QList<QPushButton *> buttons;
 
   public:
-    PageHero(const QString &icon, QWidget *parent) : StageBand(parent)
+    PageHero(const QString &icon, QWidget *parent) : QWidget(parent)
     {
         setObjectName(QStringLiteral("pageHero"));
-        sign = new HeroEmblem(icon, Theme::color("accentSoft"), this, 52);
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+        sign = new IconTile(icon, Tone::page(icon), this, 48);
     }
-    HeroEmblem *emblem() const { return sign; }
+    IconTile *emblem() const { return sign; }
     void setLines(QHBoxLayout *title, QHBoxLayout *under)
     {
         line = title;
@@ -1419,7 +1374,7 @@ class PageHero : public StageBand
     // The sign and the second line step aside when the title and buttons need the room.
     void resizeEvent(QResizeEvent *event) Q_DECL_OVERRIDE
     {
-        StageBand::resizeEvent(event);
+        QWidget::resizeEvent(event);
         if (sign->isHidden() == (width() >= 860))
         {
             const bool roomy = width() >= 860;

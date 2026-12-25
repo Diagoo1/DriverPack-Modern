@@ -1682,7 +1682,14 @@
     "The driver's own installer finished and Windows reports the new driver.": "L'installateur du pilote a terminé et Windows signale le nouveau pilote.",
     "The driver's own installer finished. Windows needs a restart to use the new driver.": "L'installateur du pilote a terminé. Windows doit redémarrer pour utiliser le nouveau pilote.",
     "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "L'installateur du pilote a terminé, mais Windows signale toujours le même pilote. Redémarrez l'ordinateur et relancez l'analyse.",
-    "Running the driver's own installer. This can take a few minutes.": "Exécution de l'installateur du pilote. Cela peut prendre quelques minutes."
+    "Running the driver's own installer. This can take a few minutes.": "Exécution de l'installateur du pilote. Cela peut prendre quelques minutes.",
+    "Updates ready: %1": "Mises à jour prêtes : %1",
+    "Review updates": "Voir les mises à jour",
+    "Updates: %1 · selected: %2": "Mises à jour : %1 · sélection : %2",
+    "Updates: %1": "Mises à jour : %1",
+    "Devices: %1": "Appareils : %1",
+    "Tile colors": "Couleurs des tuiles",
+    "The colors of pages and device types. Text on them always stays readable.": "Couleurs des pages et des types d'appareils. Le texte y reste toujours lisible."
   },
   "driverpackLiteralLabels": 45
 }

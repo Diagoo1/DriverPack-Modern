@@ -139,7 +139,7 @@ void DriverPackShell::programRow(QVBoxLayout *box, int index, bool toolkit)
     programIcon->setFixedSize(46, 46);
     programIcon->setAlignment(Qt::AlignCenter);
     programIcon->setStyleSheet(Theme::tinted(QStringLiteral("background:%1;border-radius:13px;")
-                                   .arg(m_dark ? QStringLiteral("#294c5c") : QStringLiteral("#eaf7f7"))));
+                                   .arg(Theme::color("elevated", m_dark).name())));
     programIcon->setAttribute(Qt::WA_TransparentForMouseEvents);
     programIcon->setToolTip(p.name);
     line->addWidget(programIcon);
@@ -318,7 +318,7 @@ void DriverPackShell::buildSoftware(QWidget *page, bool security)
                          &header);
     auto add = action(t("Add a program…", "إضافة برنامج…"), hero);
     add->setObjectName(QStringLiteral("addSoftware"));
-    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Qt::white, 20));
+    add->setIcon(VectorIcons::icon(QStringLiteral("apps"), Theme::color("link", m_dark), 20));
     connect(add, &QPushButton::clicked, this, [this]() { addProgramDialog(); });
     header->addWidget(add, 0, Qt::AlignVCenter);
     m_softwarePrimary = selectionBar(page, true);

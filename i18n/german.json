@@ -1721,7 +1721,14 @@
     "The driver's own installer finished and Windows reports the new driver.": "Das Setup des Treibers ist fertig und Windows meldet den neuen Treiber.",
     "The driver's own installer finished. Windows needs a restart to use the new driver.": "Das Setup des Treibers ist fertig. Windows muss neu gestartet werden, um den neuen Treiber zu verwenden.",
     "The driver's own installer finished, but Windows still reports the same driver. Restart the computer and scan again.": "Das Setup des Treibers ist fertig, aber Windows meldet weiterhin denselben Treiber. Starten Sie den Computer neu und scannen Sie erneut.",
-    "Running the driver's own installer. This can take a few minutes.": "Das Setup des Treibers läuft. Das kann einige Minuten dauern."
+    "Running the driver's own installer. This can take a few minutes.": "Das Setup des Treibers läuft. Das kann einige Minuten dauern.",
+    "Updates ready: %1": "Updates bereit: %1",
+    "Review updates": "Updates prüfen",
+    "Updates: %1 · selected: %2": "Updates: %1 · ausgewählt: %2",
+    "Updates: %1": "Updates: %1",
+    "Devices: %1": "Geräte: %1",
+    "Tile colors": "Kachelfarben",
+    "The colors of pages and device types. Text on them always stays readable.": "Farben der Seiten und Gerätetypen. Text darauf bleibt immer lesbar."
   },
   "driverpackLiteralLabels": 45
 }

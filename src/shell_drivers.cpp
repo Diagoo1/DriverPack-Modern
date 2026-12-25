@@ -25,7 +25,8 @@ QWidget *DriverPackShell::listHeader(QVBoxLayout *box, const QString &icon, cons
     auto line = new QHBoxLayout(group);
     line->setContentsMargins(4, 12, 4, 0);
     line->setSpacing(12);
-    line->addWidget(new IconTile(icon, tone, group, 34));
+    if (!icon.isEmpty())
+        line->addWidget(new IconTile(icon, tone, group, 34));
     auto words = new QVBoxLayout;
     words->setSpacing(1);
     auto first = new QHBoxLayout;
@@ -87,8 +88,8 @@ static int deviceFamily(const QString &deviceClass)
 QWidget *DriverPackShell::driverHeader(QVBoxLayout *box, int family, const QVector<int> &shown, const QVector<int> &rows)
 {
     const auto &kind = deviceFamilies[family];
-    const QString icon = QString::fromLatin1(kind.icon);
-    auto group = listHeader(box, icon, Tone::device(icon), t(kind.english, kind.arabic), QString(), shown.size());
+    // The rows below carry the sign of the type.
+    auto group = listHeader(box, QString(), QColor(), t(kind.english, kind.arabic), QString(), shown.size());
     auto bar = static_cast<QHBoxLayout *>(group->layout());
     // The titles and the check box stand above the columns of the rows.
     bar->setContentsMargins(UiLanguage::isRtl() ? 69 : 4, 12, UiLanguage::isRtl() ? 4 : 69, 0);
@@ -231,11 +232,10 @@ void DriverPackShell::buildDrivers(QWidget *page)
     box->setSpacing(10);
     QHBoxLayout *header;
     auto hero = pageHero(page, QStringLiteral("wrench"), t("Drivers for this computer", "تعريفات هذا الكمبيوتر"),
-                         t("Choose what to install. Everything is reviewed before it starts.",
-                           "اختر ما تريد تثبيته، وستتم مراجعة كل شيء قبل البدء."),
+                         t("Updates: %1 · selected: %2", "التحديثات: %1 · المحدد: %2").arg(0).arg(0),
                          &header);
     auto suggested = action(t("Select recommended", "تحديد الموصى به"), hero);
-    suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Qt::white, 20));
+    suggested->setIcon(VectorIcons::icon(QStringLiteral("check"), Theme::color("link", m_dark), 20));
     connect(suggested, &QPushButton::clicked, this,
             [this]()
             {
@@ -243,8 +243,8 @@ void DriverPackShell::buildDrivers(QWidget *page)
                     selectRecommended();
             });
     header->addWidget(suggested, 0, Qt::AlignVCenter);
-    m_primary = action(t("Scan this computer", "فحص هذا الكمبيوتر"), hero, true);
-    m_primary->setIcon(VectorIcons::icon(QStringLiteral("scan"), Qt::white, 20));
+    m_primary = action(t("Scan this computer", "فحص هذا الكمبيوتر"), hero);
+    m_primary->setIcon(VectorIcons::icon(QStringLiteral("scan"), Theme::color("link", m_dark), 20));
     m_primary->setIconSize(QSize(20, 20));
     header->addWidget(m_primary, 0, Qt::AlignVCenter);
     connect(m_primary, &QPushButton::clicked, this,
@@ -254,39 +254,9 @@ void DriverPackShell::buildDrivers(QWidget *page)
                     beginScan();
             });
     const auto groups = driverGroups();
+    hero->setProperty("updates", groups[UpdateGroup].size() + groups[MissingGroup].size());
     if (m_driverFilter >= 0 && groups[m_driverFilter].isEmpty())
         m_driverFilter = -1;
-    auto tiles = new QHBoxLayout;
-    tiles->setSpacing(10);
-    const QString symbols[] = {QStringLiteral("refresh"), QStringLiteral("download"), QStringLiteral("alert"),
-                               QStringLiteral("check")};
-    const QString meanings[] = {t("Driver updates", "تحديثات التعريفات"), t("Missing drivers", "تعريفات ناقصة"),
-                                t("Device problems", "أجهزة بها مشكلة"),
-                                t("Up to date", "محدّثة")};
-    const QColor tones[] = {Tone::update(), Tone::warning(), Tone::bad(), Tone::good()};
-    for (int i = 0; i < DriverGroups; ++i)
-    {
-        auto tile = new StatTile(symbols[i], QString::number(groups[i].size()), meanings[i], tones[i], hero);
-        tile->useStage();
-        tile->setCheckable(true);
-        tile->setChecked(m_driverFilter == i);
-        tile->setEnabled(!groups[i].isEmpty());
-        tile->setToolTip(m_driverFilter == i ? t("Show the whole list", "عرض القائمة كلها")
-                                             : t("Show only this group", "عرض هذه المجموعة فقط"));
-        connect(tile, &QAbstractButton::clicked, this,
-                [this, i]()
-                {
-                    m_driverFilter = m_driverFilter == i ? -1 : i;
-                    QTimer::singleShot(0, this,
-                                       [this]()
-                                       {
-                                           if (m_page == 0 && m_root->currentWidget() == m_expert)
-                                               expert(0);
-                                       });
-                });
-        tiles->addWidget(tile, 1);
-    }
-    static_cast<QVBoxLayout *>(hero->layout())->addLayout(tiles);
     // What the list shows; opened from the button beside the device types.
     auto toolbar = new SurfaceCard(body);
     toolbar->setObjectName(QStringLiteral("viewOptionsPanel"));
@@ -431,30 +401,69 @@ void DriverPackShell::buildDrivers(QWidget *page)
         }
     if (m_deviceFilter >= 0 && listed[m_deviceFilter].isEmpty())
         m_deviceFilter = -1;
+    // One tile for each device type; pressing it again brings the whole list back.
+    auto rebuildList = [this]()
+    {
+        QTimer::singleShot(0, this,
+                           [this]()
+                           {
+                               if (m_page == 0 && m_root->currentWidget() == m_expert)
+                                   expert(0);
+                           });
+    };
+    auto kinds = new TileGrid(body);
+    for (int i = 0; i < DeviceFamilies; ++i)
+    {
+        if (listed[i].isEmpty())
+            continue;
+        int ready = 0;
+        for (int row : listed[i])
+            ready += updates.contains(row) || missing.contains(row);
+        const QString icon = QString::fromLatin1(deviceFamilies[i].icon);
+        auto tile = new KindTile(icon, t(deviceFamilies[i].english, deviceFamilies[i].arabic),
+                                 ready ? t("Updates: %1", "التحديثات: %1").arg(ready)
+                                       : t("Devices: %1", "الأجهزة: %1").arg(listed[i].size()),
+                                 Tone::device(icon), m_deviceFilter >= 0 && m_deviceFilter != i, kinds);
+        tile->setChecked(m_deviceFilter == i);
+        tile->setToolTip(m_deviceFilter == i ? t("Show the whole list", "عرض القائمة كلها")
+                                             : t("Show only this group", "عرض هذه المجموعة فقط"));
+        connect(tile, &QAbstractButton::clicked, this,
+                [this, i, rebuildList]()
+                {
+                    m_deviceFilter = m_deviceFilter == i ? -1 : i;
+                    rebuildList();
+                });
+    }
+    kinds->fit(m_pages->width() - 46 - 12);
+    box->addWidget(kinds);
+    box->addSpacing(2);
     auto choices = new QHBoxLayout;
     choices->setSpacing(12);
     auto chips = new ChipRow(body);
-    auto chip = [&](const QString &icon, const QString &name, int count, int family)
+    auto chip = [&](const QString &icon, const QString &name, int count, int state)
     {
+        if (state >= 0 && !count)
+            return;
         auto face = new FilterChip(icon, name, count, chips);
-        face->setChecked(m_deviceFilter == family);
+        face->setProperty("driverGroup", state);
+        face->setChecked(m_driverFilter == state);
         connect(face, &QAbstractButton::clicked, this,
-                [this, family]()
+                [this, state, rebuildList]()
                 {
-                    m_deviceFilter = family;
-                    QTimer::singleShot(0, this,
-                                       [this]()
-                                       {
-                                           if (m_page == 0 && m_root->currentWidget() == m_expert)
-                                               expert(0);
-                                       });
+                    m_driverFilter = m_driverFilter == state ? -1 : state;
+                    if (state < 0)
+                        m_deviceFilter = -1;
+                    rebuildList();
                 });
     };
-    chip(QString(), t("All devices", "كل الأجهزة"), total, -1);
-    for (int i = 0; i < DeviceFamilies; ++i)
-        if (!listed[i].isEmpty())
-            chip(QString::fromLatin1(deviceFamilies[i].icon), t(deviceFamilies[i].english, deviceFamilies[i].arabic),
-                 listed[i].size(), i);
+    int all = 0;
+    for (int i = 0; i < DriverGroups; ++i)
+        all += i == CurrentGroup && !m_showInstalled ? 0 : groups[i].size();
+    chip(QString(), t("All devices", "كل الأجهزة"), all, -1);
+    chip(QStringLiteral("refresh"), t("Driver updates", "تحديثات التعريفات"), groups[UpdateGroup].size(), UpdateGroup);
+    chip(QStringLiteral("download"), t("Missing drivers", "تعريفات ناقصة"), groups[MissingGroup].size(), MissingGroup);
+    chip(QStringLiteral("alert"), t("Device problems", "أجهزة بها مشكلة"), groups[ProblemGroup].size(), ProblemGroup);
+    chip(QStringLiteral("check"), t("Up to date", "محدّثة"), groups[CurrentGroup].size(), CurrentGroup);
     choices->addWidget(chips, 1);
     auto view = action(t("View options", "خيارات العرض"), body);
     view->setObjectName(QStringLiteral("viewOptions"));
@@ -690,6 +699,10 @@ void DriverPackShell::driverRow(QVBoxLayout *box, int row, int candidate)
                         static_cast<DriverAlternatives *>(panel)->setOpen(open, true);
                 });
         layout->addWidget(expand);
+        const QString symbol = QString::fromLatin1(deviceFamilies[deviceFamily(e.device.deviceClass)].icon);
+        auto sign = new IconTile(symbol, Tone::device(symbol), line, compact() ? 30 : 36);
+        sign->setProperty("wideOnly", 700);
+        layout->addWidget(sign);
     }
     auto names = new QVBoxLayout;
     if (alternative)

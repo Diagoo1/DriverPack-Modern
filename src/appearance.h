@@ -63,6 +63,9 @@ protected:
 
 // The deep, softly lit surface behind page headers, the start page and the loading screens.
 void paintStage(QPainter *painter,const QRectF &area,qreal radius,bool mirrored);
+// A laptop with a ring on its screen. The ring starts at "from" and covers "span", both parts of a
+// whole turn; the words stand inside it, or a check mark when they are empty and the ring is full.
+void paintLaptop(QPainter *painter,const QRectF &area,qreal from,qreal span,const QString &words);
 QPainterPath windowClip(QWidget *widget,qreal radius=20);
 void paintPopupShadow(QPainter *painter,const QRectF &face,qreal radius,bool dark);
 // One look for every drop-down, menu and small panel.
