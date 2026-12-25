@@ -19,3 +19,5 @@ No ownership is claimed over the original DriverPack program, third-party driver
 Short translated UI labels were adapted from literal data in the supplied DriverPack language files; original project authorship is retained. Existing shared localization metadata/notices remain included. No JavaScript executable code is included or evaluated. Full retained dependency notices are in `docs/licenses`.
 
 The website (`site/public/assets/before`) shows pictures of the original DriverPack Solution next to this program, for comparison only. Version 12: Artur Kuzyakov, GPL, from [Russian Wikipedia](https://ru.wikipedia.org/wiki/%D0%A4%D0%B0%D0%B9%D0%BB:DRP_Su_12.png). Versions 16 and 17: from [MajorGeeks](https://www.majorgeeks.com/files/details/driverpack_solution.html); rights stay with their owners.
+
+The website's icons are [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) by Microsoft, MIT license.
